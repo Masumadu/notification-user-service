@@ -23,6 +23,8 @@ repos:
         - id: end-of-file-fixer
         - id: trailing-whitespace
         - id: check-docstring-first
+        - id: no-commit-to-branch
+          args: [ '--branch', 'develop', '--branch', 'apidoc', '--branch', 'dbdoc' ]
 
   - repo: https://github.com/Lucas-C/pre-commit-hooks-safety
     rev: v1.3.1
