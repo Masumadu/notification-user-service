@@ -109,7 +109,7 @@ def confirm_one_time_password() -> Dict:
 
 
 @account_router.post("/profile/individual", responses=query_responses)
-def individual_profile_setup() -> Dict:
+def setup_individual_profile() -> Dict:
     """
     Set up an individual profile.
 
@@ -120,5 +120,21 @@ def individual_profile_setup() -> Dict:
 
     :return: The profile setup response containing the profile ID.
     :rtype: IndividualProfileSetupResponse
+    """
+    return {"id": "string"}
+
+
+@account_router.post("/profile/business", responses=query_responses)
+def setup_business_profile() -> Dict:
+    """
+    Set up a business profile.
+
+    :param payload: The business profile setup payload.
+    :type payload: BusinessProfileSetupPayload
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :return: The profile setup response containing the profile ID.
+    :rtype: BusinessProfileSetupResponse
     """
     return {"id": "string"}
