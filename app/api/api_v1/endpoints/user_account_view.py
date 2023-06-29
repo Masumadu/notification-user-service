@@ -19,3 +19,22 @@ def get_all_accounts() -> Dict:
     """
 
     return {"status": "success"}
+
+
+@account_router.post("/register", responses=query_responses)
+def register_user() -> Dict:
+    """
+    Register a new user account.
+
+    :param phone: The user's phone number.
+    :type phone: str
+    :param email: The user's email address.
+    :type email: str
+    :param password: The user's password.
+    :type password: str
+
+    :return: The registration response containing the user ID.
+    :rtype: UserRegistrationResponse
+    """
+
+    return {"id": "string"}
