@@ -183,3 +183,20 @@ def toggle_api_key_status() -> Dict:
     """
 
     return {"api_key_status": "string"}
+
+
+@account_router.delete("/", responses=query_responses)
+def deactivate_account():
+    """
+    Deactivate the user account.
+
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :raises HTTPException: If the account deactivation fails.
+
+    :return: None
+    :rtype: None
+    """
+
+    return None
