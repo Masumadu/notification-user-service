@@ -92,3 +92,17 @@ def one_time_password() -> Dict:
     :rtype: SendOTPResponse
     """
     return {"id": "string"}
+
+
+@account_router.post("/otp/confirm", responses=query_responses)
+def confirm_one_time_password() -> Dict:
+    """
+    Confirm the one-time password (OTP) for a user.
+
+    :param payload: The OTP confirmation payload.
+    :type payload: ConfirmOTPPayload
+
+    :return: The confirmation response containing the ID and security token.
+    :rtype: ConfirmOTPResponse
+    """
+    return {"id": "string", "sec_token": "string"}
