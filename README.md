@@ -54,7 +54,7 @@
       - with the virtual environment activated, run blow commands to install dependencies
           1. `poetry install`
       - after installing dependencies, run below command to start application
-          1. `uvicorn app.asgi:app`
+          1. `  `
     - with docker:
       - run below command:
         - `docker-compose up`

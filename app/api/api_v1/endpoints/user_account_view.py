@@ -155,7 +155,7 @@ def reset_password() -> Dict:
     return {"id": "string"}
 
 
-@account_router.post("api-keyapi-key", responses=query_responses)
+@account_router.get("api-keyapi-key", responses=query_responses)
 def generate_api_key() -> Dict:
     """
     Generate an API key.
