@@ -1,1 +1,1 @@
-from .sample_model import SampleModel
+from .user_account_model import UserAccountModel

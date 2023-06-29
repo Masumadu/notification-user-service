@@ -1,1 +1,1 @@
-from .sample_repository import SampleRepository
+from .user_account_repository import UserAccountRepository
