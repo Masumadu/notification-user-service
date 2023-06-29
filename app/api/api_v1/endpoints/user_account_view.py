@@ -244,3 +244,19 @@ def reset_password_request() -> Dict:
     """
 
     return {"id": "string"}
+
+
+@account_router.get("/rbac", responses=query_responses)
+def role_based_access_control():
+    """
+    Perform Role Based Access Control (RBAC).
+
+    :param payload: The RBAC request payload.
+    :type payload: RBACRequest
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :return: The RBAC response containing whether access is granted.
+    :rtype: RBACResponse
+    """
+    return None
