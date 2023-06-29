@@ -153,3 +153,18 @@ def reset_password() -> Dict:
     """
 
     return {"id": "string"}
+
+
+@account_router.post("api-keyapi-key", responses=query_responses)
+def generate_api_key() -> Dict:
+    """
+    Generate an API key.
+
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :return: The API key response containing the generated API key.
+    :rtype: GenerateAPIKeyResponse
+    """
+
+    return {"api_key": "string"}
