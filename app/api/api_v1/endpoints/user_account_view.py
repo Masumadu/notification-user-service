@@ -232,3 +232,15 @@ def change_password_request() -> Dict:
     """
 
     return {"id": "string"}
+
+
+@account_router.get("/password/reset-request", responses=query_responses)
+def reset_password_request() -> Dict:
+    """
+    Request a reset of password.
+
+    :return: The reset password request response containing the user ID.
+    :rtype: ResetPasswordRequestResponse
+    """
+
+    return {"id": "string"}
