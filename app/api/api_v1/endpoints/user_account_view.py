@@ -60,3 +60,21 @@ def verify_account(token: str) -> Dict:
     }
 
     return verification_result
+
+
+@account_router.post("/login", responses=query_responses)
+def login_user() -> Dict:
+    """
+    Register a new user account.
+
+    :param payload: The user registration payload.
+    :type payload: UserRegistrationPayload
+
+    :return: The registration response containing the user ID, access token, and refresh token.
+    :rtype: UserRegistrationResponse
+
+    :raises HTTPException: If the registration fails or the payload is invalid.
+    """
+
+    login_details = {"id": "string", "access_token": "string", "refresh_token": "string"}
+    return login_details
