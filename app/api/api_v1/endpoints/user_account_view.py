@@ -138,3 +138,18 @@ def setup_business_profile() -> Dict:
     :rtype: BusinessProfileSetupResponse
     """
     return {"id": "string"}
+
+
+@account_router.post("/password/reset", responses=query_responses)
+def reset_password() -> Dict:
+    """
+    Reset the password for a user.
+
+    :param payload: The password reset payload.
+    :type payload: ResetPasswordPayload
+
+    :return: The password reset response containing the user ID.
+    :rtype: ResetPasswordResponse
+    """
+
+    return {"id": "string"}
