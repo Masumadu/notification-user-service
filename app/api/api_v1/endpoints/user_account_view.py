@@ -200,3 +200,20 @@ def deactivate_account():
     """
 
     return None
+
+
+@account_router.post("/password/change", responses=query_responses)
+def change_password() -> Dict:
+    """
+    Change the user's password.
+
+    :param payload: The change password payload.
+    :type payload: ChangePasswordPayload
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :return: The change password response containing the user ID.
+    :rtype: ChangePasswordResponse
+    """
+
+    return {"id": "string"}
