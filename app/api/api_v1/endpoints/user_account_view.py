@@ -217,3 +217,18 @@ def change_password() -> Dict:
     """
 
     return {"id": "string"}
+
+
+@account_router.get("/password/change-request", responses=query_responses)
+def change_password_request() -> Dict:
+    """
+    Request a change of password.
+
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :return: The change password request response containing the user ID.
+    :rtype: ChangePasswordRequestResponse
+    """
+
+    return {"id": "string"}
