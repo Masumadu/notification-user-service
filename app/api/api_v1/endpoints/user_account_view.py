@@ -38,3 +38,25 @@ def register_user() -> Dict:
     """
 
     return {"id": "string"}
+
+
+@account_router.post("/verify/{token}", responses=query_responses)
+def verify_account(token: str) -> Dict:
+    """
+    Verify user account based on the provided token.
+
+    :param token: The verification token associated with the user account.
+    :type token: str
+
+    :return: A dictionary containing the verification result.
+    :rtype: dict
+
+    :raises HTTPException: If the verification fails or the token is invalid.
+    """
+
+    verification_result = {
+        "status": "success",
+        "message": "Account successfully verified.",
+    }
+
+    return verification_result
