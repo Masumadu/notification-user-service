@@ -155,7 +155,7 @@ def reset_password() -> Dict:
     return {"id": "string"}
 
 
-@account_router.get("api-keyapi-key", responses=query_responses)
+@account_router.get("/api-keyapi-key", responses=query_responses)
 def generate_api_key() -> Dict:
     """
     Generate an API key.
@@ -168,3 +168,18 @@ def generate_api_key() -> Dict:
     """
 
     return {"api_key": "string"}
+
+
+@account_router.get("/api-key/toggle-status", responses=query_responses)
+def toggle_api_key_status() -> Dict:
+    """
+    Enable or disable an API key.
+
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :return: The API key status response indicating the updated status.
+    :rtype: APIKeyToggleStatusResponse
+    """
+
+    return {"api_key_status": "string"}
