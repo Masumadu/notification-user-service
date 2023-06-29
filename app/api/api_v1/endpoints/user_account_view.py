@@ -106,3 +106,19 @@ def confirm_one_time_password() -> Dict:
     :rtype: ConfirmOTPResponse
     """
     return {"id": "string", "sec_token": "string"}
+
+
+@account_router.post("/profile/individual", responses=query_responses)
+def individual_profile_setup() -> Dict:
+    """
+    Set up an individual profile.
+
+    :param payload: The individual profile setup payload.
+    :type payload: IndividualProfileSetupPayload
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :return: The profile setup response containing the profile ID.
+    :rtype: IndividualProfileSetupResponse
+    """
+    return {"id": "string"}
