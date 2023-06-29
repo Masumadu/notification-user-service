@@ -1,1 +1,2 @@
+from .individual_account_model import IndividualAccountModel
 from .user_account_model import UserAccountModel
