@@ -78,3 +78,17 @@ def login_user() -> Dict:
 
     login_details = {"id": "string", "access_token": "string", "refresh_token": "string"}
     return login_details
+
+
+@account_router.post("/otp", responses=query_responses)
+def one_time_password() -> Dict:
+    """
+    Send a one-time password (OTP) to the user.
+
+    :param payload: The OTP payload containing user information.
+    :type payload: SendOTPPayload
+
+    :return: The OTP response containing the OTP ID.
+    :rtype: SendOTPResponse
+    """
+    return {"id": "string"}
