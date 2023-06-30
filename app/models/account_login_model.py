@@ -1,7 +1,4 @@
-import uuid
-
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import JSONB
 
 from app.core.database import Base
 from app.utils import GUID

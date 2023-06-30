@@ -4,7 +4,7 @@ from app.models import AccountLoginModel
 
 class AccountLoginRepository(SQLBaseRepository):
     """
-    Repository class for BusinessAccountModel.
+    Repository class for AccountLoginModel.
 
     :param SQLBaseRepository: The base repository class for SQL operations.
     :type SQLBaseRepository: class
