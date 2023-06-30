@@ -290,3 +290,20 @@ def get_profile() -> Dict:
     """
 
     return {"profile": "response"}
+
+
+@account_router.get("/{user_id}", responses=query_responses)
+def get_account(user_id: str):
+    """
+    Retrieve a single user account from the system.
+
+    :param user_id: The ID of the user account to retrieve.
+    :type user_id: str
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :return: The account response containing the user account details.
+    :rtype: AccountResponse
+    """
+
+    return {"account": "account_details"}
