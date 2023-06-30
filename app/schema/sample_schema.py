@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
-from app.enums import StatusEnum
+from app.enums import AccountStatusEnum
 
 
 class SampleSchema(BaseModel):
@@ -14,7 +14,7 @@ class SampleSchema(BaseModel):
     agent: str
     date: datetime
     balance: Decimal
-    status: StatusEnum
+    status: AccountStatusEnum
     verified: bool
     is_deleted: bool
 
@@ -36,6 +36,6 @@ class UpdateSampleSchema(BaseModel):
     agent: str = None
     date: datetime = None
     balance: Decimal = None
-    status: StatusEnum = None
+    status: AccountStatusEnum = None
     verified: bool = None
     is_deleted: bool = None
