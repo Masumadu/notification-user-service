@@ -2,6 +2,7 @@ from typing import Dict
 
 from fastapi import APIRouter
 
+from app.controllers.user_account_controller import UserAccountController
 from app.utils import query_responses
 
 account_router = APIRouter()
@@ -17,6 +18,8 @@ def get_all_accounts() -> Dict:
     :rtype: dict
     :raises: None
     """
+
+    UserAccountController.get_all_accounts()
 
     return {"status": "success"}
 
@@ -37,6 +40,8 @@ def register_user() -> Dict:
     :rtype: UserRegistrationResponse
     """
 
+    UserAccountController.register_user()
+
     return {"id": "string"}
 
 
@@ -53,6 +58,8 @@ def verify_account(token: str) -> Dict:
 
     :raises HTTPException: If the verification fails or the token is invalid.
     """
+
+    UserAccountController.verify_account(token)
 
     verification_result = {
         "status": "success",
@@ -76,7 +83,13 @@ def login_user() -> Dict:
     :raises HTTPException: If the registration fails or the payload is invalid.
     """
 
-    login_details = {"id": "string", "access_token": "string", "refresh_token": "string"}
+    UserAccountController.login_user()
+
+    login_details = {
+        "id": "string",
+        "access_token": "string",
+        "refresh_token": "string",
+    }
     return login_details
 
 
@@ -91,6 +104,7 @@ def one_time_password() -> Dict:
     :return: The OTP response containing the OTP ID.
     :rtype: SendOTPResponse
     """
+    UserAccountController.send_one_time_password()
     return {"id": "string"}
 
 
@@ -105,6 +119,7 @@ def confirm_one_time_password() -> Dict:
     :return: The confirmation response containing the ID and security token.
     :rtype: ConfirmOTPResponse
     """
+    UserAccountController.confirm_one_time_password()
     return {"id": "string", "sec_token": "string"}
 
 
@@ -121,6 +136,7 @@ def setup_individual_profile() -> Dict:
     :return: The profile setup response containing the profile ID.
     :rtype: IndividualProfileSetupResponse
     """
+    UserAccountController.setup_individual_profile()
     return {"id": "string"}
 
 
@@ -137,6 +153,7 @@ def setup_business_profile() -> Dict:
     :return: The profile setup response containing the profile ID.
     :rtype: BusinessProfileSetupResponse
     """
+    UserAccountController.setup_business_profile()
     return {"id": "string"}
 
 
@@ -151,7 +168,7 @@ def reset_password() -> Dict:
     :return: The password reset response containing the user ID.
     :rtype: ResetPasswordResponse
     """
-
+    UserAccountController.reset_password()
     return {"id": "string"}
 
 
@@ -166,7 +183,7 @@ def generate_api_key() -> Dict:
     :return: The API key response containing the generated API key.
     :rtype: GenerateAPIKeyResponse
     """
-
+    UserAccountController.generate_api_key()
     return {"api_key": "string"}
 
 
@@ -181,7 +198,7 @@ def toggle_api_key_status() -> Dict:
     :return: The API key status response indicating the updated status.
     :rtype: APIKeyToggleStatusResponse
     """
-
+    UserAccountController.toggle_api_key_status()
     return {"api_key_status": "string"}
 
 
@@ -198,7 +215,7 @@ def deactivate_account():
     :return: None
     :rtype: None
     """
-
+    UserAccountController.deactivate_account()
     return None
 
 
@@ -215,7 +232,7 @@ def change_password() -> Dict:
     :return: The change password response containing the user ID.
     :rtype: ChangePasswordResponse
     """
-
+    UserAccountController.change_password()
     return {"id": "string"}
 
 
@@ -230,7 +247,7 @@ def change_password_request() -> Dict:
     :return: The change password request response containing the user ID.
     :rtype: ChangePasswordRequestResponse
     """
-
+    UserAccountController.change_password_request()
     return {"id": "string"}
 
 
@@ -242,7 +259,7 @@ def reset_password_request() -> Dict:
     :return: The reset password request response containing the user ID.
     :rtype: ResetPasswordRequestResponse
     """
-
+    UserAccountController.reset_password_request()
     return {"id": "string"}
 
 
@@ -259,6 +276,7 @@ def role_based_access_control():
     :return: The RBAC response containing whether access is granted.
     :rtype: RBACResponse
     """
+    UserAccountController.role_based_access_control()
     return None
 
 
@@ -273,7 +291,7 @@ def refresh_access_token() -> Dict:
     :return: The refresh token response containing the new access token and refresh token.
     :rtype: RefreshTokenResponse
     """
-
+    UserAccountController.refresh_access_token()
     return {"id": "string", "access_token": "string", "refresh_token": "string"}
 
 
@@ -288,7 +306,7 @@ def get_profile() -> Dict:
     :return: The profile response containing the user's profile details.
     :rtype: ProfileResponse
     """
-
+    UserAccountController.get_profile()
     return {"profile": "response"}
 
 
@@ -305,5 +323,5 @@ def get_account(user_id: str):
     :return: The account response containing the user account details.
     :rtype: AccountResponse
     """
-
+    UserAccountController.get_account()
     return {"account": "account_details"}
