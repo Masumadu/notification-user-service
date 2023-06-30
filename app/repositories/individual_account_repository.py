@@ -8,7 +8,7 @@ class IndividualAccountRepository(SQLBaseRepository):
 
     :param SQLBaseRepository: The base repository class for SQL operations.
     :type SQLBaseRepository: class
-    :ivar model: The UserAccountModel class to be used for database operations.
+    :ivar model: The IndividualAccountModel class to be used for database operations.
     :vartype model: class
     """
 

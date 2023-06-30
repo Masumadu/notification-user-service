@@ -1,2 +1,3 @@
 from .individual_account_repository import IndividualAccountRepository
 from .user_account_repository import UserAccountRepository
+from .business_account_repository import BusinessAccountRepository
