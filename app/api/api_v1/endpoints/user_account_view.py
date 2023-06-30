@@ -275,3 +275,18 @@ def refresh_access_token() -> Dict:
     """
 
     return {"id": "string", "access_token": "string", "refresh_token": "string"}
+
+
+@account_router.get("/profile", responses=query_responses)
+def get_profile() -> Dict:
+    """
+    Retrieve the user's profile.
+
+    :param authorization: The bearer token for authentication.
+    :type authorization: str
+
+    :return: The profile response containing the user's profile details.
+    :rtype: ProfileResponse
+    """
+
+    return {"profile": "response"}
