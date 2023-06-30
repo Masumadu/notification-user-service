@@ -5,8 +5,8 @@ Revises: 795665236051
 Create Date: 2023-06-29 22:24:12.348615
 
 """
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
 import app
