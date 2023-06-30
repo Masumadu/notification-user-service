@@ -260,3 +260,18 @@ def role_based_access_control():
     :rtype: RBACResponse
     """
     return None
+
+
+@account_router.post("/refresh-token", responses=query_responses)
+def refresh_access_token() -> Dict:
+    """
+    Refresh the access token for the specified user account.
+
+    :param payload: The refresh token request payload.
+    :type payload: RefreshTokenRequest
+
+    :return: The refresh token response containing the new access token and refresh token.
+    :rtype: RefreshTokenResponse
+    """
+
+    return {"id": "string", "access_token": "string", "refresh_token": "string"}
