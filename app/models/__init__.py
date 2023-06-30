@@ -3,3 +3,4 @@ from .business_account_model import BusinessAccountModel
 from .individual_account_model import IndividualAccountModel
 from .user_account_model import UserAccountModel
 from .account_apikey_model import AccountApikeyModel
+from .account_otp_model import AccountOTPModel

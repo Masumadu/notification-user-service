@@ -3,3 +3,4 @@ from .business_account_repository import BusinessAccountRepository
 from .individual_account_repository import IndividualAccountRepository
 from .user_account_repository import UserAccountRepository
 from .account_apikey_repository import AccountApikeyRepository
+from .account_otp_repository import AccountOTPRepository
