@@ -27,6 +27,7 @@ from app.schema.user_account_schema import (
     UserRegistrationPayload,
     VerificationResponse,
 )
+from app.controllers.user_account_controller import UserAccountController
 from app.utils import query_responses
 
 account_router = APIRouter()
@@ -42,6 +43,8 @@ def get_all_accounts() -> AccountsDetails:
     :rtype: dict
     :raises: None
     """
+    
+    UserAccountController.get_all_accounts()
 
     return AccountsDetails
 
@@ -61,8 +64,11 @@ def register_user(payload: UserRegistrationPayload) -> AccountsDetails:
     :return: The registration response containing the user ID.
     :rtype: UserRegistrationResponse
     """
+    
+    UserAccountController.register_user()
 
     response = AccountsDetails
+    
     return response
 
 
@@ -80,8 +86,10 @@ def verify_account(token: str) -> VerificationResponse:
     :raises HTTPException: If the verification fails or the token is invalid.
     """
 
-    return VerificationResponse
+    UserAccountController.verify_account(token)
 
+    return VerificationResponse
+  
 
 @account_router.post("/login", responses=query_responses)
 def login_user(payload: UserLoginPayload) -> UserLoginResponse:
@@ -97,6 +105,8 @@ def login_user(payload: UserLoginPayload) -> UserLoginResponse:
     :raises HTTPException: If the registration fails or the payload is invalid.
     """
 
+    UserAccountController.login_user()
+
     return UserLoginResponse
 
 
@@ -111,6 +121,9 @@ def one_time_password(payload: SendOTPPayload) -> SendOTPResponse:
     :return: The OTP response containing the OTP ID.
     :rtype: SendOTPResponse
     """
+
+    UserAccountController.send_one_time_password()
+    
     return SendOTPResponse
 
 
@@ -127,6 +140,9 @@ def confirm_one_time_password(
     :return: The confirmation response containing the ID and security token.
     :rtype: ConfirmOTPResponse
     """
+    
+    UserAccountController.confirm_one_time_password()
+    
     return OTPConfirmationResponse
 
 
@@ -145,6 +161,9 @@ def setup_individual_profile(
     :return: The profile setup response containing the profile ID.
     :rtype: IndividualProfileSetupResponse
     """
+
+    UserAccountController.setup_individual_profile()
+    
     return IndividualProfileSetupResponse
 
 
@@ -163,6 +182,9 @@ def setup_business_profile(
     :return: The profile setup response containing the profile ID.
     :rtype: BusinessProfileSetupResponse
     """
+
+    UserAccountController.setup_business_profile()
+    
     return BusinessProfileSetupResponse
 
 
@@ -178,6 +200,8 @@ def reset_password(payload: ResetPasswordPayload) -> ResetPasswordResponse:
     :rtype: ResetPasswordResponse
     """
 
+    UserAccountController.reset_password()
+    
     return ResetPasswordResponse
 
 
@@ -193,6 +217,8 @@ def generate_api_key() -> APIKeyResponse:
     :rtype: GenerateAPIKeyResponse
     """
 
+    UserAccountController.generate_api_key()
+    
     return APIKeyResponse
 
 
@@ -208,6 +234,8 @@ def toggle_api_key_status() -> APIKeyToggleStatusResponse:
     :rtype: APIKeyToggleStatusResponse
     """
 
+    UserAccountController.toggle_api_key_status()
+    
     return APIKeyToggleStatusResponse
 
 
@@ -224,7 +252,8 @@ def deactivate_account():
     :return: None
     :rtype: None
     """
-
+    UserAccountController.deactivate_account()
+    
     return None
 
 
@@ -241,7 +270,8 @@ def change_password() -> Dict:
     :return: The change password response containing the user ID.
     :rtype: ChangePasswordResponse
     """
-
+    UserAccountController.change_password()
+    
     return {"id": "string"}
 
 
@@ -259,6 +289,8 @@ def change_password_request(
     :rtype: ChangePasswordRequestResponse
     """
 
+    UserAccountController.change_password_request()
+    
     return ChangePasswordRequestResponse
 
 
@@ -272,7 +304,9 @@ def reset_password_request(
     :return: The reset password request response containing the user ID.
     :rtype: ResetPasswordRequestResponse
     """
-
+    
+    UserAccountController.reset_password_request()
+    
     return ResetPasswordRequestResponse
 
 
@@ -289,6 +323,8 @@ def role_based_access_control():
     :return: The RBAC response containing whether access is granted.
     :rtype: RBACResponse
     """
+    UserAccountController.role_based_access_control()
+    
     return None
 
 
@@ -304,6 +340,8 @@ def refresh_access_token(payload: RefreshTokenRequest) -> RefreshTokenResponse:
     :rtype: RefreshTokenResponse
     """
 
+    UserAccountController.refresh_access_token()
+    
     return RefreshTokenResponse
 
 
@@ -319,13 +357,15 @@ def get_profile() -> AccountsDetails:
     :rtype: ProfileResponse
     """
 
+    UserAccountController.get_profile()
+    
     return AccountsDetails
 
 
 @account_router.get("/{user_id}", responses=query_responses)
-def get_user_profile() -> AccountsDetails:
+def get_user_account() -> AccountsDetails:
     """
-    Retrieve the user's profile.
+    Retrieve the user's account.
 
     :param authorization: The bearer token for authentication.
     :type authorization: str
@@ -334,4 +374,7 @@ def get_user_profile() -> AccountsDetails:
     :rtype: ProfileResponse
     """
 
+    UserAccountController.get_account()
+    
     return AccountsDetails
+  
