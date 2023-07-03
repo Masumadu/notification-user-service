@@ -1,22 +1,35 @@
 import enum
 
 
-class SortResultEnum(enum.Enum):
+class AccountStatusEnum(enum.Enum):
     """
-    Enum values for performing sort on results
+    Enumeration representing the status of an account.
+
+    :ivar inactive: Inactive account status.
+    :vartype inactive: str
+    :ivar active: Active account status.
+    :vartype active: str
+    :ivar disabled: Disabled account status.
+    :vartype disabled: str
+    :ivar blocked: Blocked account status.
+    :vartype blocked: str
     """
 
-    asc = "asc"
-    desc = "desc"
+    inactive = "inactive"
+    active = "active"
+    disabled = "disabled"
+    blocked = "blocked"
 
 
-class StatusEnum(enum.Enum):
+class AccountTypeEnum(enum.Enum):
     """
-    Enum class for assigning status to objects
+    Enumeration representing the type of an account.
+
+    :ivar individual: Individual account type.
+    :vartype individual: str
+    :ivar business: Business account type.
+    :vartype business: str
     """
 
-    qualified = "qualified"
-    unqualified = "unqualified"
-    renewal = "renewal"
-    new = "new"
-    proposal = "proposal"
+    individual = "inactive"
+    business = "active"

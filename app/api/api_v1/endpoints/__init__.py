@@ -1,1 +1,1 @@
-from .sample_view import sample_base_url, sample_router
+from .user_account_view import account_base_url, account_router

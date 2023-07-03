@@ -1,5 +1,5 @@
 # Application Settings
-APPLICATION_id = "nova_fastapi_base"
+APPLICATION_id = "Quantum Notification Server"
 LOG_HEADER = f"{APPLICATION_id}_log"
 
 # Running Environment
@@ -9,9 +9,9 @@ DEVELOPMENT_ENVIRONMENT = "development"
 ENV_ERROR = "invalid environment: {}"
 
 # Assertion Definitions
-ASSERT_DICT_OBJECT = "object is not a dict"
-ASSERT_LIST_OBJECT = "object is not a list"
+ASSERT_NOT_DICT_OBJECT = "object is not a dict"
+ASSERT_NOT_LIST_OBJECT = "object is not a list"
 ASSERT_NULL_OBJECT = "object cannot be null"
 
 # Exception Messages
-EXC_NOT_FOUND = "object not found"
+EXC_NOT_FOUND = "{} not found"
