@@ -88,3 +88,18 @@ class SmsStatusEnum(enum.Enum):
     sent_to_user = "sent_to_user"
     not_sent_to_provider = "not_sent_to_provider"
     not_sent_to_user = "not_sent_to_user"
+
+
+class SenderIdStatusEnum(enum.Enum):
+    """
+    Enum representing the status of a sender ID.
+
+    Attributes:
+        pending (str): The sender ID is pending approval.
+        approved (str): The sender ID has been approved.
+        rejected (str): The sender ID has been rejected.
+    """
+
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"

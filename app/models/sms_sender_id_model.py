@@ -37,8 +37,10 @@ class SmsSenderIdModel(Base):
 import uuid
 
 import sqlalchemy as sa
+from sqlalchemy import Enum
 
 from app.core.database import Base
+from app.enums import SenderIdStatusEnum
 from app.utils import GUID
 
 
@@ -57,7 +59,9 @@ class SmsSenderIdModel(Base):
         GUID, sa.ForeignKey("user_accounts.id"), nullable=False, unique=True, index=True
     )
     sender = sa.Column(sa.String, nullable=False)
-    status = sa.Column(sa.String, nullable=False, default="sender_id.status.pending")
+    status = sa.Column(
+        Enum(SenderIdStatusEnum), nullable=False, default=SenderIdStatusEnum.pending
+    )
     approve_at = sa.Column(sa.DateTime)
     approve_by = sa.Column(GUID)
     created_by = sa.Column(GUID, nullable=False)
