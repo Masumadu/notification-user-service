@@ -1,14 +1,13 @@
-from typing import List
-from uuid import UUID
+import uuid
 
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 from app.enums import AccountStatusEnum
 
 
-class AccountRegistration(BaseModel):
-    id: UUID
-    email: str
+class UserAccountSchema(BaseModel):
+    id: uuid.UUID
+    email: EmailStr
     phone: str
     avatar: str
     status: AccountStatusEnum
@@ -25,45 +24,40 @@ class AccountRegistration(BaseModel):
     deleted_at: str
 
 
-class AccountsDetails(BaseModel):
-    data: List[AccountRegistration]
-    count: int
-
-
-class UserRegistrationPayload(BaseModel):
+class AccountRegistrationSchema(BaseModel):
     phone: str
-    email: str
+    email: EmailStr
     password: str
 
 
-class UserLoginPayload(BaseModel):
+class UserAccountIdSchema(BaseModel):
+    id: uuid.UUID
+
+
+class AccountLoginSchema(BaseModel):
     phone: str
     password: str
 
 
-class UserLoginResponse(BaseModel):
-    id: UUID
+class AuthTokenSchema(BaseModel):
+    id: uuid.UUID
     access_token: str
     refresh_token: str
 
 
-class SendOTPPayload(BaseModel):
-    user_id: UUID
-    phone_number: str
+class SendOtpSchema(BaseModel):
+    phone: str
+    email: EmailStr
 
 
-class SendOTPResponse(BaseModel):
-    otp: str
-
-
-class OTPConfirmationPayload(BaseModel):
-    id: str
+class ConfirmOtpSchema(BaseModel):
     otp_code: str
+    sec_code: str
 
 
 class OTPConfirmationResponse(BaseModel):
     id: str
-    sec_token: str
+    sec_code: str
 
 
 class IndividualProfileSetupPayload(BaseModel):

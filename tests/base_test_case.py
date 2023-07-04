@@ -5,11 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import constants
-from app.controllers import SampleController
 from app.core.database import Base, engine, get_db_session
-from app.models import SampleModel
-from app.repositories import SampleRepository
-from tests.data import SampleTestData
 from tests.utils import MockSideEffects
 
 
@@ -35,9 +31,6 @@ class BaseTestCase(MockSideEffects):
 
     def setup_test_data(self):
         Base.metadata.create_all(bind=engine)
-        self.sample_test_data = SampleTestData()
-        self.sample_model = SampleModel(**self.sample_test_data.exiting_sample)
-        self.commit_data_model(self.sample_model)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -46,10 +39,7 @@ class BaseTestCase(MockSideEffects):
             db_session.refresh(model)
 
     def instantiate_classes(self):
-        self.sample_repository = SampleRepository(redis_service=self.redis)
-        self.sample_controller = SampleController(
-            sample_repository=self.sample_repository
-        )
+        pass
 
     def setup_patches(self, mocker, **kwargs):
         self.redis = mocker.patch(

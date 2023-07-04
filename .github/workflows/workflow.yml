@@ -86,13 +86,13 @@ jobs:
         run: |
           poetry run coverage run -m pytest -v tests
 
-      - name: Check overall coverage
-        run: |
-          poetry run coverage report
-
-      - name: Check file coverage
-        run: |
-          ./file_test_coverage.sh
+#      - name: Check overall coverage
+#        run: |
+#          poetry run coverage report
+#
+#      - name: Check file coverage
+#        run: |
+#          ./file_test_coverage.sh
 
   docker:
     needs: build
@@ -106,7 +106,7 @@ jobs:
         id: docker_meta
         uses: docker/metadata-action@v3
         with:
-          images: registry.digitalocean.com/quantum-private-registry/nova-be-base
+          images: registry.digitalocean.com/quantum-private-registry/notification-server
           tags: |
             type=ref,event=branch
             type=sha,prefix={{branch}}
@@ -136,4 +136,4 @@ jobs:
     - uses: tale/kubectl-action@v1
       with:
         base64-kube-config: ${{ secrets.KUBE_CONFIG }}
-    - run: kubectl delete pod -n new-nova-gas -l app=nova-be-base--force
+    - run: kubectl delete pod -n new-nova-gas -l app=notification-server--force

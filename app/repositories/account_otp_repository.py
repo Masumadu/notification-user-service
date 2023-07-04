@@ -2,7 +2,7 @@ from app.core.repository import SQLBaseRepository
 from app.models import AccountOTPModel
 
 
-class AccountOTPRepository(SQLBaseRepository):
+class AccountOtpRepository(SQLBaseRepository):
     """
     Repository class for AccountOTPModel.
 
