@@ -30,15 +30,13 @@ class BaseConfig(BaseSettings):
     default_mail_sender_address: str = ""
     default_mail_sender_password: str = ""
     admin_mail_addresses: str = ""
-    # kafka server config
-    kafka_bootstrap_servers: str = ""
-    kafka_server_username: str = ""
-    kafka_server_password: str = ""
-    kafka_subscriptions: str = ""
-    kafka_consumer_group_id: str = "FASTAPI_GROUP"
-    # keycloak server config
+    # KEYCLOAK CONFIGURATION
+    keycloak_client_id: str = ""
+    keycloak_client_secret: str = ""
     keycloak_uri: str = ""
     keycloak_realm: str = ""
+    keycloak_admin_username: str = ""
+    keycloak_admin_password: str = ""
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa
@@ -71,8 +69,7 @@ class TestingConfig(BaseConfig):
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa
-        return "postgresql+psycopg2://{db_user}:{password}@{host}:{port}/{db_name}".format(
-            # noqa
+        return "postgresql+psycopg2://{db_user}:{password}@{host}:{port}/{db_name}".format(  # noqa
             db_user=self.test_db_user,
             host=self.test_db_host,
             password=self.test_db_password,
