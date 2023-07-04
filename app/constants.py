@@ -9,9 +9,16 @@ DEVELOPMENT_ENVIRONMENT = "development"
 ENV_ERROR = "invalid environment: {}"
 
 # Assertion Definitions
-ASSERT_NOT_DICT_OBJECT = "object is not a dict"
-ASSERT_NOT_LIST_OBJECT = "object is not a list"
-ASSERT_NULL_OBJECT = "object cannot be null"
+ASSERT_OBJECT_NOT_DICT = "object is not a dict"
+ASSERT_OBJECT_NOT_LIST = "object is not a list"
+ASSERT_OBJECT_IS_NULL = "object cannot be null"
 
 # Exception Messages
 EXC_NOT_FOUND = "{} not found"
+EXC_FOUND = "{} exists"
+EXC_INVALID_INPUT = "invalid {}"
+EXC_EXPIRED_INPUT = "{} has expired"
+
+
+# factory settings
+MASTER_OTP_CODE = ["123456"]

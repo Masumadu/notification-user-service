@@ -1,6 +1,6 @@
 from .account_apikey_repository import AccountApikeyRepository
 from .account_login_repository import AccountLoginRepository
-from .account_otp_repository import AccountOTPRepository
+from .account_otp_repository import AccountOtpRepository
 from .business_account_repository import BusinessAccountRepository
 from .individual_account_repository import IndividualAccountRepository
 from .user_account_repository import UserAccountRepository

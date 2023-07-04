@@ -1,5 +1,8 @@
+from fastapi_pagination.ext.sqlalchemy import paginate
+
 from app.core.database import Base, get_db_session
 from app.core.exceptions import AppException
+from app.utils import Params
 
 from .crud_repository_interface import CRUDRepositoryInterface
 
@@ -22,6 +25,15 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         """
         with get_db_session() as db_session:
             data = db_session.query(self.model).all()
+        return data
+
+    def pagination(self, params: Params) -> [Base]:
+        """
+
+        :return: {list} returns a list of objects of type model
+        """
+        with get_db_session() as db_session:
+            data = paginate(db_session.query(self.model).all(), params=params)
         return data
 
     def create(self, obj_in) -> Base:

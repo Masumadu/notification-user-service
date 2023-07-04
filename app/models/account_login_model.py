@@ -1,7 +1,10 @@
 import sqlalchemy as sa
+from passlib.context import CryptContext
 
 from app.core.database import Base
 from app.utils import GUID
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class AccountLoginModel(Base):
@@ -28,3 +31,15 @@ class AccountLoginModel(Base):
         server_default=sa.func.now(),
         onupdate=sa.func.now(),
     )
+
+    @property
+    def hash_password(self):
+        return self.password
+
+    @hash_password.setter
+    def hash_password(self, password):
+        self.password = pwd_context.hash(password)
+
+    # noinspection PyMethodMayBeStatic
+    def verify_password(self, plain_password):
+        return pwd_context.verify(plain_password, self.password)
