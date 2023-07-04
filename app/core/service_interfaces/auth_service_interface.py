@@ -15,8 +15,8 @@ class AuthServiceInterface(metaclass=abc.ABCMeta):
             and callable(subclass.update_user)
             and hasattr(subclass, "delete_user")
             and callable(subclass.delete_user)
-            and hasattr(subclass, "reset_password")
-            and callable(subclass.reset_password)
+            and hasattr(subclass, "change_password")
+            and callable(subclass.change_password)
         )
 
     @abc.abstractmethod
@@ -45,7 +45,7 @@ class AuthServiceInterface(metaclass=abc.ABCMeta):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def reset_password(self, request_data):
+    def change_password(self, request_data):
         """
         :param request_data: data to create user with
         :return:
