@@ -1,6 +1,3 @@
-from .account_apikey_repository import AccountApikeyRepository
-from .account_login_repository import AccountLoginRepository
-from .account_otp_repository import AccountOtpRepository
 from .bulk_sms_repository import BulkSmsRepository
 from .business_account_repository import BusinessAccountRepository
 from .individual_account_repository import IndividualAccountRepository

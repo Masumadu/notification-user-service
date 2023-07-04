@@ -33,7 +33,7 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         :return: {list} returns a list of objects of type model
         """
         with get_db_session() as db_session:
-            data = paginate(db_session.query(self.model).all(), params=params)
+            data = paginate(db_session.query(self.model), params=params)
         return data
 
     def create(self, obj_in) -> Base:

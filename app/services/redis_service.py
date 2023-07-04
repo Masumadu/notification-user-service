@@ -17,39 +17,24 @@ redis_conn = redis.Redis(
 
 
 class RedisService(CacheServiceInterface):
-    def set(self, name, data):
-        """
-
-        :param name: {string} name of the object you want to set
-        :param data: {Any} the object you want to set
-        :return: {None}
-        """
+    def set(self, key: str, value: str, ex: int = None):
         try:
-            redis_conn.set(name, data)
+            redis_conn.set(name=key, value=value, ex=ex)
             return True
         except RedisError as exc:
             raise HTTPException(status_code=500, description=exc)
 
-    def get(self, name):
-        """
-
-        :param name: {string} name of the object you want to get
-        :return: {Any}
-        """
+    def get(self, key: str):
         try:
-            data = redis_conn.get(name)
+            data = redis_conn.get(key)
             if data:
                 return json.loads(data)
             return data
         except RedisError:
-            raise HTTPException(status_code=500, description="Error getting from cache")
+            raise HTTPException(status_code=500, description="error getting from cache")
 
-    def delete(self, name):
-        """
-        :param name: {string} name of the object you want to delete
-        :return: {Bool}
-        """
+    def delete(self, key: str):
         try:
-            redis_conn.delete(name)
+            redis_conn.delete(key)
         except RedisError:
-            raise HTTPException(status_code=500, description="Error deleting from cache")
+            raise HTTPException(status_code=500, description="error deleting from cache")

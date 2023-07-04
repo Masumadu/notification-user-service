@@ -1,27 +1,39 @@
 import uuid
+from datetime import datetime
+from typing import Optional
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, root_validator
 
-from app.enums import AccountStatusEnum
+from app.enums import AccountStatusEnum, AccountTypeEnum
+
+from .dynamic_schema import (
+    FieldAttribute,
+    generate_dynamic_schema,
+    inject_new_fields,
+    new_fields,
+)
 
 
 class UserAccountSchema(BaseModel):
     id: uuid.UUID
     email: EmailStr
     phone: str
-    avatar: str
+    avatar: Optional[str]
+    auth_provider_id: Optional[str]
+    is_verified: bool
+    last_active: Optional[datetime]
+    type: Optional[AccountTypeEnum]
+    comment: Optional[dict]
     status: AccountStatusEnum
-    auth_provider_id: str
-    is_verified: str
-    last_login: str
-    comment: str
-    type: str
-    created_at: str
-    updated_by: str
-    updated_at: str
-    is_deleted: str
-    deleted_by: str
-    deleted_at: str
+    created_at: datetime
+    updated_by: uuid.UUID
+    updated_at: datetime
+    is_deleted: bool
+    deleted_by: Optional[uuid.UUID]
+    deleted_at: Optional[datetime]
+
+    class Config:
+        orm_mode = True
 
 
 class AccountRegistrationSchema(BaseModel):
@@ -45,125 +57,101 @@ class AuthTokenSchema(BaseModel):
     refresh_token: str
 
 
+class IndividualAccountSchema(BaseModel):
+    first_name: str
+    last_name: str
+    date_of_birth: Optional[datetime]
+    address: Optional[dict]
+
+    class Config:
+        orm_mode = True
+
+
+class BusinessAccountSchema(BaseModel):
+    bus_name: str
+    bus_phone: str
+    bus_email: EmailStr
+    bus_category: Optional[str]
+    bus_address: Optional[dict]
+    bus_cert: Optional[str]
+
+    class Config:
+        orm_mode = True
+
+
+class RefreshTokenSchema(BaseModel):
+    refresh_token: str
+    id: str
+
+
+class IndividualProfileSchema(
+    generate_dynamic_schema(
+        base_schema=UserAccountSchema,
+        profile=(IndividualAccountSchema, None),
+    )
+):
+    @root_validator(pre=True)
+    def additional_fields(cls, values):  # noqa
+        fields = new_fields(
+            orm_object=values,
+            field_attr=[
+                FieldAttribute(fields=["profile"], method="get_profile"),
+            ],
+        )
+        return inject_new_fields(fields=fields, orm_object=values)
+
+
+class BusinessProfileSchema(
+    generate_dynamic_schema(
+        base_schema=UserAccountSchema,
+        profile=(BusinessAccountSchema, None),
+    )
+):
+    @root_validator(pre=True)
+    def additional_fields(cls, values):  # noqa
+        fields = new_fields(
+            orm_object=values,
+            field_attr=[
+                FieldAttribute(fields=["profile"], method="get_profile"),
+            ],
+        )
+        return inject_new_fields(fields=fields, orm_object=values)
+
+
+class ApiKeySchema(BaseModel):
+    key: str
+
+
+class ApiKeyStatusSchema(BaseModel):
+    enabled: bool
+
+
+class ResetPasswordRequestSchema(BaseModel):
+    phone: str
+
+
+class ResetPasswordSchema(BaseModel):
+    id: str
+    new_password: str
+    sec_code: str
+
+
+class ChangePasswordSchema(BaseModel):
+    old_password: str
+    new_password: str
+    sec_code: str
+
+
 class SendOtpSchema(BaseModel):
     phone: str
     email: EmailStr
 
 
 class ConfirmOtpSchema(BaseModel):
+    id: uuid.UUID
     otp_code: str
+
+
+class ConfirmOtpResponseSchema(BaseModel):
+    id: uuid.UUID
     sec_code: str
-
-
-class OTPConfirmationResponse(BaseModel):
-    id: str
-    sec_code: str
-
-
-class IndividualProfileSetupPayload(BaseModel):
-    first_name: str
-    last_name: str
-    date_of_birth: str
-    address: str
-
-
-class IndividualProfileSetupResponse(BaseModel):
-    id: str
-    user_id: str
-    first_name: str
-    last_name: str
-    date_of_birth: str
-    address: str
-    created_by: str
-    created_at: str
-    updated_by: str
-    updated_at: str
-
-
-class ResetPasswordPayload(BaseModel):
-    id: str
-    password: str
-    sec_token: str
-
-
-class ResetPasswordRequestResponse(BaseModel):
-    id: str
-
-
-class ResetPasswordResponse(BaseModel):
-    id: str
-
-
-class ResetRequestResponse(BaseModel):
-    id: str
-
-
-class BusinessProfileSetupPayload(BaseModel):
-    bus_name: str
-    bus_phone: str
-    bus_email: str
-    bus_category: str
-    bus_address: str
-    bus_cert: str
-
-
-class BusinessProfileSetupResponse(BaseModel):
-    id: str
-    user_id: str
-    bus_name: str
-    bus_phone: str
-    bus_email: str
-    bus_category: str
-    bus_address: str
-    bus_cert: str
-    created_by: str
-    created_at: str
-    updated_by: str
-    updated_at: str
-
-
-class APIKeyResponse(BaseModel):
-    api_key: str
-
-
-class APIKeyGenerateRequest(BaseModel):
-    pass
-
-
-class APIKeyToggleStatusResponse(BaseModel):
-    api_key_status: str
-
-
-class APIKeyToggleStatusRequest(BaseModel):
-    pass
-
-
-class ChangePasswordRequestResponse(BaseModel):
-    id: str
-
-
-class ChangePasswordRequest(BaseModel):
-    old_password: str
-    new_password: str
-    sec_token: str
-
-
-class ResetPasswordRequest(BaseModel):
-    id: str
-    password: str
-    sec_token: str
-
-
-class RefreshTokenRequest(BaseModel):
-    refresh_token: str
-    id: str
-
-
-class RefreshTokenResponse(BaseModel):
-    id: str
-    access_token: str
-    refresh_token: str
-
-
-class VerificationResponse(BaseModel):
-    id: str
