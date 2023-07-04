@@ -2,7 +2,7 @@ import uuid
 from typing import Dict
 
 import pinject
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 
 from app.controllers import UserAccountController
 from app.repositories import (
@@ -30,7 +30,7 @@ from app.schema.user_account_schema import (
     UserAccountIdSchema,
     UserAccountSchema,
 )
-from app.services import RedisService
+from app.services import KeycloakAuthService, RedisService
 from app.utils import Page, Params, query_responses
 
 account_router = APIRouter()
@@ -46,6 +46,7 @@ obj_graph = pinject.new_object_graph(
         IndividualAccountRepository,
         BusinessAccountRepository,
         RedisService,
+        KeycloakAuthService,
     ],
 )
 user_account_controller: UserAccountController = obj_graph.provide(UserAccountController)
@@ -62,7 +63,6 @@ def get_all_accounts(pagination: Params = Depends()):  # noqa
 @account_router.get("/{user_id}", responses=query_responses)
 def get_user_account(user_id: uuid.UUID) -> UserAccountSchema:
     result = user_account_controller.get_account(str(user_id))
-
     return result
 
 
@@ -72,12 +72,12 @@ def get_user_account(user_id: uuid.UUID) -> UserAccountSchema:
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
 )
-def register_user(payload: AccountRegistrationSchema) -> UserAccountSchema:
-    result = user_account_controller.register_user(payload.dict())
+def register_user(payload: AccountRegistrationSchema, req: Request) -> UserAccountSchema:
+    result = user_account_controller.register_user(payload.dict(), req)
     return result
 
 
-@account_router.post(
+@account_router.get(
     "/verify/{token}", response_model=UserAccountIdSchema, responses=query_responses
 )
 def verify_account(token: str) -> dict:
@@ -88,9 +88,7 @@ def verify_account(token: str) -> dict:
 @account_router.post(
     "/profile/individual", response_model=UserAccountIdSchema, responses=query_responses
 )
-def setup_individual_profile(
-    payload: IndividualAccountSchema,
-) -> dict:
+def setup_individual_profile(payload: IndividualAccountSchema) -> dict:
     result = user_account_controller.setup_individual_profile(payload.dict())
     return result
 
@@ -98,9 +96,7 @@ def setup_individual_profile(
 @account_router.post(
     "/profile/business", response_model=UserAccountIdSchema, responses=query_responses
 )
-def setup_business_profile(
-    payload: BusinessAccountSchema,
-) -> dict:
+def setup_business_profile(payload: BusinessAccountSchema) -> dict:
     result = user_account_controller.setup_business_profile(payload.dict())
     return result
 
@@ -198,7 +194,6 @@ def deactivate_account():
 )
 def send_one_time_password(payload: SendOtpSchema) -> dict:
     result = user_account_controller.send_one_time_password(payload.dict())
-
     return result
 
 
@@ -207,5 +202,4 @@ def send_one_time_password(payload: SendOtpSchema) -> dict:
 )
 def confirm_one_time_password(payload: ConfirmOtpSchema) -> dict:
     result = user_account_controller.confirm_one_time_password(payload.dict())
-
     return result

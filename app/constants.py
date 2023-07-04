@@ -22,3 +22,5 @@ EXC_EXPIRED_INPUT = "{} has expired"
 
 # factory settings
 MASTER_OTP_CODE = ["123456"]
+USER_OTP_CODE = "{user_id}_otp_code"
+USER_SEC_CODE = "{user_id}_sec_code"
