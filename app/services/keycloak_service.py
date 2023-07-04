@@ -109,19 +109,6 @@ class KeycloakAuthService(AuthServiceInterface):
         data: Dict[str, Any] = {
             "email": obj_data.get("email"),
             "username": obj_data.get("username"),
-            "firstName": obj_data.get("first_name", " "),
-            "lastName": obj_data.get("last_name", " "),
-            "attributes": {
-                "phone": obj_data.get("phone", " "),
-                "birthdate": str(obj_data.get("birthdate", " ")),
-                "national_id": obj_data.get("national_id", " "),
-                "id_expiration": str(obj_data.get("id_expiration", " ")),
-                "is_verified": obj_data.get("is_verified", " "),
-                "last_active": obj_data.get("last_active", " "),
-                "status": obj_data.get("status", " "),
-                "is_deleted": obj_data.get("is_deleted", " "),
-                "meta_data": obj_data.get("meta_data", " "),
-            },
             "credentials": [
                 {
                     "value": obj_data.get("password"),

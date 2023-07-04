@@ -1,12 +1,13 @@
 import secrets
-import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from random import choices
 from string import digits
 from typing import List
 
-import pytz
+import jwt
+from fastapi import Request
 from fastapi_pagination.ext.sqlalchemy import paginate
+from jwt.exceptions import PyJWTError
 
 from app import constants
 from app.core.exceptions import AppException, HTTPException
@@ -19,9 +20,9 @@ from app.repositories import (
     IndividualAccountRepository,
     UserAccountRepository,
 )
+from app.services import KeycloakAuthService
 from app.utils import Params
-
-utc = pytz.UTC
+from config import settings
 
 
 class UserAccountController(Notifier):
@@ -30,10 +31,12 @@ class UserAccountController(Notifier):
         user_account_repository: UserAccountRepository,
         individual_account_repository: IndividualAccountRepository,
         business_account_repository: BusinessAccountRepository,
+        keycloak_auth_service: KeycloakAuthService,
     ):
         self.user_account_repository = user_account_repository
         self.individual_account_repository = individual_account_repository
         self.business_account_repository = business_account_repository
+        self.keycloak_auth_service = keycloak_auth_service
 
     def get_all_accounts(self, pagination: Params) -> paginate:
         result = self.user_account_repository.pagination(params=pagination)
@@ -50,17 +53,38 @@ class UserAccountController(Notifier):
             )
         return result
 
-    def register_user(self, obj_data: dict) -> UserAccountModel:
+    def register_user(self, obj_data: dict, req: Request) -> UserAccountModel:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
-        obj_data["hash_password"] = obj_data.pop("password")
+        password = obj_data.pop("password")
+        obj_data["hash_password"] = password
         obj_data["updated_by"] = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
         result = self.user_account_repository.create(obj_in=obj_data)
+        obj_data["username"] = str(result.id)
+        obj_data["password"] = password
+        auth_user: dict = self.keycloak_auth_service.create_user(obj_data=obj_data)
+        self.user_account_repository.update_by_id(
+            obj_id=result.id, obj_in={"auth_provider_id": auth_user.get("id")}
+        )
+        token = self.__generate_token(user_id=str(result.id))
+        url = f"{req.url.scheme}://{req.client.host}:{req.url.port}/api/v1/users/verify/{token}"  # noqa
+        self.__decode_token(token)
         return result
 
-    def verify_account(self, token) -> dict:
-        return {"id": uuid.uuid4()}
+    def verify_account(self, token: str) -> dict:
+        assert token, constants.ASSERT_OBJECT_IS_NULL
+
+        payload: dict = self.__decode_token(token)
+        try:
+            user_account: UserAccountModel = self.user_account_repository.update_by_id(
+                obj_id=payload.get("id"), obj_in={"is_verified": True}
+            )
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+        return {"id": user_account.id}
 
     def setup_individual_profile(self, obj_data: dict) -> dict:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -311,7 +335,7 @@ class UserAccountController(Notifier):
         user_id: str = obj_data.get("id")
         try:
             result = self.user_account_repository.redis_service.get(
-                key=f"{user_id}_otp_code"
+                key=constants.USER_OTP_CODE.format(user_id=user_id)
             )
             if not result:
                 raise AppException.InvalidTokenException(
@@ -330,6 +354,43 @@ class UserAccountController(Notifier):
             return {"id": user_id, "sec_code": sec_code}
         except HTTPException:
             raise AppException.OperationError(error_message="redis server down")
+
+    def __confirm_sec_code(self, user_id: str, sec_code: str) -> str:
+        """
+        Confirm the security code for a user.
+
+        :param user_id: The ID of the user.
+        :type user_id: str
+        :param sec_code: The security token to confirm.
+        :type sec_code: str
+        :return: The UserOtpModel object representing the confirmed security token.
+        :rtype: UserOtpModel
+        :raises AppException.NotFoundException: If the OTP record for the user
+        is not found.
+        :raises AppException.InvalidTokenException: If the provided security token
+        is invalid or expired.
+        :raises AssertionError: If the user_id or sec_token parameters are empty or None.
+        """
+        assert user_id, constants.ASSERT_OBJECT_IS_NULL
+        assert sec_code, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            result = self.user_account_repository.redis_service.get(
+                key=constants.USER_SEC_CODE.format(user_id=user_id)
+            )
+            if not result:
+                raise AppException.InvalidTokenException(
+                    error_message=constants.EXC_EXPIRED_INPUT.format("security code")
+                )
+            if sec_code != str(result):
+                raise AppException.InvalidTokenException(
+                    error_message=constants.EXC_INVALID_INPUT.format("security code")
+                )
+            return result
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("security code")
+            )
 
     def __create_otp_record(self, user_id: str, otp_code: str, code_expiration: int):
         """
@@ -351,7 +412,9 @@ class UserAccountController(Notifier):
 
         try:
             result = self.user_account_repository.redis_service.set(
-                key=f"{user_id}_otp_code", value=otp_code, ex=60 * code_expiration
+                key=constants.USER_OTP_CODE.format(user_id=user_id),
+                value=otp_code,
+                ex=60 * code_expiration,
             )
         except HTTPException:
             raise AppException.OperationError(error_message="redis server down")
@@ -379,7 +442,9 @@ class UserAccountController(Notifier):
 
         try:
             result = self.user_account_repository.redis_service.set(
-                key=f"{user_id}_sec_code", value=sec_code, ex=60 * code_expiration
+                key=constants.USER_SEC_CODE.format(user_id=user_id),
+                value=sec_code,
+                ex=60 * code_expiration,
             )
         except HTTPException:
             raise AppException.OperationError(error_message="redis server down")
@@ -461,3 +526,27 @@ class UserAccountController(Notifier):
                 },
             )
         )
+
+    def __generate_token(self, user_id: str) -> str:
+        assert user_id, constants.ASSERT_OBJECT_IS_NULL
+
+        token = jwt.encode(
+            payload={"id": user_id, "exp": datetime.utcnow() + timedelta(seconds=30)},
+            key=settings.secret_key,
+            algorithm="HS256",
+        )
+
+        return token
+
+    def __decode_token(self, token: str) -> dict:
+        assert token, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            payload: dict = jwt.decode(
+                jwt=token,
+                key=settings.secret_key,
+                algorithms=settings.jwt_algorithms,
+            )
+            return payload
+        except PyJWTError as exc:
+            raise AppException.OperationError(error_message=exc.args)
