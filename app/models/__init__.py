@@ -8,4 +8,6 @@ from .sms_delivery_report_model import SmsDeliveryReportModel
 from .sms_model import SmsModel
 from .sms_group_model import SmsGroupModel
 from .sms_sender_id_model import SmsSenderIdModel
+from .sms_delivery_report_model import SmsDeliveryReportModel
+from .sms_model import SmsModel
 from .user_account_model import UserAccountModel
