@@ -1,20 +1,20 @@
 import secrets
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from random import choices
 from string import digits
-from typing import List, Optional
+from typing import List
 
 import pytz
 from fastapi_pagination.ext.sqlalchemy import paginate
 
 from app import constants
-from app.core.exceptions import AppException
+from app.core.exceptions import AppException, HTTPException
 from app.core.notifications import Notifier
-from app.models import AccountOTPModel, UserAccountModel
+from app.enums import AccountStatusEnum, AccountTypeEnum
+from app.models import UserAccountModel
 from app.notifications import EmailNotificationHandler, SMSNotificationHandler
 from app.repositories import (
-    AccountOtpRepository,
     BusinessAccountRepository,
     IndividualAccountRepository,
     UserAccountRepository,
@@ -28,12 +28,10 @@ class UserAccountController(Notifier):
     def __init__(
         self,
         user_account_repository: UserAccountRepository,
-        account_otp_repository: AccountOtpRepository,
         individual_account_repository: IndividualAccountRepository,
         business_account_repository: BusinessAccountRepository,
     ):
         self.user_account_repository = user_account_repository
-        self.account_otp_repository = account_otp_repository
         self.individual_account_repository = individual_account_repository
         self.business_account_repository = business_account_repository
 
@@ -44,13 +42,20 @@ class UserAccountController(Notifier):
     def get_account(self, obj_id: str) -> UserAccountModel:
         assert obj_id, constants.ASSERT_OBJECT_IS_NULL
 
-        result = self.user_account_repository.find_by_id(obj_id)
+        try:
+            result = self.user_account_repository.find_by_id(obj_id)
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
         return result
 
     def register_user(self, obj_data: dict) -> UserAccountModel:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
+        obj_data["hash_password"] = obj_data.pop("password")
+        obj_data["updated_by"] = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
         result = self.user_account_repository.create(obj_in=obj_data)
         return result
 
@@ -61,15 +66,21 @@ class UserAccountController(Notifier):
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
+        obj_data["user_id"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
+        obj_data["created_by"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
+        obj_data["updated_by"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
         result = self.individual_account_repository.create(obj_in=obj_data)
-        return result
+        return {"id": result.user_id}
 
     def setup_business_profile(self, obj_data: dict) -> dict:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
+        obj_data["user_id"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
+        obj_data["created_by"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
+        obj_data["updated_by"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
         result = self.business_account_repository.create(obj_in=obj_data)
-        return result
+        return {"id": result.user_id}
 
     def login_user(self, obj_data: dict) -> dict:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -91,31 +102,168 @@ class UserAccountController(Notifier):
             )
 
     def refresh_access_token(self, obj_data: dict) -> dict:
-        return {"status": "success"}
+        return {
+            "id": "340e4fb4-780f-438b-8077-38af2a4644a3",
+            "access_token": "string",
+            "refresh_token": "string",
+        }
 
-    def get_profile(self) -> dict:
-        return {"status": "success"}
+    def individual_account_profile(self, auth_user: dict) -> UserAccountModel:
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-    def generate_api_key(self) -> dict:
-        return {"status": "success"}
+        try:
+            result = self.user_account_repository.find(
+                filter_param={
+                    "id": auth_user.get("id"),
+                    "type": AccountTypeEnum.individual,
+                }
+            )
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+        return result
 
-    def toggle_api_key_status(self) -> dict:
-        return {"status": "success"}
+    def business_account_profile(self, auth_user: dict) -> UserAccountModel:
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-    def reset_password_request(self) -> dict:
-        return {"status": "success"}
+        try:
+            result = self.user_account_repository.find(
+                filter_param={
+                    "id": auth_user.get("id"),
+                    "type": AccountTypeEnum.business,
+                }
+            )
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+        return result
 
-    def reset_password(self) -> dict:
-        return {"status": "success"}
+    def generate_api_key(self, auth_user: dict) -> dict:
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-    def change_password_request(self) -> dict:
-        return {"status": "success"}
+        key = secrets.token_urlsafe(32)
+        self.user_account_repository.update_by_id(
+            obj_id=auth_user.get("id"),
+            obj_in={"hash_apikey": key, "api_key_enabled": False},
+        )
+        return {"key": key}
 
-    def change_password(self) -> dict:
-        return {"status": "success"}
+    def toggle_api_key_status(self, auth_user: dict) -> dict:
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-    def deactivate_account(self) -> dict:
-        return {"status": "success"}
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+                obj_id=auth_user.get("id")
+            )
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+        api_status = not user_account.api_key_enabled
+        self.user_account_repository.update_by_id(
+            obj_id=auth_user.get("id"), obj_in={"api_key_enabled": api_status}
+        )
+        return {"enabled": api_status}
+
+    def reset_password_request(self, obj_data: dict) -> dict:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find(
+                filter_param={"phone": obj_data.get("phone")}
+            )
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+        self.send_one_time_password(obj_data={"phone": user_account.phone})
+        return {"id": user_account.id}
+
+    def reset_password(self, obj_data: dict) -> dict:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+
+        user_id: str = str(obj_data.get("id"))
+        new_password: str = obj_data.get("new_password")
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+                obj_id=user_id
+            )
+            self.user_account_repository.update_by_id(
+                obj_id=user_account.id, obj_in={"hash_password": new_password}
+            )
+            return {"id": user_account.id}
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+
+    def change_password_request(self, auth_user: dict) -> dict:
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+                obj_id=auth_user.get("id")
+            )
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+        self.send_one_time_password(obj_data={"phone": user_account.phone})
+        return {"id": user_account.id}
+
+    def change_password(self, auth_user: dict, obj_data: dict) -> dict:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+
+        old_password: str = obj_data.get("old_password")
+        new_password: str = obj_data.get("new_password")
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+                obj_id=auth_user.get("id")
+            )
+            if not user_account.verify_password(old_password):
+                raise AppException.BadRequest(
+                    error_message=constants.EXC_INVALID_INPUT.format("credentials")
+                )
+            self.user_account_repository.update_by_id(
+                obj_id=user_account.id, obj_in={"hash_password": new_password}
+            )
+            return {"id": user_account.id}
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+
+    def deactivate_account(self, auth_user: dict) -> None:
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            self.user_account_repository.update_by_id(
+                obj_id=auth_user.get("id"),
+                obj_in={
+                    "status": AccountStatusEnum.deactivated,
+                    "is_deleted": True,
+                    "deleted_by": auth_user.get("id"),
+                    "deleted_at": datetime.now(),
+                },
+            )
+            return None
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
 
     def send_one_time_password(self, obj_data: dict) -> dict:
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
@@ -129,18 +277,13 @@ class UserAccountController(Notifier):
                 filter_param=filter_param
             )
             otp_code: str = self.__generate_otp_code(length=6)
-            expiration: datetime = datetime.now() + timedelta(minutes=5)
             self.__create_otp_record(
-                user_id=user_account.id,
-                otp_code=otp_code,
-                otp_expiration=expiration,
+                user_id=user_account.id, otp_code=otp_code, code_expiration=5
             )
-            self.__sms_otp(
-                code=otp_code, phone=[user_account.phone]
-            ) if filter_param.get("sms") else None
-            self.__email_otp(
-                code=otp_code, email=[user_account.email]
-            ) if filter_param.get("email") else None
+            if filter_param.get("sms"):
+                self.__sms_otp(code=otp_code, phone=[user_account.phone])
+            if filter_param.get("email"):
+                self.__email_otp(code=otp_code, email=[user_account.email])
             return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -165,54 +308,39 @@ class UserAccountController(Notifier):
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
         otp_code: str = obj_data.get("otp_code")
-        user_id: str = obj_data.get("user_id")
+        user_id: str = obj_data.get("id")
         try:
-            otp_record: AccountOTPModel = self.account_otp_repository.find(
-                {"user_id": user_id}
+            result = self.user_account_repository.redis_service.get(
+                key=f"{user_id}_otp_code"
             )
-            if (
-                otp_record.otp_code != otp_code
-                and otp_code not in constants.MASTER_OTP_CODE
-            ):
-                raise AppException.InvalidTokenException(
-                    error_message=constants.EXC_INVALID_INPUT.format("otp code")
-                )
-            if utc.localize(datetime.now()) > otp_record.otp_code_expiration:
+            if not result:
                 raise AppException.InvalidTokenException(
                     error_message=constants.EXC_EXPIRED_INPUT.format("otp code")
                 )
+            if otp_code != str(result) and otp_code not in constants.MASTER_OTP_CODE:
+                raise AppException.InvalidTokenException(
+                    error_message=constants.EXC_INVALID_INPUT.format("otp code")
+                )
             sec_code: str = self.__generate_security_code(length=16)
-            expiration: datetime = datetime.now() + timedelta(minutes=5)
-            self.__create_otp_record(
-                user_id=otp_record.user_id,
+            self.__create_sec_code_record(
+                user_id=user_id,
                 sec_code=sec_code,
-                sec_expiration=expiration,
+                code_expiration=5,
             )
-            return {"id": otp_record.user_id, "sec_code": otp_record.sec_token}
-        except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message=constants.EXC_NOT_FOUND.format("otp record")
-            )
+            return {"id": user_id, "sec_code": sec_code}
+        except HTTPException:
+            raise AppException.OperationError(error_message="redis server down")
 
-    def __create_otp_record(
-        self,
-        user_id: str,
-        otp_code: Optional[str] = None,
-        otp_expiration: Optional[datetime] = None,
-        sec_code: Optional[str] = None,
-        sec_expiration: Optional[datetime] = None,
-    ) -> AccountOTPModel:
+    def __create_otp_record(self, user_id: str, otp_code: str, code_expiration: int):
         """
         Create or update an OTP record for a user.
 
         :param user_id: The ID of the user.
         :type user_id: str
         :param otp_code: The OTP code.
-        :type otp_code: str, optional
-        :param sec_code: The security code.
-        :type sec_code: str, optional
-        :param expiration: The expiration datetime of the OTP record.
-        :type expiration: datetime, optional
+        :type otp_code: str
+        :param code_expiration: The expiration datetime of the OTP record.
+        :type code_expiration: int
         :return: The UserOtpModel object representing the created or updated OTP record.
         :rtype: UserOtpModel
         :raises AppException.NotFoundException: If the OTP record for the user is
@@ -221,19 +349,40 @@ class UserAccountController(Notifier):
         """
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
-        obj_data = {
-            "otp_code": otp_code,
-            "otp_code_expiration": otp_expiration,
-            "sec_token": sec_code,
-            "sec_token_expiration": sec_expiration,
-        }
         try:
-            result: AccountOTPModel = self.account_otp_repository.update(
-                filter_params={"user_id": user_id}, obj_in=obj_data
+            result = self.user_account_repository.redis_service.set(
+                key=f"{user_id}_otp_code", value=otp_code, ex=60 * code_expiration
             )
-        except AppException.NotFoundException:
-            obj_data["user_id"] = user_id
-            result: AccountOTPModel = self.account_otp_repository.create(obj_in=obj_data)
+        except HTTPException:
+            raise AppException.OperationError(error_message="redis server down")
+        return result
+
+    def __create_sec_code_record(
+        self, user_id: str, sec_code: str, code_expiration: int
+    ):
+        """
+        Create or update an OTP record for a user.
+
+        :param user_id: The ID of the user.
+        :type user_id: str
+        :param sec_code: The security code.
+        :type sec_code: str, optional
+        :param code_expiration: The expiration datetime of the OTP record.
+        :type code_expiration: datetime, optional
+        :return: The UserOtpModel object representing the created or updated OTP record.
+        :rtype: UserOtpModel
+        :raises AppException.NotFoundException: If the OTP record for the user is
+        not found during update.
+        :raises AssertionError: If the user_id parameter is empty or None.
+        """
+        assert user_id, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            result = self.user_account_repository.redis_service.set(
+                key=f"{user_id}_sec_code", value=sec_code, ex=60 * code_expiration
+            )
+        except HTTPException:
+            raise AppException.OperationError(error_message="redis server down")
         return result
 
     def __generate_otp_code(self, length: int) -> str:

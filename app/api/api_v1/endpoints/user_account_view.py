@@ -2,11 +2,10 @@ import uuid
 from typing import Dict
 
 import pinject
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 from app.controllers import UserAccountController
 from app.repositories import (
-    AccountOtpRepository,
     BusinessAccountRepository,
     IndividualAccountRepository,
     UserAccountRepository,
@@ -14,48 +13,49 @@ from app.repositories import (
 from app.schema.user_account_schema import (
     AccountLoginSchema,
     AccountRegistrationSchema,
-    APIKeyResponse,
-    APIKeyToggleStatusResponse,
+    ApiKeySchema,
+    ApiKeyStatusSchema,
     AuthTokenSchema,
-    BusinessProfileSetupPayload,
-    BusinessProfileSetupResponse,
-    ChangePasswordRequest,
-    ChangePasswordRequestResponse,
+    BusinessAccountSchema,
+    BusinessProfileSchema,
+    ChangePasswordSchema,
+    ConfirmOtpResponseSchema,
     ConfirmOtpSchema,
-    IndividualProfileSetupPayload,
-    IndividualProfileSetupResponse,
-    OTPConfirmationResponse,
-    RefreshTokenRequest,
-    RefreshTokenResponse,
-    ResetPasswordPayload,
-    ResetPasswordRequest,
-    ResetPasswordRequestResponse,
-    ResetPasswordResponse,
+    IndividualAccountSchema,
+    IndividualProfileSchema,
+    RefreshTokenSchema,
+    ResetPasswordRequestSchema,
+    ResetPasswordSchema,
     SendOtpSchema,
     UserAccountIdSchema,
     UserAccountSchema,
 )
-from app.utils import query_responses
+from app.services import RedisService
+from app.utils import Page, Params, query_responses
 
 account_router = APIRouter()
 account_base_url = "/api/v1/users"
+current_user = {"id": "340e4fb4-780f-438b-8077-38af2a4644a3"}
+
 
 obj_graph = pinject.new_object_graph(
     modules=None,
     classes=[
         UserAccountController,
         UserAccountRepository,
-        AccountOtpRepository,
         IndividualAccountRepository,
         BusinessAccountRepository,
+        RedisService,
     ],
 )
 user_account_controller: UserAccountController = obj_graph.provide(UserAccountController)
 
 
-@account_router.get("", responses=query_responses)
-def get_all_accounts():
-    result = {"status": "success"}
+@account_router.get(
+    "", response_model=Page[UserAccountSchema], responses=query_responses
+)
+def get_all_accounts(pagination: Params = Depends()):  # noqa
+    result = user_account_controller.get_all_accounts(pagination=pagination)
     return result
 
 
@@ -82,123 +82,128 @@ def register_user(payload: AccountRegistrationSchema) -> UserAccountSchema:
 )
 def verify_account(token: str) -> dict:
     result = user_account_controller.verify_account(token)
-
     return result
 
 
-@account_router.post("/profile/individual", responses=query_responses)
+@account_router.post(
+    "/profile/individual", response_model=UserAccountIdSchema, responses=query_responses
+)
 def setup_individual_profile(
-    payload: IndividualProfileSetupPayload,
-) -> IndividualProfileSetupResponse:
+    payload: IndividualAccountSchema,
+) -> dict:
     result = user_account_controller.setup_individual_profile(payload.dict())
-
     return result
 
 
-@account_router.post("/profile/business", responses=query_responses)
+@account_router.post(
+    "/profile/business", response_model=UserAccountIdSchema, responses=query_responses
+)
 def setup_business_profile(
-    payload: BusinessProfileSetupPayload,
-) -> BusinessProfileSetupResponse:
+    payload: BusinessAccountSchema,
+) -> dict:
     result = user_account_controller.setup_business_profile(payload.dict())
-
     return result
 
 
 @account_router.post("/login", response_model=AuthTokenSchema, responses=query_responses)
 def login_user(payload: AccountLoginSchema) -> dict:
     result = user_account_controller.login_user(payload.dict())
-
     return result
 
 
-@account_router.post("/refresh-token", responses=query_responses)
-def refresh_access_token(payload: RefreshTokenRequest) -> RefreshTokenResponse:
+@account_router.post(
+    "/refresh-token", response_model=AuthTokenSchema, responses=query_responses
+)
+def refresh_access_token(payload: RefreshTokenSchema) -> dict:
     result = user_account_controller.refresh_access_token(payload.dict())
-
     return result
 
 
-@account_router.get("/profile", responses=query_responses)
-def get_profile() -> UserAccountSchema:
-    result = user_account_controller.get_profile()
-
+@account_router.get(
+    "/profile/individual",
+    response_model=IndividualProfileSchema,
+    responses=query_responses,
+)
+def individual_account_profile() -> IndividualProfileSchema:
+    result = user_account_controller.individual_account_profile(current_user)
     return result
 
 
-@account_router.get("/api-keyapi-key", responses=query_responses)
-def generate_api_key() -> APIKeyResponse:
-    result = user_account_controller.generate_api_key()
-
+@account_router.get(
+    "/profile/business", response_model=BusinessProfileSchema, responses=query_responses
+)
+def business_account_profile() -> BusinessProfileSchema:
+    result = user_account_controller.business_account_profile(current_user)
     return result
 
 
-@account_router.get("/api-key/toggle-status", responses=query_responses)
-def toggle_api_key_status() -> APIKeyToggleStatusResponse:
-    result = user_account_controller.toggle_api_key_status()
-
+@account_router.get(
+    "/api-key/generate", response_model=ApiKeySchema, responses=query_responses
+)
+def generate_api_key() -> dict:
+    result = user_account_controller.generate_api_key(current_user)
     return result
 
 
-@account_router.get("/password/reset-request", responses=query_responses)
-def reset_password_request(
-    payload: ResetPasswordRequest,
-) -> ResetPasswordRequestResponse:
-    result = user_account_controller.reset_password_request()
-
+@account_router.get(
+    "/api-key/toggle-status",
+    response_model=ApiKeyStatusSchema,
+    responses=query_responses,
+)
+def toggle_api_key_status() -> dict:
+    result = user_account_controller.toggle_api_key_status(current_user)
     return result
 
 
-@account_router.post("/password/reset", responses=query_responses)
-def reset_password(payload: ResetPasswordPayload) -> ResetPasswordResponse:
-    """
-    Reset the password for a user.
+@account_router.post(
+    "/password/reset-request",
+    response_model=UserAccountIdSchema,
+    responses=query_responses,
+)
+def reset_password_request(payload: ResetPasswordRequestSchema) -> dict:
+    result = user_account_controller.reset_password_request(payload.dict())
+    return result
 
-    :param payload: The password reset payload.
-    :type payload: ResetPasswordPayload
 
-    :return: The password reset response containing the user ID.
-    :rtype: ResetPasswordResponse
-    """
-
-    result = user_account_controller.reset_password()
-
+@account_router.post(
+    "/password/reset", response_model=UserAccountIdSchema, responses=query_responses
+)
+def reset_password(payload: ResetPasswordSchema) -> dict:
+    result = user_account_controller.reset_password(payload.dict())
     return result
 
 
 @account_router.get("/password/change-request", responses=query_responses)
-def change_password_request(
-    payload: ChangePasswordRequest,
-) -> ChangePasswordRequestResponse:
-    result = user_account_controller.change_password_request()
-
+def change_password_request() -> dict:
+    result = user_account_controller.change_password_request(current_user)
     return result
 
 
-@account_router.post("/password/change", responses=query_responses)
-def change_password() -> Dict:
-    result = user_account_controller.change_password()
-
+@account_router.post(
+    "/password/change", response_model=UserAccountIdSchema, responses=query_responses
+)
+def change_password(payload: ChangePasswordSchema) -> Dict:
+    result = user_account_controller.change_password(current_user, payload.dict())
     return result
 
 
 @account_router.delete("/", responses=query_responses)
 def deactivate_account():
-    user_account_controller.deactivate_account()
-
+    user_account_controller.deactivate_account(current_user)
     return None
 
 
 @account_router.post(
     "/otp", response_model=UserAccountIdSchema, responses=query_responses
 )
-def one_time_password(payload: SendOtpSchema) -> dict:
+def send_one_time_password(payload: SendOtpSchema) -> dict:
     result = user_account_controller.send_one_time_password(payload.dict())
 
     return result
 
 
 @account_router.post(
-    "/otp/confirm", response_model=OTPConfirmationResponse, responses=query_responses
+    "/otp/confirm", response_model=ConfirmOtpResponseSchema, responses=query_responses
 )
 def confirm_one_time_password(payload: ConfirmOtpSchema) -> dict:
     result = user_account_controller.confirm_one_time_password(payload.dict())

@@ -19,6 +19,7 @@ class AccountStatusEnum(enum.Enum):
     active = "active"
     disabled = "disabled"
     blocked = "blocked"
+    deactivated = "deactivated"
 
 
 class AccountTypeEnum(enum.Enum):
