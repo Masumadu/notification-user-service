@@ -33,3 +33,23 @@ class AccountTypeEnum(enum.Enum):
 
     individual = "inactive"
     business = "active"
+
+
+class SmsStatusEnum(enum.Enum):
+    """
+    Enumeration representing the status of sms.
+
+    :ivar sent_to_provider: sent_to_provider sms status.
+    :vartype sent_to_provider: str
+    :ivar sent_to_user: sent_to_user sms status.
+    :vartype sent_to_user : str
+    :ivar not_sent_to_provider : not_sent_to_provider sms status.
+    :vartype not_sent_to_provider: str
+    :ivar not_sent_to_user: not_sent_to_user sms status.
+    :vartype not_sent_to_user: str
+    """
+
+    sent_to_provider = "sent_to_provider"
+    sent_to_user = "sent_to_user"
+    not_sent_to_provider = "not_sent_to_provider"
+    not_sent_to_user = "not_sent_to_user"
