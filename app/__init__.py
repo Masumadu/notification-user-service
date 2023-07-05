@@ -18,8 +18,9 @@ APP_ROOT = Path(__file__).parent.parent
 
 def create_app():
     app = FastAPI(
-        title="FastApi Base Repository",
-        description="Base repository for building microservices",
+        title="Arch Notification Server",
+        description="Backend Service To Facilitate Real Time Communication",
+        version="0.0.1",
     )
     register_api_routers(app)
     register_extensions(app)
