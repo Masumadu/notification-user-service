@@ -26,7 +26,7 @@ class UserAccountSchema(BaseModel):
     comment: Optional[dict]
     status: AccountStatusEnum
     created_at: datetime
-    updated_by: uuid.UUID
+    updated_by: Optional[uuid.UUID]
     updated_at: datetime
     is_deleted: bool
     deleted_by: Optional[uuid.UUID]
