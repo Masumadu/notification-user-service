@@ -35,7 +35,7 @@ from app.utils import Page, Params, query_responses
 
 account_router = APIRouter()
 account_base_url = "/api/v1/users"
-current_user = {"id": "340e4fb4-780f-438b-8077-38af2a4644a3"}
+current_user = {"id": "4a557951-4daf-417c-b755-71242ee86ef5"}
 
 
 obj_graph = pinject.new_object_graph(
@@ -62,7 +62,7 @@ def get_all_accounts(pagination: Params = Depends()):  # noqa
 
 @account_router.get("/{user_id}", responses=query_responses)
 def get_user_account(user_id: uuid.UUID) -> UserAccountSchema:
-    result = user_account_controller.get_account(str(user_id))
+    result = user_account_controller.get_account(obj_id=str(user_id))
     return result
 
 
@@ -72,8 +72,12 @@ def get_user_account(user_id: uuid.UUID) -> UserAccountSchema:
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
 )
-def register_user(payload: AccountRegistrationSchema, req: Request) -> UserAccountSchema:
-    result = user_account_controller.register_user(payload.dict(), req)
+def register_user(
+    payload: AccountRegistrationSchema, request: Request
+) -> UserAccountSchema:
+    result = user_account_controller.register_user(
+        obj_data=payload.dict(), request=request
+    )
     return result
 
 
@@ -81,7 +85,7 @@ def register_user(payload: AccountRegistrationSchema, req: Request) -> UserAccou
     "/verify/{token}", response_model=UserAccountIdSchema, responses=query_responses
 )
 def verify_account(token: str) -> dict:
-    result = user_account_controller.verify_account(token)
+    result = user_account_controller.verify_account(token=token)
     return result
 
 
@@ -89,7 +93,9 @@ def verify_account(token: str) -> dict:
     "/profile/individual", response_model=UserAccountIdSchema, responses=query_responses
 )
 def setup_individual_profile(payload: IndividualAccountSchema) -> dict:
-    result = user_account_controller.setup_individual_profile(payload.dict())
+    result = user_account_controller.setup_individual_profile(
+        auth_user=current_user, obj_data=payload.dict()
+    )
     return result
 
 
@@ -97,13 +103,15 @@ def setup_individual_profile(payload: IndividualAccountSchema) -> dict:
     "/profile/business", response_model=UserAccountIdSchema, responses=query_responses
 )
 def setup_business_profile(payload: BusinessAccountSchema) -> dict:
-    result = user_account_controller.setup_business_profile(payload.dict())
+    result = user_account_controller.setup_business_profile(
+        auth_user=current_user, obj_data=payload.dict()
+    )
     return result
 
 
 @account_router.post("/login", response_model=AuthTokenSchema, responses=query_responses)
 def login_user(payload: AccountLoginSchema) -> dict:
-    result = user_account_controller.login_user(payload.dict())
+    result = user_account_controller.login_user(obj_data=payload.dict())
     return result
 
 
@@ -111,7 +119,7 @@ def login_user(payload: AccountLoginSchema) -> dict:
     "/refresh-token", response_model=AuthTokenSchema, responses=query_responses
 )
 def refresh_access_token(payload: RefreshTokenSchema) -> dict:
-    result = user_account_controller.refresh_access_token(payload.dict())
+    result = user_account_controller.refresh_access_token(obj_data=payload.dict())
     return result
 
 
@@ -121,7 +129,7 @@ def refresh_access_token(payload: RefreshTokenSchema) -> dict:
     responses=query_responses,
 )
 def individual_account_profile() -> IndividualProfileSchema:
-    result = user_account_controller.individual_account_profile(current_user)
+    result = user_account_controller.individual_account_profile(auth_user=current_user)
     return result
 
 
@@ -129,7 +137,7 @@ def individual_account_profile() -> IndividualProfileSchema:
     "/profile/business", response_model=BusinessProfileSchema, responses=query_responses
 )
 def business_account_profile() -> BusinessProfileSchema:
-    result = user_account_controller.business_account_profile(current_user)
+    result = user_account_controller.business_account_profile(auth_user=current_user)
     return result
 
 
@@ -137,7 +145,7 @@ def business_account_profile() -> BusinessProfileSchema:
     "/api-key/generate", response_model=ApiKeySchema, responses=query_responses
 )
 def generate_api_key() -> dict:
-    result = user_account_controller.generate_api_key(current_user)
+    result = user_account_controller.generate_api_key(auth_user=current_user)
     return result
 
 
@@ -147,7 +155,7 @@ def generate_api_key() -> dict:
     responses=query_responses,
 )
 def toggle_api_key_status() -> dict:
-    result = user_account_controller.toggle_api_key_status(current_user)
+    result = user_account_controller.toggle_api_key_status(auth_user=current_user)
     return result
 
 
@@ -157,7 +165,7 @@ def toggle_api_key_status() -> dict:
     responses=query_responses,
 )
 def reset_password_request(payload: ResetPasswordRequestSchema) -> dict:
-    result = user_account_controller.reset_password_request(payload.dict())
+    result = user_account_controller.reset_password_request(obj_data=payload.dict())
     return result
 
 
@@ -165,13 +173,17 @@ def reset_password_request(payload: ResetPasswordRequestSchema) -> dict:
     "/password/reset", response_model=UserAccountIdSchema, responses=query_responses
 )
 def reset_password(payload: ResetPasswordSchema) -> dict:
-    result = user_account_controller.reset_password(payload.dict())
+    result = user_account_controller.reset_password(obj_data=payload.dict())
     return result
 
 
-@account_router.get("/password/change-request", responses=query_responses)
+@account_router.get(
+    "/password/change-request",
+    response_model=UserAccountIdSchema,
+    responses=query_responses,
+)
 def change_password_request() -> dict:
-    result = user_account_controller.change_password_request(current_user)
+    result = user_account_controller.change_password_request(auth_user=current_user)
     return result
 
 
@@ -179,13 +191,17 @@ def change_password_request() -> dict:
     "/password/change", response_model=UserAccountIdSchema, responses=query_responses
 )
 def change_password(payload: ChangePasswordSchema) -> Dict:
-    result = user_account_controller.change_password(current_user, payload.dict())
+    result = user_account_controller.change_password(
+        auth_user=current_user, obj_data=payload.dict()
+    )
     return result
 
 
-@account_router.delete("/", responses=query_responses)
-def deactivate_account():
-    user_account_controller.deactivate_account(current_user)
+@account_router.delete(
+    "", status_code=status.HTTP_204_NO_CONTENT, responses=query_responses
+)
+def deactivate_account() -> None:
+    user_account_controller.deactivate_account(auth_user=current_user)
     return None
 
 
@@ -193,7 +209,7 @@ def deactivate_account():
     "/otp", response_model=UserAccountIdSchema, responses=query_responses
 )
 def send_one_time_password(payload: SendOtpSchema) -> dict:
-    result = user_account_controller.send_one_time_password(payload.dict())
+    result = user_account_controller.send_one_time_password(obj_data=payload.dict())
     return result
 
 
@@ -201,5 +217,5 @@ def send_one_time_password(payload: SendOtpSchema) -> dict:
     "/otp/confirm", response_model=ConfirmOtpResponseSchema, responses=query_responses
 )
 def confirm_one_time_password(payload: ConfirmOtpSchema) -> dict:
-    result = user_account_controller.confirm_one_time_password(payload.dict())
+    result = user_account_controller.confirm_one_time_password(obj_data=payload.dict())
     return result
