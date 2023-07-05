@@ -1,5 +1,3 @@
-import json
-
 import redis
 from redis.exceptions import RedisError
 
@@ -12,7 +10,11 @@ REDIS_PASSWORD = settings.redis_password
 REDIS_PORT = settings.redis_port
 
 redis_conn = redis.Redis(
-    host=REDIS_SERVER, port=REDIS_PORT, db=0, password=REDIS_PASSWORD
+    host=REDIS_SERVER,
+    port=REDIS_PORT,
+    db=0,
+    password=REDIS_PASSWORD,
+    decode_responses=True,
 )
 
 
@@ -20,16 +22,14 @@ class RedisService(CacheServiceInterface):
     def set(self, key: str, value: str, ex: int = None):
         try:
             redis_conn.set(name=key, value=value, ex=ex)
-            return True
+            return value
         except RedisError as exc:
             raise HTTPException(status_code=500, description=exc)
 
     def get(self, key: str):
         try:
             data = redis_conn.get(key)
-            if data:
-                return json.loads(data)
-            return data
+            return data if data else None
         except RedisError:
             raise HTTPException(status_code=500, description="error getting from cache")
 

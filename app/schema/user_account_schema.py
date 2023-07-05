@@ -19,7 +19,7 @@ class UserAccountSchema(BaseModel):
     email: EmailStr
     phone: str
     avatar: Optional[str]
-    auth_provider_id: Optional[str]
+    auth_provider_id: Optional[uuid.UUID]
     is_verified: bool
     last_active: Optional[datetime]
     type: Optional[AccountTypeEnum]

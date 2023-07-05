@@ -53,13 +53,12 @@ class UserAccountController(Notifier):
             )
         return result
 
-    def register_user(self, obj_data: dict, req: Request) -> UserAccountModel:
+    def register_user(self, obj_data: dict, request: Request) -> UserAccountModel:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
         password = obj_data.pop("password")
         obj_data["hash_password"] = password
-        obj_data["updated_by"] = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
         result = self.user_account_repository.create(obj_in=obj_data)
         obj_data["username"] = str(result.id)
         obj_data["password"] = password
@@ -86,51 +85,85 @@ class UserAccountController(Notifier):
             )
         return {"id": user_account.id}
 
-    def setup_individual_profile(self, obj_data: dict) -> dict:
+    def setup_individual_profile(self, auth_user: dict, obj_data: dict) -> dict:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-        obj_data["user_id"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
-        obj_data["created_by"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
-        obj_data["updated_by"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
+        user_id: str = auth_user.get("id")
+        obj_data["user_id"] = user_id
+        obj_data["created_by"] = user_id
+        obj_data["updated_by"] = user_id
         result = self.individual_account_repository.create(obj_in=obj_data)
+        self.user_account_repository.update_by_id(
+            obj_id=result.id, obj_in={"type": AccountTypeEnum.individual}
+        )
         return {"id": result.user_id}
 
-    def setup_business_profile(self, obj_data: dict) -> dict:
+    def setup_business_profile(self, auth_user: dict, obj_data: dict) -> dict:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-        obj_data["user_id"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
-        obj_data["created_by"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
-        obj_data["updated_by"] = "340e4fb4-780f-438b-8077-38af2a4644a3"
+        user_id: str = auth_user.get("id")
+        obj_data["user_id"] = user_id
+        obj_data["created_by"] = user_id
+        obj_data["updated_by"] = user_id
         result = self.business_account_repository.create(obj_in=obj_data)
+        self.user_account_repository.update_by_id(
+            obj_id=result.id, obj_in={"type": AccountTypeEnum.business}
+        )
         return {"id": result.user_id}
 
     def login_user(self, obj_data: dict) -> dict:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
+        phone: str = obj_data.get("phone")
+        password: str = obj_data.get("password")
         try:
             user_account: UserAccountModel = self.user_account_repository.find(
-                filter_param={"phone": obj_data.get("phone")}
+                filter_param={"phone": phone}
             )
-            return {
-                "id": user_account.id,
-                "access_token": "string",
-                "refresh_token": "string",
-            }
-
+            if not user_account.verify_password(password):
+                raise AppException.BadRequest(
+                    error_message=constants.EXC_INVALID_INPUT.format("credentials")
+                )
+            if user_account.status not in [
+                AccountStatusEnum.inactive,
+                AccountStatusEnum.active,
+            ]:
+                raise AppException.BadRequest(
+                    error_message=f"account is {user_account.status.value}"
+                )
+            result: dict = self.keycloak_auth_service.get_token(
+                obj_data={"username": user_account.id, "password": password}
+            )
+            result["id"] = user_account.id
+            return result
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message=constants.EXC_NOT_FOUND.format("account")
+            raise AppException.BadRequest(
+                error_message=constants.EXC_INVALID_INPUT.format("credentials")
             )
 
     def refresh_access_token(self, obj_data: dict) -> dict:
-        return {
-            "id": "340e4fb4-780f-438b-8077-38af2a4644a3",
-            "access_token": "string",
-            "refresh_token": "string",
-        }
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+
+        user_id: str = obj_data.get("id")
+        try:
+            self.user_account_repository.find_by_id(user_id)
+            result: dict = self.keycloak_auth_service.refresh_token(
+                refresh_token=obj_data.get("refresh_token")
+            )
+            result["id"] = user_id
+            return result
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
 
     def individual_account_profile(self, auth_user: dict) -> UserAccountModel:
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -216,12 +249,17 @@ class UserAccountController(Notifier):
 
         user_id: str = str(obj_data.get("id"))
         new_password: str = obj_data.get("new_password")
+        sec_code: str = obj_data.get("sec_code")
         try:
             user_account: UserAccountModel = self.user_account_repository.find_by_id(
                 obj_id=user_id
             )
+            self.__confirm_sec_code(user_id=user_id, sec_code=sec_code)
             self.user_account_repository.update_by_id(
                 obj_id=user_account.id, obj_in={"hash_password": new_password}
+            )
+            self.keycloak_auth_service.change_password(
+                data={"username": str(user_account.id), "new_password": new_password}
             )
             return {"id": user_account.id}
         except AppException.NotFoundException:
@@ -250,18 +288,24 @@ class UserAccountController(Notifier):
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
+        user_id: str = auth_user.get("id")
         old_password: str = obj_data.get("old_password")
         new_password: str = obj_data.get("new_password")
+        sec_code: str = obj_data.get("sec_code")
         try:
             user_account: UserAccountModel = self.user_account_repository.find_by_id(
-                obj_id=auth_user.get("id")
+                obj_id=user_id
             )
             if not user_account.verify_password(old_password):
                 raise AppException.BadRequest(
                     error_message=constants.EXC_INVALID_INPUT.format("credentials")
                 )
+            self.__confirm_sec_code(user_id=user_account.id, sec_code=sec_code)
             self.user_account_repository.update_by_id(
                 obj_id=user_account.id, obj_in={"hash_password": new_password}
+            )
+            self.keycloak_auth_service.change_password(
+                data={"username": str(user_account.id), "new_password": new_password}
             )
             return {"id": user_account.id}
         except AppException.NotFoundException:
@@ -341,14 +385,13 @@ class UserAccountController(Notifier):
                 raise AppException.InvalidTokenException(
                     error_message=constants.EXC_EXPIRED_INPUT.format("otp code")
                 )
-            if otp_code != str(result) and otp_code not in constants.MASTER_OTP_CODE:
+            if otp_code != result and otp_code not in constants.MASTER_OTP_CODE:
                 raise AppException.InvalidTokenException(
                     error_message=constants.EXC_INVALID_INPUT.format("otp code")
                 )
-            sec_code: str = self.__generate_security_code(length=16)
-            self.__create_sec_code_record(
+            sec_code: str = self.__create_sec_code_record(
                 user_id=user_id,
-                sec_code=sec_code,
+                sec_code=self.__generate_security_code(length=16),
                 code_expiration=5,
             )
             return {"id": user_id, "sec_code": sec_code}
@@ -382,10 +425,13 @@ class UserAccountController(Notifier):
                 raise AppException.InvalidTokenException(
                     error_message=constants.EXC_EXPIRED_INPUT.format("security code")
                 )
-            if sec_code != str(result):
+            if sec_code != result:
                 raise AppException.InvalidTokenException(
                     error_message=constants.EXC_INVALID_INPUT.format("security code")
                 )
+            self.user_account_repository.redis_service.delete(
+                key=constants.USER_SEC_CODE.format(user_id=user_id)
+            )
             return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -441,14 +487,18 @@ class UserAccountController(Notifier):
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            result = self.user_account_repository.redis_service.set(
-                key=constants.USER_SEC_CODE.format(user_id=user_id),
-                value=sec_code,
-                ex=60 * code_expiration,
+            result = self.user_account_repository.redis_service.get(
+                key=constants.USER_SEC_CODE.format(user_id=user_id)
             )
+            if not result:
+                result = self.user_account_repository.redis_service.set(
+                    key=constants.USER_SEC_CODE.format(user_id=user_id),
+                    value=sec_code,
+                    ex=60 * code_expiration,
+                )
+            return result
         except HTTPException:
             raise AppException.OperationError(error_message="redis server down")
-        return result
 
     def __generate_otp_code(self, length: int) -> str:
         """

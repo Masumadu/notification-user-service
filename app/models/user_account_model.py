@@ -46,7 +46,7 @@ class UserAccountModel(Base):
     created_at = sa.Column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
-    updated_by = sa.Column(GUID, nullable=False)
+    updated_by = sa.Column(GUID)
     updated_at = sa.Column(
         sa.DateTime(timezone=True),
         nullable=False,
