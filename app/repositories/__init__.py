@@ -9,5 +9,7 @@ from .sms_repository import SmsRepository
 from .sms_group_repository import SmsGroupModel
 from .sms_sender_id_repository import SmsSenderIdModel
 from .sms_delivery_report_repository import SmsDeliveryReportRepository
+from .sms_group_repository import SmsGroupModel
 from .sms_repository import SmsRepository
+from .sms_sender_id_repository import SmsSenderIdModel
 from .user_account_repository import UserAccountRepository
