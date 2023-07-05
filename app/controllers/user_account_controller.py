@@ -99,7 +99,7 @@ class UserAccountController(Notifier):
             obj_id=result.id, obj_in={"auth_provider_id": auth_user.get("id")}
         )
         token = self.__generate_token(user_id=str(result.id))
-        url = f"{req.url.scheme}://{req.client.host}:{req.url.port}/api/v1/users/verify/{token}"  # noqa
+        url = f"{request.url.scheme}://{request.client.host}:{request.url.port}/api/v1/users/verify/{token}"  # noqa
         self.__decode_token(token)
         return result
 

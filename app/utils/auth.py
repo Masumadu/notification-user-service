@@ -22,13 +22,14 @@ class KeycloakJwtAuthentication(HTTPBearer):
 
     # noinspection PyMethodMayBeStatic
     def decode_token(self, token: str):
+        public_key = f"-----BEGIN PUBLIC KEY-----\n{''.join(settings.jwt_public_key.split())}\n-----END PUBLIC KEY-----"  # noqa
         try:
             payload: dict = jwt.decode(
                 jwt=token,
-                key=settings.jwt_public_key,
+                key=public_key,
                 algorithms=settings.jwt_algorithms,
                 audience="account",
-                issuer=f"{settings.keycloak_uri}/auth/realms/{settings.keycloak_realm}",
+                issuer=f"{settings.keycloak_uri}/realms/{settings.keycloak_realm}",
             )
             return payload
         except PyJWTError as exc:
