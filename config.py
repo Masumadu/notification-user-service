@@ -11,6 +11,7 @@ class BaseConfig(BaseSettings):
     app_id: str = constants.APPLICATION_id
     secret_key: str = ""
     log_header: str = constants.LOG_HEADER
+    cors_origins: str = "*"
     # reminder: postgres database config
     db_host: str = ""
     db_user: str = ""

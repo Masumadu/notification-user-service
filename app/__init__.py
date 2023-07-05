@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi_pagination import add_pagination
 from sqlalchemy.exc import DBAPIError
@@ -10,6 +11,7 @@ from sqlalchemy.exc import DBAPIError
 from app import api
 from app.core.exceptions import AppException, AppExceptionCase, app_exception_handler
 from app.core.log import log_config
+from config import settings
 
 dictConfig(log_config())
 
@@ -23,6 +25,7 @@ def create_app():
         version="0.0.1",
     )
     register_api_routers(app)
+    register_middlewares(app)
     register_extensions(app)
     return app
 
@@ -33,6 +36,17 @@ def register_api_routers(app: FastAPI):
     @app.get("/", include_in_schema=False)
     def index():
         return RedirectResponse("/docs")
+
+    return None
+
+
+def register_middlewares(app: FastAPI):
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins.split("|"),
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     return None
 
