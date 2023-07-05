@@ -56,12 +56,30 @@ user_account_controller: UserAccountController = obj_graph.provide(UserAccountCo
     "", response_model=Page[UserAccountSchema], responses=query_responses
 )
 def get_all_accounts(pagination: Params = Depends()):  # noqa
+    """
+    Retrieve all user accounts based on the provided pagination parameters.
+
+    :param pagination: The pagination parameters.
+    :type pagination: Params
+
+    :return: The paginated results of user accounts.
+    :rtype: paginate
+    """
     result = user_account_controller.get_all_accounts(pagination=pagination)
     return result
 
 
 @account_router.get("/{user_id}", responses=query_responses)
 def get_user_account(user_id: uuid.UUID) -> UserAccountSchema:
+    """
+    Retrieve a user account based on the provided user ID.
+
+    :param user_id: The ID of the user account.
+    :type user_id: uuid.UUID
+
+    :return: The user account information.
+    :rtype: UserAccountSchema
+    """
     result = user_account_controller.get_account(obj_id=str(user_id))
     return result
 
@@ -75,6 +93,17 @@ def get_user_account(user_id: uuid.UUID) -> UserAccountSchema:
 def register_user(
     payload: AccountRegistrationSchema, request: Request
 ) -> UserAccountSchema:
+    """
+    Register a new user account.
+
+    :param payload: The registration data for the new user account.
+    :type payload: AccountRegistrationSchema
+    :param request: The incoming request.
+    :type request: Request
+
+    :return: The created user account information.
+    :rtype: UserAccountSchema
+    """
     result = user_account_controller.register_user(
         obj_data=payload.dict(), request=request
     )
@@ -85,6 +114,15 @@ def register_user(
     "/verify/{token}", response_model=UserAccountIdSchema, responses=query_responses
 )
 def verify_account(token: str) -> dict:
+    """
+    Verify a user account using a verification token.
+
+    :param token: The verification token.
+    :type token: str
+
+    :return: A dictionary containing the verified user account ID.
+    :rtype: dict
+    """
     result = user_account_controller.verify_account(token=token)
     return result
 
@@ -93,6 +131,15 @@ def verify_account(token: str) -> dict:
     "/profile/individual", response_model=UserAccountIdSchema, responses=query_responses
 )
 def setup_individual_profile(payload: IndividualAccountSchema) -> dict:
+    """
+    Set up an individual profile for a user.
+
+    :param payload: The payload containing the individual account data.
+    :type payload: IndividualAccountSchema
+
+    :return: A dictionary containing the ID of the created individual profile.
+    :rtype: dict
+    """
     result = user_account_controller.setup_individual_profile(
         auth_user=current_user, obj_data=payload.dict()
     )
@@ -103,6 +150,15 @@ def setup_individual_profile(payload: IndividualAccountSchema) -> dict:
     "/profile/business", response_model=UserAccountIdSchema, responses=query_responses
 )
 def setup_business_profile(payload: BusinessAccountSchema) -> dict:
+    """
+    Set up a business profile for a user.
+
+    :param payload: The payload containing the business account data.
+    :type payload: BusinessAccountSchema
+
+    :return: A dictionary containing the ID of the created business profile.
+    :rtype: dict
+    """
     result = user_account_controller.setup_business_profile(
         auth_user=current_user, obj_data=payload.dict()
     )
@@ -111,6 +167,15 @@ def setup_business_profile(payload: BusinessAccountSchema) -> dict:
 
 @account_router.post("/login", response_model=AuthTokenSchema, responses=query_responses)
 def login_user(payload: AccountLoginSchema) -> dict:
+    """
+    Log in a user.
+
+    :param payload: The payload containing the user login data.
+    :type payload: AccountLoginSchema
+
+    :return: A dictionary containing the login result.
+    :rtype: dict
+    """
     result = user_account_controller.login_user(obj_data=payload.dict())
     return result
 
@@ -119,6 +184,15 @@ def login_user(payload: AccountLoginSchema) -> dict:
     "/refresh-token", response_model=AuthTokenSchema, responses=query_responses
 )
 def refresh_access_token(payload: RefreshTokenSchema) -> dict:
+    """
+    Refreshes the access token.
+
+    :param payload: The payload containing the refresh token data.
+    :type payload: RefreshTokenSchema
+
+    :return: A dictionary containing the refreshed access token.
+    :rtype: dict
+    """
     result = user_account_controller.refresh_access_token(obj_data=payload.dict())
     return result
 
@@ -129,6 +203,12 @@ def refresh_access_token(payload: RefreshTokenSchema) -> dict:
     responses=query_responses,
 )
 def individual_account_profile() -> IndividualProfileSchema:
+    """
+    Retrieves the individual account profile.
+
+    :return: The individual account profile.
+    :rtype: IndividualProfileSchema
+    """
     result = user_account_controller.individual_account_profile(auth_user=current_user)
     return result
 
@@ -137,6 +217,12 @@ def individual_account_profile() -> IndividualProfileSchema:
     "/profile/business", response_model=BusinessProfileSchema, responses=query_responses
 )
 def business_account_profile() -> BusinessProfileSchema:
+    """
+    Retrieves the business account profile.
+
+    :return: The business account profile.
+    :rtype: BusinessProfileSchema
+    """
     result = user_account_controller.business_account_profile(auth_user=current_user)
     return result
 
@@ -155,6 +241,12 @@ def generate_api_key() -> dict:
     responses=query_responses,
 )
 def toggle_api_key_status() -> dict:
+    """
+    Toggles the status of the API key for the authenticated user.
+
+    :return: A dictionary containing the updated status of the API key.
+    :rtype: dict
+    """
     result = user_account_controller.toggle_api_key_status(auth_user=current_user)
     return result
 
@@ -165,6 +257,15 @@ def toggle_api_key_status() -> dict:
     responses=query_responses,
 )
 def reset_password_request(payload: ResetPasswordRequestSchema) -> dict:
+    """
+    Sends a request to reset the password for the specified user account.
+
+    :param payload: The payload containing the necessary data for the password reset request.
+    :type payload: ResetPasswordRequestSchema
+    :return: A dictionary containing the ID of the user account for which
+    the password reset request was sent.
+    :rtype: dict
+    """
     result = user_account_controller.reset_password_request(obj_data=payload.dict())
     return result
 
@@ -173,6 +274,15 @@ def reset_password_request(payload: ResetPasswordRequestSchema) -> dict:
     "/password/reset", response_model=UserAccountIdSchema, responses=query_responses
 )
 def reset_password(payload: ResetPasswordSchema) -> dict:
+    """
+    Resets the password for the specified user account.
+
+    :param payload: The payload containing the necessary data for the password reset.
+    :type payload: ResetPasswordSchema
+    :return: A dictionary containing the ID of the user
+    account for which the password was reset.
+    :rtype: dict
+    """
     result = user_account_controller.reset_password(obj_data=payload.dict())
     return result
 
@@ -183,6 +293,13 @@ def reset_password(payload: ResetPasswordSchema) -> dict:
     responses=query_responses,
 )
 def change_password_request() -> dict:
+    """
+    Sends a request to change the password for the authenticated user.
+
+    :return: A dictionary containing the ID of the user account
+    for which the password change request was sent.
+    :rtype: dict
+    """
     result = user_account_controller.change_password_request(auth_user=current_user)
     return result
 
@@ -191,6 +308,15 @@ def change_password_request() -> dict:
     "/password/change", response_model=UserAccountIdSchema, responses=query_responses
 )
 def change_password(payload: ChangePasswordSchema) -> Dict:
+    """
+    Changes the password for the authenticated user.
+
+    :param payload: The payload containing the old and new passwords.
+    :type payload: ChangePasswordSchema
+    :return: A dictionary containing the ID of the
+    user account for which the password was changed.
+    :rtype: Dict
+    """
     result = user_account_controller.change_password(
         auth_user=current_user, obj_data=payload.dict()
     )
@@ -201,6 +327,12 @@ def change_password(payload: ChangePasswordSchema) -> Dict:
     "", status_code=status.HTTP_204_NO_CONTENT, responses=query_responses
 )
 def deactivate_account() -> None:
+    """
+    Deactivates the account of the authenticated user.
+
+    :return: None
+    :rtype: None
+    """
     user_account_controller.deactivate_account(auth_user=current_user)
     return None
 
@@ -209,6 +341,15 @@ def deactivate_account() -> None:
     "/otp", response_model=UserAccountIdSchema, responses=query_responses
 )
 def send_one_time_password(payload: SendOtpSchema) -> dict:
+    """
+    Sends a one-time password to the specified user account.
+
+    :param payload: The payload containing the necessary data to send the OTP.
+    :type payload: SendOtpSchema
+
+    :return: A dictionary containing the ID of the user account.
+    :rtype: dict
+    """
     result = user_account_controller.send_one_time_password(obj_data=payload.dict())
     return result
 
@@ -217,5 +358,14 @@ def send_one_time_password(payload: SendOtpSchema) -> dict:
     "/otp/confirm", response_model=ConfirmOtpResponseSchema, responses=query_responses
 )
 def confirm_one_time_password(payload: ConfirmOtpSchema) -> dict:
+    """
+    Confirms the one-time password entered by the user.
+
+    :param payload: The payload containing the OTP confirmation data.
+    :type payload: ConfirmOtpSchema
+
+    :return: A dictionary containing the ID of the user account.
+    :rtype: dict
+    """
     result = user_account_controller.confirm_one_time_password(obj_data=payload.dict())
     return result
