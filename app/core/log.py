@@ -51,7 +51,11 @@ def log_config():
         "loggers": {
             "root": {
                 "level": "ERROR",
-                "handlers": ["console_handler"],
+                "handlers": [
+                    "console_handler",
+                    "error_file_handler",
+                    "error_mail_handler",
+                ],
             },
             "gunicorn.error": {
                 "handlers": [
@@ -105,20 +109,6 @@ def log_config():
                 "when": "D",
                 "interval": 30,
                 "backupCount": 1,
-            },
-            "critical_mail_handler": {
-                "()": "app.core.log.MailHandler",
-                "formatter": "error_formatter",
-                "level": "CRITICAL",
-                "mailhost": (settings.mail_server, settings.mail_server_port),
-                "fromaddr": settings.default_mail_sender_address,
-                "toaddrs": settings.admin_mail_addresses,
-                "subject": f"{settings.log_header}[{datetime.utcnow().date()}]",
-                "credentials": (
-                    settings.default_mail_sender_address,
-                    settings.default_mail_sender_password,
-                ),
-                "secure": (),
             },
         },
         "formatters": {
