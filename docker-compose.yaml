@@ -1,8 +1,8 @@
 version: "3.8"
 services:
   backend:
-    build: .
-    container_name: "nova-fastapi-microservice"
+    image: arch-notification-server:latest
+    container_name: "arch-notification-server"
     environment:
       FASTAPI_CONFIG: ${FASTAPI_CONFIG}
       SECRET_KEY: ${SECRET_KEY}
@@ -14,11 +14,6 @@ services:
       REDIS_SERVER: ${REDIS_SERVER}
       REDIS_PORT: ${REDIS_PORT}
       REDIS_PASSWORD: ${REDIS_PASSWORD}
-      MAIL_SERVER: ${MAIL_SERVER}
-      MAIL_SERVER_PORT: ${MAIL_SERVER_PORT}
-      DEFAULT_MAIL_SENDER_ADDRESS: ${DEFAULT_MAIL_SENDER_ADDRESS}
-      ADMIN_MAIL_ADDRESSES: ${ADMIN_MAIL_ADDRESSES}
-      DEFAULT_MAIL_SENDER_PASSWORD: ${DEFAULT_MAIL_SENDER_PASSWORD}
     command: ./gunicorn_starter.sh
     ports:
       - "8000:8000"
@@ -39,7 +34,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     volumes:
-      - $PWD/.dbdata:/var/lib/postgresql/data
+      - $PWD/.ignore_postgres_data:/var/lib/postgresql/data
     ports:
       - "5430:5432"
     networks:

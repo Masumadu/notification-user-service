@@ -45,11 +45,14 @@ htmlcov/
 .cache
 nosetests.xml
 coverage.xml
+tests
+*test*
 *.cover
 *.py,cover
 .hypothesis/
 .pytest_cache/
 cover/
+pytest.ini
 
 # Translations
 *.mo
@@ -156,5 +159,12 @@ cython_debug/
 
 # other unknown ignores
 .github
-.dbdata
-env
+README.md
+
+# docker files
+Dockerfile
+docker-compose.yaml
+
+# poetory stuffs
+pyproject.toml
+poetry.lock
