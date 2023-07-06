@@ -145,7 +145,7 @@ class UserAccountController(Notifier):
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-        user_id: str = auth_user.get("id")
+        user_id: str = auth_user.get("preferred_username")
         obj_data["user_id"] = user_id
         obj_data["created_by"] = user_id
         obj_data["updated_by"] = user_id
@@ -172,7 +172,7 @@ class UserAccountController(Notifier):
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-        user_id: str = auth_user.get("id")
+        user_id: str = auth_user.get("preferred_username")
         obj_data["user_id"] = user_id
         obj_data["created_by"] = user_id
         obj_data["updated_by"] = user_id
@@ -271,7 +271,7 @@ class UserAccountController(Notifier):
         try:
             result = self.user_account_repository.find(
                 filter_param={
-                    "id": auth_user.get("id"),
+                    "id": auth_user.get("preferred_username"),
                     "type": AccountTypeEnum.individual,
                 }
             )
@@ -299,7 +299,7 @@ class UserAccountController(Notifier):
         try:
             result = self.user_account_repository.find(
                 filter_param={
-                    "id": auth_user.get("id"),
+                    "id": auth_user.get("preferred_username"),
                     "type": AccountTypeEnum.business,
                 }
             )
@@ -324,7 +324,7 @@ class UserAccountController(Notifier):
 
         key = secrets.token_urlsafe(32)
         self.user_account_repository.update_by_id(
-            obj_id=auth_user.get("id"),
+            obj_id=auth_user.get("preferred_username"),
             obj_in={"hash_apikey": key, "api_key_enabled": False},
         )
         return {"key": key}
@@ -346,7 +346,7 @@ class UserAccountController(Notifier):
 
         try:
             user_account: UserAccountModel = self.user_account_repository.find_by_id(
-                obj_id=auth_user.get("id")
+                obj_id=auth_user.get("preferred_username")
             )
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -354,7 +354,7 @@ class UserAccountController(Notifier):
             )
         api_status = not user_account.api_key_enabled
         self.user_account_repository.update_by_id(
-            obj_id=auth_user.get("id"), obj_in={"api_key_enabled": api_status}
+            obj_id=user_account.id, obj_in={"api_key_enabled": api_status}
         )
         return {"enabled": api_status}
 
@@ -399,7 +399,7 @@ class UserAccountController(Notifier):
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
-        user_id: str = str(obj_data.get("id"))
+        user_id: str = str(obj_data.get("preferred_username"))
         new_password: str = obj_data.get("new_password")
         sec_code: str = obj_data.get("sec_code")
         try:
@@ -436,7 +436,7 @@ class UserAccountController(Notifier):
 
         try:
             user_account: UserAccountModel = self.user_account_repository.find_by_id(
-                obj_id=auth_user.get("id")
+                obj_id=auth_user.get("preferred_username")
             )
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -465,7 +465,7 @@ class UserAccountController(Notifier):
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-        user_id: str = auth_user.get("id")
+        user_id: str = auth_user.get("preferred_username")
         old_password: str = obj_data.get("old_password")
         new_password: str = obj_data.get("new_password")
         sec_code: str = obj_data.get("sec_code")
@@ -504,7 +504,7 @@ class UserAccountController(Notifier):
 
         try:
             self.user_account_repository.update_by_id(
-                obj_id=auth_user.get("id"),
+                obj_id=auth_user.get("preferred_username"),
                 obj_in={
                     "status": AccountStatusEnum.deactivated,
                     "is_deleted": True,
