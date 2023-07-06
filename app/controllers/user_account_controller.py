@@ -39,10 +39,30 @@ class UserAccountController(Notifier):
         self.keycloak_auth_service = keycloak_auth_service
 
     def get_all_accounts(self, pagination: Params) -> paginate:
+        """
+        Get all user accounts with pagination.
+
+        :param pagination: The pagination parameters.
+        :type pagination: Params
+
+        :return: The paginated result.
+        :rtype: Paginate
+        """
         result = self.user_account_repository.pagination(params=pagination)
         return result
 
     def get_account(self, obj_id: str) -> UserAccountModel:
+        """
+        Get a user account by ID.
+
+        :param obj_id: The ID of the user account.
+        :type obj_id: str
+
+        :return: The user account model.
+        :rtype: UserAccountModel
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert obj_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
@@ -54,6 +74,18 @@ class UserAccountController(Notifier):
         return result
 
     def register_user(self, obj_data: dict, request: Request) -> UserAccountModel:
+        """
+        Register a new user.
+
+        :param obj_data: The user data.
+        :type obj_data: dict
+
+        :param request: The request object.
+        :type request: Request
+
+        :return: The created user account model.
+        :rtype: UserAccountModel
+        """
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
@@ -72,6 +104,16 @@ class UserAccountController(Notifier):
         return result
 
     def verify_account(self, token: str) -> dict:
+        """
+        Verify a user account using a verification token.
+
+        :param token: The verification token.
+        :type token: str
+
+        :return: A dictionary containing the verified user account ID.
+        :rtype: dict
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert token, constants.ASSERT_OBJECT_IS_NULL
 
         payload: dict = self.__decode_token(token)
@@ -86,6 +128,18 @@ class UserAccountController(Notifier):
         return {"id": user_account.id}
 
     def setup_individual_profile(self, auth_user: dict, obj_data: dict) -> dict:
+        """
+        Set up an individual profile for a user.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+
+        :param obj_data: The data for the individual profile.
+        :type obj_data: dict
+
+        :return: A dictionary containing the ID of the created individual profile.
+        :rtype: dict
+        """
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -102,6 +156,17 @@ class UserAccountController(Notifier):
         return {"id": result.user_id}
 
     def setup_business_profile(self, auth_user: dict, obj_data: dict) -> dict:
+        """
+        Sets up a business profile.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+        :param obj_data: The data for setting up the business profile.
+        :type obj_data: dict
+
+        :return: The ID of the created user.
+        :rtype: dict
+        """
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -118,6 +183,18 @@ class UserAccountController(Notifier):
         return {"id": result.user_id}
 
     def login_user(self, obj_data: dict) -> dict:
+        """
+        Logs in a user and returns an authentication token.
+
+        :param obj_data: The login credentials.
+        :type obj_data: dict
+
+        :return: The authentication token and user ID.
+        :rtype: dict
+
+        :raises AppException.BadRequest: If the login credentials are invalid.
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
@@ -149,6 +226,17 @@ class UserAccountController(Notifier):
             )
 
     def refresh_access_token(self, obj_data: dict) -> dict:
+        """
+        Refreshes the access token for a user.
+
+        :param obj_data: The data required for refreshing the access token.
+        :type obj_data: dict
+
+        :return: The refreshed authentication token and user ID.
+        :rtype: dict
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
@@ -166,6 +254,17 @@ class UserAccountController(Notifier):
             )
 
     def individual_account_profile(self, auth_user: dict) -> UserAccountModel:
+        """
+        Get the individual account profile for a user.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+
+        :return: The individual account model.
+        :rtype: UserAccountModel
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
@@ -183,6 +282,17 @@ class UserAccountController(Notifier):
         return result
 
     def business_account_profile(self, auth_user: dict) -> UserAccountModel:
+        """
+        Get the business account profile for a user.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+
+        :return: The business account model.
+        :rtype: UserAccountModel
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
@@ -200,6 +310,15 @@ class UserAccountController(Notifier):
         return result
 
     def generate_api_key(self, auth_user: dict) -> dict:
+        """
+        Generate an API key for an authenticated user.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+
+        :return: A dictionary containing the generated API key.
+        :rtype: dict
+        """
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
@@ -211,6 +330,17 @@ class UserAccountController(Notifier):
         return {"key": key}
 
     def toggle_api_key_status(self, auth_user: dict) -> dict:
+        """
+        Toggle the API key status for an authenticated user.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+
+        :return: A dictionary indicating the updated API key status.
+        :rtype: dict
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
@@ -244,6 +374,17 @@ class UserAccountController(Notifier):
         return {"id": user_account.id}
 
     def reset_password(self, obj_data: dict) -> dict:
+        """
+        Send a request to reset the password for a user account.
+
+        :param obj_data: The data for the password reset request.
+        :type obj_data: dict
+
+        :return: A dictionary containing the ID of the user account.
+        :rtype: dict
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
@@ -268,6 +409,17 @@ class UserAccountController(Notifier):
             )
 
     def change_password_request(self, auth_user: dict) -> dict:
+        """
+        Send a request to change the password for an authenticated user.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+
+        :return: A dictionary containing the ID of the user account.
+        :rtype: dict
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
@@ -283,6 +435,20 @@ class UserAccountController(Notifier):
         return {"id": user_account.id}
 
     def change_password(self, auth_user: dict, obj_data: dict) -> dict:
+        """
+        Change the password for an authenticated user.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+        :param obj_data: The data for the password change request.
+        :type obj_data: dict
+
+        :return: A dictionary containing the ID of the user account.
+        :rtype: dict
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        :raises AppException.BadRequest: If the old password is invalid.
+        """
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -314,6 +480,14 @@ class UserAccountController(Notifier):
             )
 
     def deactivate_account(self, auth_user: dict) -> None:
+        """
+        Deactivate the account of an authenticated user.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
@@ -334,6 +508,17 @@ class UserAccountController(Notifier):
             )
 
     def send_one_time_password(self, obj_data: dict) -> dict:
+        """
+        Send a one-time password (OTP) to the user.
+
+        :param obj_data: The data for sending the OTP.
+        :type obj_data: dict
+
+        :return: A dictionary containing the user ID.
+        :rtype: dict
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
 
@@ -578,6 +763,17 @@ class UserAccountController(Notifier):
         )
 
     def __generate_token(self, user_id: str) -> str:
+        """
+        Generate a token for the given user ID.
+
+        :param user_id: The ID of the user.
+        :type user_id: str
+
+        :return: The generated token.
+        :rtype: str
+
+        :raises AssertionError: If the user ID is empty.
+        """
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
         token = jwt.encode(
@@ -589,6 +785,18 @@ class UserAccountController(Notifier):
         return token
 
     def __decode_token(self, token: str) -> dict:
+        """
+        Decode the given JWT token and return the payload.
+
+        :param token: The JWT token to decode.
+        :type token: str
+
+        :return: The decoded payload.
+        :rtype: dict
+
+        :raises AssertionError: If the token is empty.
+        :raises AppException.OperationError: If there is an error decoding the token.
+        """
         assert token, constants.ASSERT_OBJECT_IS_NULL
 
         try:
