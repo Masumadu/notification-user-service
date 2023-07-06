@@ -92,7 +92,7 @@ jobs:
 
       - name: Check file coverage
         run: |
-          ./file_test_coverage.sh
+          ./check_file_coverage.sh
 
   docker:
     needs: build

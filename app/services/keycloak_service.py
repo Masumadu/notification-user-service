@@ -355,8 +355,8 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: dict
         """
         realm_admin = {
-            "username": settings.keycloak_admin_username,
-            "password": settings.keycloak_admin_password,
+            "username": settings.keycloak_realm_admin_username,
+            "password": settings.keycloak_realm_admin_password,
         }
         token: dict = self.get_token(realm_admin)
         headers = {

@@ -36,8 +36,8 @@ class BaseConfig(BaseSettings):
     keycloak_client_secret: str = ""
     keycloak_uri: str = ""
     keycloak_realm: str = ""
-    keycloak_admin_username: str = ""
-    keycloak_admin_password: str = ""
+    keycloak_realm_admin_username: str = ""
+    keycloak_realm_admin_password: str = ""
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa
