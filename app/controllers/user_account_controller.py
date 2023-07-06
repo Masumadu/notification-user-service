@@ -359,6 +359,17 @@ class UserAccountController(Notifier):
         return {"enabled": api_status}
 
     def reset_password_request(self, obj_data: dict) -> dict:
+        """
+        Send a request to reset the password for a user account.
+
+        :param obj_data: The data for the password reset request.
+        :type obj_data: dict
+
+        :return: A dictionary containing the ID of the user account.
+        :rtype: dict
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
