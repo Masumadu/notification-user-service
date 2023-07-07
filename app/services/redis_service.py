@@ -22,7 +22,7 @@ class RedisService(CacheServiceInterface):
     def set(self, key: str, value: str, ex: int = None):
         try:
             redis_conn.set(name=key, value=value, ex=ex)
-            return value
+            return True
         except RedisError as exc:
             raise HTTPException(status_code=500, description=exc)
 

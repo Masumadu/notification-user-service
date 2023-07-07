@@ -143,8 +143,8 @@ class ChangePasswordSchema(BaseModel):
 
 
 class SendOtpSchema(BaseModel):
-    phone: str
-    email: EmailStr
+    phone: Optional[str]
+    email: Optional[EmailStr]
 
 
 class ConfirmOtpSchema(BaseModel):

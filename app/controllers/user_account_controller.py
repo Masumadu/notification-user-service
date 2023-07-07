@@ -536,6 +536,10 @@ class UserAccountController(Notifier):
         filter_param: dict = {
             key: value for key, value in obj_data.items() if value is not None
         }
+        if not filter_param:
+            raise AppException.BadRequest(
+                error_message=constants.EXC_INVALID_INPUT.format("otp channel")
+            )
         try:
             user_account: UserAccountModel = self.user_account_repository.find(
                 filter_param=filter_param
@@ -658,9 +662,9 @@ class UserAccountController(Notifier):
                 value=otp_code,
                 ex=60 * code_expiration,
             )
+            return result
         except HTTPException:
             raise AppException.OperationError(error_message="redis server down")
-        return result
 
     def __create_sec_code_record(
         self, user_id: str, sec_code: str, code_expiration: int
@@ -687,11 +691,12 @@ class UserAccountController(Notifier):
                 key=constants.USER_SEC_CODE.format(user_id=user_id)
             )
             if not result:
-                result = self.user_account_repository.redis_service.set(
+                self.user_account_repository.redis_service.set(
                     key=constants.USER_SEC_CODE.format(user_id=user_id),
                     value=sec_code,
                     ex=60 * code_expiration,
                 )
+                return sec_code
             return result
         except HTTPException:
             raise AppException.OperationError(error_message="redis server down")
