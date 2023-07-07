@@ -1,7 +1,3 @@
-import uuid
-from datetime import datetime, timedelta
-
-
 class MockResponse:
     def __init__(self, status_code, json):
         self.status_code = status_code
@@ -16,9 +12,5 @@ class MockSideEffects:
     json = None
 
     # noinspection PyMethodMayBeStatic
-    def mock_decode_token(self, token_type: str):
-        return {
-            "id": str(uuid.uuid4()),
-            "expires": str(datetime.utcnow() + timedelta(minutes=30)),
-            "token_type": token_type,
-        }
+    def mock_decode_token(self, id: str):
+        return {"id": id}

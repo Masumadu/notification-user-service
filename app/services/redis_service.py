@@ -19,22 +19,27 @@ redis_conn = redis.Redis(
 
 
 class RedisService(CacheServiceInterface):
-    def set(self, key: str, value: str, ex: int = None):
+    def set(self, name: str, value: str, ex: int = None):
         try:
+<<<<<<< HEAD
             redis_conn.set(name=key, value=value, ex=ex)
             return True
+=======
+            redis_conn.set(name=name, value=value, ex=ex)
+            return value
+>>>>>>> daff00b (feature:)
         except RedisError as exc:
             raise HTTPException(status_code=500, description=exc)
 
-    def get(self, key: str):
+    def get(self, name: str):
         try:
-            data = redis_conn.get(key)
+            data = redis_conn.get(name)
             return data if data else None
         except RedisError:
             raise HTTPException(status_code=500, description="error getting from cache")
 
-    def delete(self, key: str):
+    def delete(self, name: str):
         try:
-            redis_conn.delete(key)
+            redis_conn.delete(name)
         except RedisError:
             raise HTTPException(status_code=500, description="error deleting from cache")

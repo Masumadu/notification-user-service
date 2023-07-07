@@ -4,10 +4,7 @@ from random import choices
 from string import digits
 from typing import List
 
-import jwt
-from fastapi import Request
 from fastapi_pagination.ext.sqlalchemy import paginate
-from jwt.exceptions import PyJWTError
 
 from app import constants
 from app.core.exceptions import AppException, HTTPException
@@ -21,8 +18,7 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService
-from app.utils import Params
-from config import settings
+from app.utils import Params, decode_token, generate_token
 
 
 class UserAccountController(Notifier):
@@ -73,7 +69,7 @@ class UserAccountController(Notifier):
             )
         return result
 
-    def register_user(self, obj_data: dict, request: Request) -> UserAccountModel:
+    def register_user(self, obj_data: dict, verification_url: str) -> UserAccountModel:
         """
         Register a new user.
 
@@ -98,9 +94,13 @@ class UserAccountController(Notifier):
         self.user_account_repository.update_by_id(
             obj_id=result.id, obj_in={"auth_provider_id": auth_user.get("id")}
         )
-        token = self.__generate_token(user_id=str(result.id))
-        url = f"{request.url.scheme}://{request.client.host}:{request.url.port}/api/v1/users/verify/{token}"  # noqa
-        self.__decode_token(token)
+        token = generate_token(
+            payload={
+                "id": str(result.id),
+                "exp": datetime.utcnow() + timedelta(seconds=30),
+            }
+        )
+        verification_url = f"{verification_url}/{token}"
         return result
 
     def verify_account(self, token: str) -> dict:
@@ -116,7 +116,7 @@ class UserAccountController(Notifier):
         """
         assert token, constants.ASSERT_OBJECT_IS_NULL
 
-        payload: dict = self.__decode_token(token)
+        payload: dict = decode_token(token)
         try:
             user_account: UserAccountModel = self.user_account_repository.update_by_id(
                 obj_id=payload.get("id"), obj_in={"is_verified": True}
@@ -151,7 +151,7 @@ class UserAccountController(Notifier):
         obj_data["updated_by"] = user_id
         result = self.individual_account_repository.create(obj_in=obj_data)
         self.user_account_repository.update_by_id(
-            obj_id=result.id, obj_in={"type": AccountTypeEnum.individual}
+            obj_id=result.user_id, obj_in={"type": AccountTypeEnum.individual}
         )
         return {"id": result.user_id}
 
@@ -178,7 +178,7 @@ class UserAccountController(Notifier):
         obj_data["updated_by"] = user_id
         result = self.business_account_repository.create(obj_in=obj_data)
         self.user_account_repository.update_by_id(
-            obj_id=result.id, obj_in={"type": AccountTypeEnum.business}
+            obj_id=result.user_id, obj_in={"type": AccountTypeEnum.business}
         )
         return {"id": result.user_id}
 
@@ -399,7 +399,7 @@ class UserAccountController(Notifier):
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
-        user_id: str = str(obj_data.get("preferred_username"))
+        user_id: str = obj_data.get("id")
         new_password: str = obj_data.get("new_password")
         sec_code: str = obj_data.get("sec_code")
         try:
@@ -579,7 +579,7 @@ class UserAccountController(Notifier):
         user_id: str = obj_data.get("id")
         try:
             result = self.user_account_repository.redis_service.get(
-                key=constants.USER_OTP_CODE.format(user_id=user_id)
+                name=constants.USER_OTP_CODE.format(user_id=user_id)
             )
             if not result:
                 raise AppException.InvalidTokenException(
@@ -619,7 +619,7 @@ class UserAccountController(Notifier):
 
         try:
             result = self.user_account_repository.redis_service.get(
-                key=constants.USER_SEC_CODE.format(user_id=user_id)
+                name=constants.USER_SEC_CODE.format(user_id=user_id)
             )
             if not result:
                 raise AppException.InvalidTokenException(
@@ -630,7 +630,7 @@ class UserAccountController(Notifier):
                     error_message=constants.EXC_INVALID_INPUT.format("security code")
                 )
             self.user_account_repository.redis_service.delete(
-                key=constants.USER_SEC_CODE.format(user_id=user_id)
+                name=constants.USER_SEC_CODE.format(user_id=user_id)
             )
             return result
         except AppException.NotFoundException:
@@ -658,7 +658,7 @@ class UserAccountController(Notifier):
 
         try:
             result = self.user_account_repository.redis_service.set(
-                key=constants.USER_OTP_CODE.format(user_id=user_id),
+                name=constants.USER_OTP_CODE.format(user_id=user_id),
                 value=otp_code,
                 ex=60 * code_expiration,
             )
@@ -688,11 +688,11 @@ class UserAccountController(Notifier):
 
         try:
             result = self.user_account_repository.redis_service.get(
-                key=constants.USER_SEC_CODE.format(user_id=user_id)
+                name=constants.USER_SEC_CODE.format(user_id=user_id)
             )
             if not result:
-                self.user_account_repository.redis_service.set(
-                    key=constants.USER_SEC_CODE.format(user_id=user_id),
+                result = self.user_account_repository.redis_service.set(
+                    name=constants.USER_SEC_CODE.format(user_id=user_id),
                     value=sec_code,
                     ex=60 * code_expiration,
                 )

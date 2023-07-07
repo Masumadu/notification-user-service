@@ -5,8 +5,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import constants
+from app.controllers import UserAccountController
 from app.core.database import Base, engine, get_db_session
-from tests.utils import MockSideEffects
+from app.models import UserAccountModel
+from app.repositories import (
+    BusinessAccountRepository,
+    IndividualAccountRepository,
+    UserAccountRepository,
+)
+from tests.data import UserAccountTestData
+from tests.utils import MockKeycloakAuthService, MockSideEffects
 
 
 @pytest.mark.usefixtures("app")
@@ -19,18 +27,27 @@ class BaseTestCase(MockSideEffects):
         )
         self.access_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"  # noqa: E501
         self.refresh_token = self.access_token
-        self.token_type = "access"
         self.headers = {"Authorization": f"Bearer {self.access_token}"}
         Base.metadata.drop_all(bind=engine)
         test_client = TestClient(app)
         self.setup_test_data()
-        self.setup_patches(mocker, token_type=self.token_type)
-        self.instantiate_classes()
+        self.setup_patches(mocker)
+        self.instantiate_classes(redis_instance=self.redis)
         yield test_client
         Base.metadata.drop_all(bind=engine)
 
     def setup_test_data(self):
         Base.metadata.create_all(bind=engine)
+        self.user_account_test_data = UserAccountTestData()
+        self.user_account_model = UserAccountModel(
+            **self.user_account_test_data.existing_user1
+        )
+        self.commit_data_model(self.user_account_model)
+
+        self.user_account_model2 = UserAccountModel(
+            **self.user_account_test_data.existing_user2
+        )
+        self.commit_data_model(self.user_account_model2)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -38,8 +55,19 @@ class BaseTestCase(MockSideEffects):
             db_session.commit()
             db_session.refresh(model)
 
-    def instantiate_classes(self):
-        pass
+    def instantiate_classes(self, redis_instance):
+        self.user_account_repository = UserAccountRepository(
+            redis_service=redis_instance
+        )
+        self.individual_account_repository = IndividualAccountRepository()
+        self.business_account_repository = BusinessAccountRepository()
+        self.mock_keycloak_auth = MockKeycloakAuthService()
+        self.user_account_controller = UserAccountController(
+            user_account_repository=self.user_account_repository,
+            individual_account_repository=self.individual_account_repository,
+            business_account_repository=self.business_account_repository,
+            keycloak_auth_service=self.mock_keycloak_auth,
+        )
 
     def setup_patches(self, mocker, **kwargs):
         self.redis = mocker.patch(
@@ -47,5 +75,5 @@ class BaseTestCase(MockSideEffects):
         )
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.token_type),
+            return_value=self.mock_decode_token(self.user_account_model.id),
         )

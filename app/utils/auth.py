@@ -3,6 +3,7 @@ from fastapi import Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import PyJWTError
 
+from app import constants
 from app.core.exceptions import AppException
 from config import settings
 
@@ -34,3 +35,30 @@ class KeycloakJwtAuthentication(HTTPBearer):
             return payload
         except PyJWTError as exc:
             raise AppException.OperationError(error_message=exc.args)
+
+
+def generate_token(payload: dict) -> str:
+    assert payload, constants.ASSERT_OBJECT_IS_NULL
+    assert isinstance(payload, dict), constants.ASSERT_OBJECT_NOT_DICT
+
+    token = jwt.encode(
+        payload=payload,
+        key=settings.secret_key,
+        algorithm="HS256",
+    )
+
+    return token
+
+
+def decode_token(token: str) -> dict:
+    assert token, constants.ASSERT_OBJECT_IS_NULL
+
+    try:
+        payload: dict = jwt.decode(
+            jwt=token,
+            key=settings.secret_key,
+            algorithms=settings.jwt_algorithms,
+        )
+        return payload
+    except PyJWTError as exc:
+        raise AppException.OperationError(error_message=exc.args)
