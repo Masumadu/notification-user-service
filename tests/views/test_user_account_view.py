@@ -9,7 +9,7 @@ from tests.base_test_case import BaseTestCase
 class TestUserView(BaseTestCase):
     @pytest.mark.view
     def test_get_all_accounts(self, test_app):
-        response = test_app.get(f"{account_base_url}/")
+        response = test_app.get(f"{account_base_url}", headers=self.headers)
         response_data = response.json()
         assert response_data
         assert response.status_code == 200
@@ -17,7 +17,10 @@ class TestUserView(BaseTestCase):
 
     @pytest.mark.view
     def test_get_account(self, test_app):
-        response = test_app.get(f"{account_base_url}/{self.user_account_model.id}")
+        response = test_app.get(
+            f"{account_base_url}/{self.individual_account_model.id}",
+            headers=self.headers,
+        )
         response_data = response.json()
         assert response_data
         assert response.status_code == 200

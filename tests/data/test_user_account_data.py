@@ -3,7 +3,7 @@ from app.enums import AccountTypeEnum
 
 class UserAccountTestData:
     @property
-    def existing_user1(self):
+    def existing_individual(self):
         return {
             "phone": "string",
             "email": "user@example.com",
@@ -12,7 +12,7 @@ class UserAccountTestData:
         }
 
     @property
-    def existing_user2(self):
+    def existing_business(self):
         return {
             "phone": "string123456",
             "email": "user1@example.com",
@@ -27,10 +27,6 @@ class UserAccountTestData:
     @property
     def user_login(self):
         return {"phone": "string", "password": "string"}
-
-    @property
-    def auth_user(self):
-        return {"id": "5f9af1d3-8c0d-436a-8331-5d9e87d64e51"}
 
     @property
     def non_existing_user_login(self):

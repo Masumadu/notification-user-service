@@ -97,7 +97,6 @@ def get_user_account(
 def register_user(
     payload: AccountRegistrationSchema, request: Request
 ) -> UserAccountSchema:
-<<<<<<< HEAD
     """
     Register a new user account.
 
@@ -109,9 +108,7 @@ def register_user(
     :return: The created user account information.
     :rtype: UserAccountSchema
     """
-=======
-    verification_url = f"{request.url.scheme}://{request.client.host}:{request.url.port}/api/v1/users/verify/"  # noq
->>>>>>> daff00b (feature:)
+    verification_url = f"{request.url.scheme}://{request.client.host}:{request.url.port}/api/v1/users/verify/"  # noqa
     result = user_account_controller.register_user(
         obj_data=payload.dict(), verification_url=verification_url
     )

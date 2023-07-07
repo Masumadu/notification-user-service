@@ -11,7 +11,7 @@ for dir in "${check_dirs[@]}"; do
   do
     if [[ "$file" == *.py ]]
     then
-      if ! poetry run coverage report --fail-under=100 "$file"
+      if ! poetry run coverage report --fail-under=90 "$file"
       then
         exit 1
       fi

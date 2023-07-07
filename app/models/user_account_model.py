@@ -36,7 +36,7 @@ class UserAccountModel(Base):
     last_active = sa.Column(sa.DateTime)
     type = sa.Column(sa.Enum(AccountTypeEnum, name="account_type"))
     comment = sa.Column(JSONB)
-    security = sa.Column(sa.String)
+    security_token = sa.Column(sa.String)
     security_token_expiration = sa.Column(sa.DateTime(timezone=True))
     status = sa.Column(
         sa.Enum(AccountStatusEnum, name="account_status"),

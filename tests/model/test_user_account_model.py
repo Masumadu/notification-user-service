@@ -8,7 +8,32 @@ class TestUserAccountModels(BaseTestCase):
     @pytest.mark.model
     def test_user_model(self, test_app):
         with get_db_session() as db_session:
-            result = db_session.query(UserAccountModel).get(self.user_account_model.id)
+            result = db_session.query(UserAccountModel).get(
+                self.individual_account_model.id
+            )
         assert result
         assert hasattr(result, "id")
+        assert hasattr(result, "email")
         assert hasattr(result, "phone")
+        assert hasattr(result, "password")
+        assert hasattr(result, "hash_password")
+        assert hasattr(result, "verify_password")
+        assert hasattr(result, "avatar")
+        assert hasattr(result, "auth_provider_id")
+        assert hasattr(result, "is_verified")
+        assert hasattr(result, "api_key")
+        assert hasattr(result, "hash_apikey")
+        assert hasattr(result, "verify_apikey")
+        assert hasattr(result, "api_key_enabled")
+        assert hasattr(result, "last_active")
+        assert hasattr(result, "type")
+        assert hasattr(result, "comment")
+        assert hasattr(result, "security_token")
+        assert hasattr(result, "security_token_expiration")
+        assert hasattr(result, "status")
+        assert hasattr(result, "created_at")
+        assert hasattr(result, "updated_by")
+        assert hasattr(result, "updated_at")
+        assert hasattr(result, "is_deleted")
+        assert hasattr(result, "deleted_by")
+        assert hasattr(result, "deleted_at")

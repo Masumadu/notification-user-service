@@ -7,7 +7,7 @@ from typing import List
 from fastapi_pagination.ext.sqlalchemy import paginate
 
 from app import constants
-from app.core.exceptions import AppException, HTTPException
+from app.core.exceptions import AppException
 from app.core.notifications import Notifier
 from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.models import UserAccountModel
@@ -76,8 +76,8 @@ class UserAccountController(Notifier):
         :param obj_data: The user data.
         :type obj_data: dict
 
-        :param request: The request object.
-        :type request: Request
+        :param verification_url: The verification link to be sent to the user.
+        :type verification_url: str
 
         :return: The created user account model.
         :rtype: UserAccountModel
@@ -548,7 +548,7 @@ class UserAccountController(Notifier):
             self.__create_otp_record(
                 user_id=user_account.id, otp_code=otp_code, code_expiration=5
             )
-            if filter_param.get("sms"):
+            if filter_param.get("phone"):
                 self.__sms_otp(code=otp_code, phone=[user_account.phone])
             if filter_param.get("email"):
                 self.__email_otp(code=otp_code, email=[user_account.email])
@@ -577,26 +577,23 @@ class UserAccountController(Notifier):
 
         otp_code: str = obj_data.get("otp_code")
         user_id: str = obj_data.get("id")
-        try:
-            result = self.user_account_repository.redis_service.get(
-                name=constants.USER_OTP_CODE.format(user_id=user_id)
+        result = self.user_account_repository.redis_service.get(
+            name=constants.USER_OTP_CODE.format(user_id=user_id)
+        )
+        if not result:
+            raise AppException.InvalidTokenException(
+                error_message=constants.EXC_EXPIRED_INPUT.format("otp code")
             )
-            if not result:
-                raise AppException.InvalidTokenException(
-                    error_message=constants.EXC_EXPIRED_INPUT.format("otp code")
-                )
-            if otp_code != result and otp_code not in constants.MASTER_OTP_CODE:
-                raise AppException.InvalidTokenException(
-                    error_message=constants.EXC_INVALID_INPUT.format("otp code")
-                )
-            sec_code: str = self.__create_sec_code_record(
-                user_id=user_id,
-                sec_code=self.__generate_security_code(length=16),
-                code_expiration=5,
+        if otp_code != result and otp_code not in constants.MASTER_OTP_CODE:
+            raise AppException.InvalidTokenException(
+                error_message=constants.EXC_INVALID_INPUT.format("otp code")
             )
-            return {"id": user_id, "sec_code": sec_code}
-        except HTTPException:
-            raise AppException.OperationError(error_message="redis server down")
+        sec_code: str = self.__create_sec_code_record(
+            user_id=user_id,
+            sec_code=self.__generate_security_code(length=16),
+            code_expiration=5,
+        )
+        return {"id": user_id, "sec_code": sec_code}
 
     def __confirm_sec_code(self, user_id: str, sec_code: str) -> str:
         """
@@ -617,26 +614,21 @@ class UserAccountController(Notifier):
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
         assert sec_code, constants.ASSERT_OBJECT_IS_NULL
 
-        try:
-            result = self.user_account_repository.redis_service.get(
-                name=constants.USER_SEC_CODE.format(user_id=user_id)
+        result = self.user_account_repository.redis_service.get(
+            name=constants.USER_SEC_CODE.format(user_id=user_id)
+        )
+        if not result:
+            raise AppException.InvalidTokenException(
+                error_message=constants.EXC_EXPIRED_INPUT.format("security code")
             )
-            if not result:
-                raise AppException.InvalidTokenException(
-                    error_message=constants.EXC_EXPIRED_INPUT.format("security code")
-                )
-            if sec_code != result:
-                raise AppException.InvalidTokenException(
-                    error_message=constants.EXC_INVALID_INPUT.format("security code")
-                )
-            self.user_account_repository.redis_service.delete(
-                name=constants.USER_SEC_CODE.format(user_id=user_id)
+        if sec_code != result:
+            raise AppException.InvalidTokenException(
+                error_message=constants.EXC_INVALID_INPUT.format("security code")
             )
-            return result
-        except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message=constants.EXC_NOT_FOUND.format("security code")
-            )
+        self.user_account_repository.redis_service.delete(
+            constants.USER_SEC_CODE.format(user_id=user_id)
+        )
+        return result
 
     def __create_otp_record(self, user_id: str, otp_code: str, code_expiration: int):
         """
@@ -656,15 +648,12 @@ class UserAccountController(Notifier):
         """
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
-        try:
-            result = self.user_account_repository.redis_service.set(
-                name=constants.USER_OTP_CODE.format(user_id=user_id),
-                value=otp_code,
-                ex=60 * code_expiration,
-            )
-            return result
-        except HTTPException:
-            raise AppException.OperationError(error_message="redis server down")
+        result = self.user_account_repository.redis_service.set(
+            name=constants.USER_OTP_CODE.format(user_id=user_id),
+            value=otp_code,
+            ex=60 * code_expiration,
+        )
+        return result
 
     def __create_sec_code_record(
         self, user_id: str, sec_code: str, code_expiration: int
@@ -686,20 +675,17 @@ class UserAccountController(Notifier):
         """
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
-        try:
-            result = self.user_account_repository.redis_service.get(
-                name=constants.USER_SEC_CODE.format(user_id=user_id)
+        result = self.user_account_repository.redis_service.get(
+            name=constants.USER_SEC_CODE.format(user_id=user_id)
+        )
+        if not result:
+            result = self.user_account_repository.redis_service.set(
+                name=constants.USER_SEC_CODE.format(user_id=user_id),
+                value=sec_code,
+                ex=60 * code_expiration,
             )
-            if not result:
-                result = self.user_account_repository.redis_service.set(
-                    name=constants.USER_SEC_CODE.format(user_id=user_id),
-                    value=sec_code,
-                    ex=60 * code_expiration,
-                )
-                return sec_code
-            return result
-        except HTTPException:
-            raise AppException.OperationError(error_message="redis server down")
+            return sec_code
+        return result
 
     def __generate_otp_code(self, length: int) -> str:
         """
@@ -777,50 +763,3 @@ class UserAccountController(Notifier):
                 },
             )
         )
-
-    def __generate_token(self, user_id: str) -> str:
-        """
-        Generate a token for the given user ID.
-
-        :param user_id: The ID of the user.
-        :type user_id: str
-
-        :return: The generated token.
-        :rtype: str
-
-        :raises AssertionError: If the user ID is empty.
-        """
-        assert user_id, constants.ASSERT_OBJECT_IS_NULL
-
-        token = jwt.encode(
-            payload={"id": user_id, "exp": datetime.utcnow() + timedelta(seconds=30)},
-            key=settings.secret_key,
-            algorithm="HS256",
-        )
-
-        return token
-
-    def __decode_token(self, token: str) -> dict:
-        """
-        Decode the given JWT token and return the payload.
-
-        :param token: The JWT token to decode.
-        :type token: str
-
-        :return: The decoded payload.
-        :rtype: dict
-
-        :raises AssertionError: If the token is empty.
-        :raises AppException.OperationError: If there is an error decoding the token.
-        """
-        assert token, constants.ASSERT_OBJECT_IS_NULL
-
-        try:
-            payload: dict = jwt.decode(
-                jwt=token,
-                key=settings.secret_key,
-                algorithms=settings.jwt_algorithms,
-            )
-            return payload
-        except PyJWTError as exc:
-            raise AppException.OperationError(error_message=exc.args)

@@ -39,15 +39,14 @@ class BaseTestCase(MockSideEffects):
     def setup_test_data(self):
         Base.metadata.create_all(bind=engine)
         self.user_account_test_data = UserAccountTestData()
-        self.user_account_model = UserAccountModel(
-            **self.user_account_test_data.existing_user1
+        self.individual_account_model = UserAccountModel(
+            **self.user_account_test_data.existing_individual
         )
-        self.commit_data_model(self.user_account_model)
-
-        self.user_account_model2 = UserAccountModel(
-            **self.user_account_test_data.existing_user2
+        self.commit_data_model(self.individual_account_model)
+        self.business_account_model = UserAccountModel(
+            **self.user_account_test_data.existing_business
         )
-        self.commit_data_model(self.user_account_model2)
+        self.commit_data_model(self.business_account_model)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -71,9 +70,10 @@ class BaseTestCase(MockSideEffects):
 
     def setup_patches(self, mocker, **kwargs):
         self.redis = mocker.patch(
-            "app.services.redis_service.redis_conn", fakeredis.FakeStrictRedis()
+            "app.services.redis_service.redis_conn",
+            fakeredis.FakeStrictRedis(decode_responses=True),
         )
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.user_account_model.id),
+            return_value=self.mock_decode_token(self.individual_account_model.id),
         )

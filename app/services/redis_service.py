@@ -21,13 +21,8 @@ redis_conn = redis.Redis(
 class RedisService(CacheServiceInterface):
     def set(self, name: str, value: str, ex: int = None):
         try:
-<<<<<<< HEAD
-            redis_conn.set(name=key, value=value, ex=ex)
-            return True
-=======
             redis_conn.set(name=name, value=value, ex=ex)
-            return value
->>>>>>> daff00b (feature:)
+            return True
         except RedisError as exc:
             raise HTTPException(status_code=500, description=exc)
 

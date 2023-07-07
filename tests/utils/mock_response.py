@@ -13,4 +13,4 @@ class MockSideEffects:
 
     # noinspection PyMethodMayBeStatic
     def mock_decode_token(self, id: str):
-        return {"id": id}
+        return {"id": id, "preferred_username": id}

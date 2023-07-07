@@ -1,8 +1,8 @@
 """user_account_model_initial_migration
 
-Revision ID: 9a1e2f6b5bcb
+Revision ID: c013173fb439
 Revises:
-Create Date: 2023-06-29 07:41:52.563497
+Create Date: 2023-07-07 11:53:09.623404
 
 """
 import sqlalchemy as sa
@@ -12,7 +12,7 @@ from sqlalchemy.dialects import postgresql
 import app
 
 # revision identifiers, used by Alembic.
-revision = "9a1e2f6b5bcb"
+revision = "c013173fb439"
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -25,19 +25,33 @@ def upgrade() -> None:
         sa.Column("id", app.utils.guid.GUID(), nullable=False),
         sa.Column("email", sa.String(), nullable=False),
         sa.Column("phone", sa.String(), nullable=False),
+        sa.Column("password", sa.String(), nullable=False),
         sa.Column("avatar", sa.String(), nullable=True),
-        sa.Column(
-            "status",
-            sa.Enum("inactive", "active", "disabled", "blocked", name="account_status"),
-            nullable=False,
-        ),
         sa.Column("auth_provider_id", app.utils.guid.GUID(), nullable=True),
         sa.Column("is_verified", sa.Boolean(), nullable=False),
-        sa.Column("last_login", sa.DateTime(), nullable=True),
+        sa.Column("api_key", sa.String(), nullable=True),
+        sa.Column("api_key_enabled", sa.Boolean(), nullable=True),
+        sa.Column("last_active", sa.DateTime(), nullable=True),
         sa.Column(
             "type", sa.Enum("individual", "business", name="account_type"), nullable=True
         ),
         sa.Column("comment", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column("security_token", sa.String(), nullable=True),
+        sa.Column(
+            "security_token_expiration", sa.DateTime(timezone=True), nullable=True
+        ),
+        sa.Column(
+            "status",
+            sa.Enum(
+                "inactive",
+                "active",
+                "disabled",
+                "blocked",
+                "deactivated",
+                name="account_status",
+            ),
+            nullable=False,
+        ),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -71,4 +85,6 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_user_accounts_phone"), table_name="user_accounts")
     op.drop_index(op.f("ix_user_accounts_email"), table_name="user_accounts")
     op.drop_table("user_accounts")
+    op.execute("DROP TYPE account_type;")
+    op.execute("DROP TYPE account_status;")
     # ### end Alembic commands ###
