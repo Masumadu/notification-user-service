@@ -2,6 +2,7 @@ from unittest import mock
 
 import pytest
 
+from app import constants
 from app.api.api_v1.endpoints.user_account_view import account_base_url
 from tests.base_test_case import BaseTestCase
 
@@ -37,4 +38,262 @@ class TestUserView(BaseTestCase):
         response_data = response.json()
         assert response_data
         assert response.status_code == 201
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_setup_individual_profile(self, test_app):
+        response = test_app.post(
+            f"{account_base_url}/profile/individual",
+            headers=self.headers,
+            json=self.user_account_test_data.setup_individual_profile,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_setup_business_profile(self, test_app):
+        response = test_app.post(
+            f"{account_base_url}/profile/business",
+            headers=self.headers,
+            json=self.user_account_test_data.setup_business_profile,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    @mock.patch("app.services.keycloak_service.KeycloakAuthService.get_token")
+    def test_login_user(self, mock_get_token, test_app):
+        mock_get_token.return_value = self.mock_keycloak_auth.get_token()
+        response = test_app.post(
+            f"{account_base_url}/login",
+            # headers=self.headers,
+            json=self.user_account_test_data.user_login,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    @mock.patch("app.services.keycloak_service.KeycloakAuthService.refresh_token")
+    def test_refresh_access_token(self, mock_refresh_token, test_app):
+        mock_refresh_token.return_value = self.mock_keycloak_auth.refresh_token()
+        response = test_app.post(
+            f"{account_base_url}/refresh-token",
+            json={
+                "refresh_token": self.refresh_token,
+                "id": str(self.individual_account_model.id),
+            },
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_individual_account_profile(self, test_app):
+        response = test_app.get(
+            f"{account_base_url}/profile/individual",
+            headers=self.headers,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_business_account_profile(self, test_app, mocker):
+        self.jwt_decode = mocker.patch(
+            "app.utils.auth.jwt.decode",
+            return_value=self.mock_decode_token(id=self.business_account_model.id),
+        )
+        response = test_app.get(
+            f"{account_base_url}/profile/business",
+            headers=self.headers,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_generate_api_key(self, test_app):
+        response = test_app.get(
+            f"{account_base_url}/api-key/generate",
+            headers=self.headers,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_get_account_by_apikey(self, test_app):
+        api_key = test_app.get(
+            f"{account_base_url}/api-key/generate",
+            headers=self.headers,
+        )
+        response = test_app.get(
+            f"{account_base_url}/api-key/account/{api_key.json().get('key')}",
+            headers=self.headers,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_toggle_api_key_status(self, test_app):
+        response = test_app.get(
+            f"{account_base_url}/api-key/toggle-status",
+            headers=self.headers,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_reset_password_request(self, test_app):
+        response = test_app.post(
+            f"{account_base_url}/password/reset-request",
+            headers=self.headers,
+            json=self.user_account_test_data.user_login,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    @mock.patch("app.services.keycloak_service.KeycloakAuthService.get_token")
+    @mock.patch("app.services.keycloak_service.KeycloakAuthService.change_password")
+    def test_reset_password(self, mock_get_token, mock_change_password, test_app):
+        mock_get_token.return_value = self.mock_keycloak_auth.get_token()
+        mock_change_password.return_value = self.mock_keycloak_auth.change_password()
+        test_app.post(
+            f"{account_base_url}/password/reset-request",
+            headers=self.headers,
+            json=self.user_account_test_data.user_login,
+        )
+        otp_confirmation = test_app.post(
+            f"{account_base_url}/otp/confirm",
+            headers=self.headers,
+            json={
+                "otp_code": constants.MASTER_OTP_CODE[0],
+                "id": str(self.individual_account_model.id),
+            },
+        )
+
+        response = test_app.post(
+            f"{account_base_url}/password/reset",
+            headers=self.headers,
+            json={
+                "id": str(self.individual_account_model.id),
+                "new_password": "string738383",
+                "sec_code": otp_confirmation.json().get("sec_code"),
+            },
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_change_password_request(self, test_app):
+        response = test_app.get(
+            f"{account_base_url}/password/change-request",
+            headers=self.headers,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    @mock.patch("app.services.keycloak_service.KeycloakAuthService.get_token")
+    @mock.patch("app.services.keycloak_service.KeycloakAuthService.change_password")
+    def test_change_password(self, mock_get_token, mock_change_password, test_app):
+        mock_get_token.return_value = self.mock_keycloak_auth.get_token()
+        mock_change_password.return_value = self.mock_keycloak_auth.change_password()
+        test_app.post(
+            f"{account_base_url}/otp",
+            headers=self.headers,
+            json={
+                "phone": self.individual_account_model.phone,
+                "email": self.individual_account_model.email,
+            },
+        )
+        otp_confirmation = test_app.post(
+            f"{account_base_url}/otp/confirm",
+            headers=self.headers,
+            json={
+                "otp_code": constants.MASTER_OTP_CODE[0],
+                "id": str(self.individual_account_model.id),
+            },
+        )
+        response = test_app.post(
+            f"{account_base_url}/password/change",
+            headers=self.headers,
+            json={
+                "old_password": "string",
+                "new_password": "string12345",
+                "sec_code": otp_confirmation.json().get("sec_code"),
+            },
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_deactivate_account(self, test_app):
+        response = test_app.delete(
+            f"{account_base_url}",
+            headers=self.headers,
+        )
+        assert response.status_code == 204
+        assert response.content == b""
+
+    @pytest.mark.view
+    def test_send_one_time_password(self, test_app):
+        response = test_app.post(
+            f"{account_base_url}/otp",
+            headers=self.headers,
+            json={
+                "phone": self.individual_account_model.phone,
+                "email": self.individual_account_model.email,
+            },
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_confirm_one_time_password(self, test_app):
+        test_app.post(
+            f"{account_base_url}/otp",
+            headers=self.headers,
+            json={
+                "phone": self.individual_account_model.phone,
+                "email": self.individual_account_model.email,
+            },
+        )
+        response = test_app.post(
+            f"{account_base_url}/otp/confirm",
+            headers=self.headers,
+            json={
+                "otp_code": constants.MASTER_OTP_CODE[0],
+                "id": str(self.individual_account_model.id),
+            },
+        )
+        response_data = response.json()
+        print(response_data)
+        assert response_data
+        assert response.status_code == 200
         assert isinstance(response_data, dict)

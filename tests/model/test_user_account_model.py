@@ -22,8 +22,6 @@ class TestUserAccountModels(BaseTestCase):
         assert hasattr(result, "auth_provider_id")
         assert hasattr(result, "is_verified")
         assert hasattr(result, "api_key")
-        assert hasattr(result, "hash_apikey")
-        assert hasattr(result, "verify_apikey")
         assert hasattr(result, "api_key_enabled")
         assert hasattr(result, "last_active")
         assert hasattr(result, "type")

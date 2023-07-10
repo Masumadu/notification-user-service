@@ -10,7 +10,7 @@ from app import constants
 from app.core.exceptions import AppException
 from app.core.notifications import Notifier
 from app.enums import AccountStatusEnum, AccountTypeEnum
-from app.models import UserAccountModel
+from app.models.user_account_model import UserAccountModel
 from app.notifications import EmailNotificationHandler, SMSNotificationHandler
 from app.repositories import (
     BusinessAccountRepository,
@@ -18,7 +18,7 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService
-from app.utils import Params, decode_token, generate_token
+from app.utils import Params, decode_token, encrypt_string, generate_token, hash_apikey
 
 
 class UserAccountController(Notifier):
@@ -62,7 +62,7 @@ class UserAccountController(Notifier):
         assert obj_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            result = self.user_account_repository.find_by_id(obj_id)
+            result = self.user_account_repository.get_by_id(obj_id)
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
@@ -323,11 +323,36 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         key = secrets.token_urlsafe(32)
-        self.user_account_repository.update_by_id(
+        result: UserAccountModel = self.user_account_repository.update_by_id(
             obj_id=auth_user.get("preferred_username"),
-            obj_in={"hash_apikey": key, "api_key_enabled": False},
+            obj_in={"api_key": hash_apikey(plain_text=key), "api_key_enabled": False},
         )
+        self.__delete_old_api_keys(obj_id=str(result.auth_provider_id))
+        self.__encrypt_and_save_api_key(obj_data=result, api_key=key)
         return {"key": key}
+
+    def get_account_by_api_key(self, api_key: str) -> UserAccountModel:
+        """
+        Generate an API key for a user.
+
+        :param api_key: The authenticated user dictionary.
+        :type api_key: str
+
+        :return: A dictionary containing the generated API key.
+        :rtype: dict
+        """
+        assert api_key, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            result: UserAccountModel = self.user_account_repository.find(
+                filter_param={"api_key": hash_apikey(api_key)}
+            )
+            self.__encrypt_and_save_api_key(obj_data=result, api_key=api_key)
+            return result
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("account")
+            )
 
     def toggle_api_key_status(self, auth_user: dict) -> dict:
         """
@@ -679,7 +704,7 @@ class UserAccountController(Notifier):
             name=constants.USER_SEC_CODE.format(user_id=user_id)
         )
         if not result:
-            result = self.user_account_repository.redis_service.set(
+            self.user_account_repository.redis_service.set(
                 name=constants.USER_SEC_CODE.format(user_id=user_id),
                 value=sec_code,
                 ex=60 * code_expiration,
@@ -715,6 +740,29 @@ class UserAccountController(Notifier):
         assert length, constants.ASSERT_OBJECT_IS_NULL
 
         return secrets.token_urlsafe(length)
+
+    def __encrypt_and_save_api_key(self, obj_data: UserAccountModel, api_key: str):
+        # reminder: encrypt new key
+        _, _, encrypted_key = encrypt_string(plaintext=api_key)
+        # reminder: set encrypted key on redis
+        data_in_cache: str = self.user_account_repository.redis_service.get(
+            name=encrypted_key
+        )
+        if not data_in_cache:
+            self.user_account_repository.redis_service.set(
+                name=encrypted_key, value=str(obj_data.id)
+            )
+            self.user_account_repository.redis_service.set(
+                name=str(obj_data.auth_provider_id), value=encrypted_key
+            )
+        return api_key
+
+    def __delete_old_api_keys(self, obj_id: str):
+        # reminder: delete old key on redis
+        old_key = self.user_account_repository.redis_service.get(name=obj_id)
+        if old_key:
+            self.user_account_repository.redis_service.delete(name=old_key)
+        return obj_id
 
     def __email_otp(self, code: str, email: List[str]) -> None:
         """
