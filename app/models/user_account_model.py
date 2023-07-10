@@ -69,18 +69,6 @@ class UserAccountModel(Base):
     def verify_password(self, plain_password):
         return pwd_context.verify(plain_password, self.password)
 
-    @property
-    def hash_apikey(self):
-        return self.api_key
-
-    @hash_apikey.setter
-    def hash_apikey(self, apikey):
-        self.api_key = pwd_context.hash(apikey)
-
-    # noinspection PyMethodMayBeStatic
-    def verify_apikey(self, plain_apikey):
-        return pwd_context.verify(plain_apikey, self.api_key)
-
     def get_profile(self) -> Union[IndividualAccountModel, BusinessAccountModel]:
         with get_db_session() as db_session:
             if self.type == AccountTypeEnum.individual:

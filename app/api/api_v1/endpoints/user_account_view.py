@@ -72,9 +72,7 @@ def get_all_accounts(
 
 
 @account_router.get("/{user_id}", responses=query_responses)
-def get_user_account(
-    user_id: uuid.UUID, current_user=Depends(KeycloakJwtAuthentication())  # noqa
-) -> UserAccountSchema:
+def get_user_account(user_id: uuid.UUID) -> UserAccountSchema:  # noqa
     """
     Retrieve a user account based on the provided user ID.
 
@@ -247,6 +245,16 @@ def business_account_profile(
 )
 def generate_api_key(current_user=Depends(KeycloakJwtAuthentication())) -> dict:  # noqa
     result = user_account_controller.generate_api_key(auth_user=current_user)
+    return result
+
+
+@account_router.get(
+    "/api-key/account/{api_key}",
+    response_model=UserAccountSchema,
+    responses=query_responses,
+)
+def get_account_by_apikey(api_key) -> UserAccountSchema:  # noqa
+    result = user_account_controller.get_account_by_api_key(api_key=api_key)
     return result
 
 

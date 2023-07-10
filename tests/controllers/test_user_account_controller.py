@@ -186,6 +186,26 @@ class TestUserAccountController(BaseTestCase):
         assert isinstance(result, dict)
 
     @pytest.mark.controller
+    def test_get_account_by_apikey(self, test_app, caplog):
+        response = self.user_account_controller.generate_api_key(
+            auth_user=self.mock_decode_token(id=self.individual_account_model.id)
+        )
+        result = self.user_account_controller.get_account_by_api_key(
+            api_key=response.get("key")
+        )
+        assert result
+        assert isinstance(result, UserAccountModel)
+
+    @pytest.mark.controller
+    def test_get_account_by_apikey_notfound_exc(self, test_app, caplog):
+        with pytest.raises(AppException.NotFoundException) as not_found:
+            self.user_account_controller.get_account_by_api_key(
+                api_key="-Y-cU0FkQbx9SkWhcpSX6GKL8EvvwszrEc0SXXdHghk"
+            )
+        assert not_found.value.status_code == 404
+        assert "not found" in not_found.value.error_message
+
+    @pytest.mark.controller
     def test_toggle_api_key_status(self, test_app, caplog):
         result = self.user_account_controller.toggle_api_key_status(
             auth_user=self.mock_decode_token(self.individual_account_model.id)
