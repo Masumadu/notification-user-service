@@ -32,8 +32,8 @@ class AccountTypeEnum(enum.Enum):
     :vartype business: str
     """
 
-    individual = "inactive"
-    business = "active"
+    individual = "individual"
+    business = "business"
 
 
 class SmsStatusEnum(enum.Enum):

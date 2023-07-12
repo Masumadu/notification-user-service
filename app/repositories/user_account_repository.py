@@ -24,41 +24,53 @@ class UserAccountRepository(SQLBaseRepository):
     def create(self, obj_in: dict):
         server_data: UserAccountModel = super().create(obj_in)
         try:
-            self.redis_service.set(
-                name=str(server_data.id),
-                value=UserAccountSchema.from_orm(server_data).json(),
+            result: UserAccountModel = self.cache_object(
+                obj_in=server_data, key=server_data.id
             )
-            return server_data
+            return result
         except HTTPException:
             return server_data
 
     def get_by_id(self, obj_id: str):
         try:
-            data_in_cache = self.redis_service.get(name=str(obj_id))
+            data_in_cache: str = self.get_data_in_cache(key=obj_id)
             if data_in_cache:
-                model_object = UserAccountModel(
+                model_object: UserAccountModel = UserAccountModel(
                     **UserAccountSchema.parse_raw(data_in_cache).dict()
                 )
                 return model_object
-            server_data = super().find_by_id(obj_id)
-            self.redis_service.set(
-                name=str(server_data.id),
-                value=UserAccountSchema.from_orm(server_data).json(),
+            result: UserAccountModel = self.cache_object(
+                obj_in=super().find_by_id(obj_id), key=obj_id
             )
-            return server_data
+            return result
         except HTTPException:
             return super().find_by_id(obj_id)
 
     def update_by_id(self, obj_id: str, obj_in: dict):
         server_data: UserAccountModel = super().update_by_id(obj_id, obj_in)
-        cache_key: str = str(server_data.id)
         try:
-            data_in_cache: str = self.redis_service.get(cache_key)
+            data_in_cache: str = self.get_data_in_cache(obj_id)
             if data_in_cache:
-                self.redis_service.delete(cache_key)
-            self.redis_service.set(
-                name=cache_key, value=UserAccountSchema.from_orm(server_data).json()
-            )
+                self.delete_data_in_cache(obj_id)
+            self.cache_object(obj_in=server_data, key=obj_id)
             return server_data
         except HTTPException:
             return server_data
+
+    def cache_object(self, obj_in: UserAccountModel, key: str) -> UserAccountModel:
+        self.set_data_in_cache(key=key, value=UserAccountSchema.from_orm(obj_in).json())
+        return obj_in
+
+    def set_data_in_cache(self, key: str, value: str, ex: int = None):
+        return self.redis_service.set(
+            name=self.stringify_cache_key(key), value=value, ex=ex
+        )
+
+    def get_data_in_cache(self, key: str):
+        return self.redis_service.get(name=self.stringify_cache_key(key))
+
+    def delete_data_in_cache(self, key: str):
+        return self.redis_service.delete(name=self.stringify_cache_key(key))
+
+    def stringify_cache_key(self, key):
+        return key if isinstance(key, str) else str(key)

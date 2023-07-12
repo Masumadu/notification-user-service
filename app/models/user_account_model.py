@@ -27,7 +27,7 @@ class UserAccountModel(Base):
     id = sa.Column(GUID, primary_key=True, default=uuid.uuid4)
     email = sa.Column(sa.String, nullable=False, unique=True, index=True)
     phone = sa.Column(sa.String, nullable=False, unique=True, index=True)
-    password = sa.Column(sa.String, nullable=False)
+    _password = sa.Column("password", sa.String, nullable=False)
     avatar = sa.Column(sa.String)
     auth_provider_id = sa.Column(GUID, unique=True)
     is_verified = sa.Column(sa.Boolean, nullable=False, default=False)
@@ -58,16 +58,16 @@ class UserAccountModel(Base):
     deleted_at = sa.Column(sa.DateTime)
 
     @property
-    def hash_password(self):
-        return self.password
+    def password(self):
+        return self._password
 
-    @hash_password.setter
-    def hash_password(self, password):
-        self.password = pwd_context.hash(password)
+    @password.setter
+    def password(self, value):
+        self._password = pwd_context.hash(value)
 
     # noinspection PyMethodMayBeStatic
     def verify_password(self, plain_password):
-        return pwd_context.verify(plain_password, self.password)
+        return pwd_context.verify(plain_password, self._password)
 
     def get_profile(self) -> Union[IndividualAccountModel, BusinessAccountModel]:
         with get_db_session() as db_session:

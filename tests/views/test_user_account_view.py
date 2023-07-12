@@ -240,7 +240,9 @@ class TestUserView(BaseTestCase):
             f"{account_base_url}/password/change",
             headers=self.headers,
             json={
-                "old_password": "string",
+                "old_password": self.user_account_test_data.existing_individual.get(
+                    "password"
+                ),  # noqa
                 "new_password": "string12345",
                 "sec_code": otp_confirmation.json().get("sec_code"),
             },
