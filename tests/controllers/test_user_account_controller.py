@@ -138,7 +138,7 @@ class TestUserAccountController(BaseTestCase):
     def test_refresh_access_token_notfound_exc(self, test_app, caplog):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.user_account_controller.refresh_access_token(
-                obj_data=self.user_account_test_data.refresh_access_token
+                obj_data={"id": uuid.uuid4(), "refresh_token": self.refresh_token}
             )
         assert not_found.value.status_code == 404
         assert "not found" in not_found.value.error_message
@@ -340,7 +340,9 @@ class TestUserAccountController(BaseTestCase):
         result = self.user_account_controller.change_password(
             auth_user=self.mock_decode_token(self.individual_account_model.id),
             obj_data={
-                "old_password": "string",
+                "old_password": self.user_account_test_data.existing_individual.get(
+                    "password"
+                ),  # noqa
                 "new_password": "string12345",
                 "sec_code": otp_confirmation.get("sec_code"),
             },
@@ -377,7 +379,9 @@ class TestUserAccountController(BaseTestCase):
             self.user_account_controller.change_password(
                 auth_user=self.mock_decode_token(self.individual_account_model.id),
                 obj_data={
-                    "old_password": "string",
+                    "old_password": self.user_account_test_data.existing_individual.get(
+                        "password"
+                    ),  # noqa
                     "new_password": "string12345",
                     "sec_code": "expired",
                 },

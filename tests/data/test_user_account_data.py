@@ -5,28 +5,35 @@ class UserAccountTestData:
     @property
     def existing_individual(self):
         return {
-            "phone": "string",
+            "phone": "0570000000",
             "email": "user@example.com",
-            "hash_password": "string",
+            "password": "password",
             "type": AccountTypeEnum.individual,
         }
 
     @property
     def existing_business(self):
         return {
-            "phone": "string123456",
+            "phone": "0249000000",
             "email": "user1@example.com",
-            "hash_password": "string",
+            "password": "password",
             "type": AccountTypeEnum.business,
         }
 
     @property
     def register_user(self):
-        return {"phone": "strsing", "email": "usser@example.com", "password": "string"}
+        return {
+            "phone": "0500000000",
+            "email": "usser@example.com",
+            "password": "string",
+        }
 
     @property
     def user_login(self):
-        return {"phone": "string", "password": "string"}
+        return {
+            "phone": self.existing_individual.get("phone"),
+            "password": self.existing_individual.get("password"),
+        }
 
     @property
     def non_existing_user_login(self):
@@ -50,11 +57,4 @@ class UserAccountTestData:
             "bus_category": "string",
             "bus_address": {},
             "bus_cert": "string",
-        }
-
-    @property
-    def refresh_access_token(self):
-        return {
-            "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
-            "id": "5f9af1d3-8c0d-436a-8331-5d9e87d64e51",
         }

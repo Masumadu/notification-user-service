@@ -62,12 +62,13 @@ class UserAccountController(Notifier):
         assert obj_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            result = self.user_account_repository.get_by_id(obj_id)
+            result: UserAccountModel = self.user_account_repository.get_by_id(obj_id)
+            return result
+
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
-        return result
 
     def register_user(self, obj_data: dict, verification_url: str) -> UserAccountModel:
         """
@@ -85,11 +86,8 @@ class UserAccountController(Notifier):
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
-        password = obj_data.pop("password")
-        obj_data["hash_password"] = password
         result = self.user_account_repository.create(obj_in=obj_data)
         obj_data["username"] = str(result.id)
-        obj_data["password"] = password
         auth_user: dict = self.keycloak_auth_service.create_user(obj_data=obj_data)
         self.user_account_repository.update_by_id(
             obj_id=result.id, obj_in={"auth_provider_id": auth_user.get("id")}
@@ -121,11 +119,11 @@ class UserAccountController(Notifier):
             user_account: UserAccountModel = self.user_account_repository.update_by_id(
                 obj_id=payload.get("id"), obj_in={"is_verified": True}
             )
+            return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
-        return {"id": user_account.id}
 
     def setup_individual_profile(self, auth_user: dict, obj_data: dict) -> dict:
         """
@@ -242,7 +240,7 @@ class UserAccountController(Notifier):
 
         user_id: str = obj_data.get("id")
         try:
-            self.user_account_repository.find_by_id(user_id)
+            self.user_account_repository.get_by_id(user_id)
             result: dict = self.keycloak_auth_service.refresh_token(
                 refresh_token=obj_data.get("refresh_token")
             )
@@ -275,11 +273,11 @@ class UserAccountController(Notifier):
                     "type": AccountTypeEnum.individual,
                 }
             )
+            return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
-        return result
 
     def business_account_profile(self, auth_user: dict) -> UserAccountModel:
         """
@@ -303,11 +301,11 @@ class UserAccountController(Notifier):
                     "type": AccountTypeEnum.business,
                 }
             )
+            return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
-        return result
 
     def generate_api_key(self, auth_user: dict) -> dict:
         """
@@ -327,7 +325,7 @@ class UserAccountController(Notifier):
             obj_id=auth_user.get("preferred_username"),
             obj_in={"api_key": hash_apikey(plain_text=key), "api_key_enabled": False},
         )
-        self.__delete_old_api_keys(obj_id=str(result.auth_provider_id))
+        self.__delete_old_api_keys(obj_id=result.auth_provider_id)
         self.__encrypt_and_save_api_key(obj_data=result, api_key=key)
         return {"key": key}
 
@@ -348,6 +346,7 @@ class UserAccountController(Notifier):
                 filter_param={"api_key": hash_apikey(api_key)}
             )
             self.__encrypt_and_save_api_key(obj_data=result, api_key=api_key)
+            self.user_account_repository.cache_object(obj_in=result, key=result.id)
             return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -370,18 +369,18 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+            user_account: UserAccountModel = self.user_account_repository.get_by_id(
                 obj_id=auth_user.get("preferred_username")
             )
+            api_status = not user_account.api_key_enabled
+            self.user_account_repository.update_by_id(
+                obj_id=user_account.id, obj_in={"api_key_enabled": api_status}
+            )
+            return {"enabled": api_status}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
-        api_status = not user_account.api_key_enabled
-        self.user_account_repository.update_by_id(
-            obj_id=user_account.id, obj_in={"api_key_enabled": api_status}
-        )
-        return {"enabled": api_status}
 
     def reset_password_request(self, obj_data: dict) -> dict:
         """
@@ -402,12 +401,12 @@ class UserAccountController(Notifier):
             user_account: UserAccountModel = self.user_account_repository.find(
                 filter_param={"phone": obj_data.get("phone")}
             )
+            self.send_one_time_password(obj_data={"phone": user_account.phone})
+            return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
-        self.send_one_time_password(obj_data={"phone": user_account.phone})
-        return {"id": user_account.id}
 
     def reset_password(self, obj_data: dict) -> dict:
         """
@@ -428,7 +427,7 @@ class UserAccountController(Notifier):
         new_password: str = obj_data.get("new_password")
         sec_code: str = obj_data.get("sec_code")
         try:
-            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+            user_account: UserAccountModel = self.user_account_repository.get_by_id(
                 obj_id=user_id
             )
             self.__confirm_sec_code(user_id=user_id, sec_code=sec_code)
@@ -460,7 +459,7 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+            user_account: UserAccountModel = self.user_account_repository.get_by_id(
                 obj_id=auth_user.get("preferred_username")
             )
         except AppException.NotFoundException:
@@ -495,7 +494,7 @@ class UserAccountController(Notifier):
         new_password: str = obj_data.get("new_password")
         sec_code: str = obj_data.get("sec_code")
         try:
-            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+            user_account: UserAccountModel = self.user_account_repository.get_by_id(
                 obj_id=user_id
             )
             if not user_account.verify_password(old_password):
@@ -673,8 +672,8 @@ class UserAccountController(Notifier):
         """
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
-        result = self.user_account_repository.redis_service.set(
-            name=constants.USER_OTP_CODE.format(user_id=user_id),
+        result = self.user_account_repository.set_data_in_cache(
+            key=constants.USER_OTP_CODE.format(user_id=user_id),
             value=otp_code,
             ex=60 * code_expiration,
         )
@@ -700,12 +699,12 @@ class UserAccountController(Notifier):
         """
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
-        result = self.user_account_repository.redis_service.get(
-            name=constants.USER_SEC_CODE.format(user_id=user_id)
+        result = self.user_account_repository.get_data_in_cache(
+            key=constants.USER_SEC_CODE.format(user_id=user_id)
         )
         if not result:
-            self.user_account_repository.redis_service.set(
-                name=constants.USER_SEC_CODE.format(user_id=user_id),
+            self.user_account_repository.set_data_in_cache(
+                key=constants.USER_SEC_CODE.format(user_id=user_id),
                 value=sec_code,
                 ex=60 * code_expiration,
             )
@@ -745,23 +744,23 @@ class UserAccountController(Notifier):
         # reminder: encrypt new key
         _, _, encrypted_key = encrypt_string(plaintext=api_key)
         # reminder: set encrypted key on redis
-        data_in_cache: str = self.user_account_repository.redis_service.get(
-            name=encrypted_key
+        data_in_cache: str = self.user_account_repository.get_data_in_cache(
+            key=encrypted_key
         )
         if not data_in_cache:
-            self.user_account_repository.redis_service.set(
-                name=encrypted_key, value=str(obj_data.id)
+            self.user_account_repository.set_data_in_cache(
+                key=encrypted_key, value=str(obj_data.id)
             )
-            self.user_account_repository.redis_service.set(
-                name=str(obj_data.auth_provider_id), value=encrypted_key
+            self.user_account_repository.set_data_in_cache(
+                key=obj_data.auth_provider_id, value=encrypted_key
             )
         return api_key
 
     def __delete_old_api_keys(self, obj_id: str):
         # reminder: delete old key on redis
-        old_key = self.user_account_repository.redis_service.get(name=obj_id)
+        old_key = self.user_account_repository.get_data_in_cache(key=obj_id)
         if old_key:
-            self.user_account_repository.redis_service.delete(name=old_key)
+            self.user_account_repository.delete_data_in_cache(key=old_key)
         return obj_id
 
     def __email_otp(self, code: str, email: List[str]) -> None:
