@@ -432,7 +432,7 @@ class UserAccountController(Notifier):
             )
             self.__confirm_sec_code(user_id=user_id, sec_code=sec_code)
             self.user_account_repository.update_by_id(
-                obj_id=user_account.id, obj_in={"hash_password": new_password}
+                obj_id=user_account.id, obj_in={"password": new_password}
             )
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
@@ -494,7 +494,7 @@ class UserAccountController(Notifier):
         new_password: str = obj_data.get("new_password")
         sec_code: str = obj_data.get("sec_code")
         try:
-            user_account: UserAccountModel = self.user_account_repository.get_by_id(
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
                 obj_id=user_id
             )
             if not user_account.verify_password(old_password):
@@ -503,7 +503,7 @@ class UserAccountController(Notifier):
                 )
             self.__confirm_sec_code(user_id=user_account.id, sec_code=sec_code)
             self.user_account_repository.update_by_id(
-                obj_id=user_account.id, obj_in={"hash_password": new_password}
+                obj_id=user_account.id, obj_in={"password": new_password}
             )
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
@@ -601,8 +601,8 @@ class UserAccountController(Notifier):
 
         otp_code: str = obj_data.get("otp_code")
         user_id: str = obj_data.get("id")
-        result = self.user_account_repository.redis_service.get(
-            name=constants.USER_OTP_CODE.format(user_id=user_id)
+        result = self.user_account_repository.get_data_in_cache(
+            key=constants.USER_OTP_CODE.format(user_id=user_id)
         )
         if not result:
             raise AppException.InvalidTokenException(
@@ -616,6 +616,9 @@ class UserAccountController(Notifier):
             user_id=user_id,
             sec_code=self.__generate_security_code(length=16),
             code_expiration=5,
+        )
+        self.user_account_repository.delete_data_in_cache(
+            key=constants.USER_OTP_CODE.format(user_id=user_id)
         )
         return {"id": user_id, "sec_code": sec_code}
 
@@ -638,8 +641,8 @@ class UserAccountController(Notifier):
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
         assert sec_code, constants.ASSERT_OBJECT_IS_NULL
 
-        result = self.user_account_repository.redis_service.get(
-            name=constants.USER_SEC_CODE.format(user_id=user_id)
+        result = self.user_account_repository.get_data_in_cache(
+            key=constants.USER_SEC_CODE.format(user_id=user_id)
         )
         if not result:
             raise AppException.InvalidTokenException(
@@ -649,8 +652,8 @@ class UserAccountController(Notifier):
             raise AppException.InvalidTokenException(
                 error_message=constants.EXC_INVALID_INPUT.format("security code")
             )
-        self.user_account_repository.redis_service.delete(
-            constants.USER_SEC_CODE.format(user_id=user_id)
+        self.user_account_repository.delete_data_in_cache(
+            key=constants.USER_SEC_CODE.format(user_id=user_id)
         )
         return result
 

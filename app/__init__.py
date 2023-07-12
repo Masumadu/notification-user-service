@@ -20,8 +20,8 @@ APP_ROOT = Path(__file__).parent.parent
 
 def create_app():
     app = FastAPI(
-        title="Arch Notification Server",
-        description="Backend Service To Facilitate Real Time Communication",
+        title="Arch Notification User Service",
+        description="User Service for Arch Notification Server",
         version="0.0.1",
     )
     register_api_routers(app)

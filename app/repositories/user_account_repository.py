@@ -46,16 +46,16 @@ class UserAccountRepository(SQLBaseRepository):
         except HTTPException:
             return super().find_by_id(obj_id)
 
-    # def update_by_id(self, obj_id: str, obj_in: dict):
-    #     server_data: UserAccountModel = super().update_by_id(obj_id, obj_in)
-    #     try:
-    #         data_in_cache: str = self.get_data_in_cache(obj_id)
-    #         if data_in_cache:
-    #             self.delete_data_in_cache(obj_id)
-    #         self.cache_object(obj_in=server_data, key=obj_id)
-    #         return server_data
-    #     except HTTPException:
-    #         return server_data
+    def update_by_id(self, obj_id: str, obj_in: dict):
+        server_data: UserAccountModel = super().update_by_id(obj_id, obj_in)
+        try:
+            data_in_cache: str = self.get_data_in_cache(obj_id)
+            if data_in_cache:
+                self.delete_data_in_cache(obj_id)
+            self.cache_object(obj_in=server_data, key=obj_id)
+            return server_data
+        except HTTPException:
+            return server_data
 
     def cache_object(self, obj_in: UserAccountModel, key: str) -> UserAccountModel:
         self.set_data_in_cache(key=key, value=UserAccountSchema.from_orm(obj_in).json())

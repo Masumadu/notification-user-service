@@ -21,6 +21,7 @@ class UserAccountSchema(BaseModel):
     avatar: Optional[str]
     auth_provider_id: Optional[uuid.UUID]
     is_verified: bool
+    api_key_enabled: bool
     last_active: Optional[datetime]
     type: Optional[AccountTypeEnum]
     comment: Optional[dict]
