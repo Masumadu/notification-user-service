@@ -4,38 +4,8 @@ services:
     image: arch-notification-user-service:latest
     container_name: "arch-notification-user-service"
     restart: always
-    environment:
-      # service configuration variables
-      FASTAPI_CONFIG: ${FASTAPI_CONFIG}
-      SECRET_KEY: ${SECRET_KEY}
-      CORS_ORIGINS: ${CORS_ORIGINS}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
-      INITIALIZATION_VECTOR: ${INITIALIZATION_VECTOR}
-      # mail configuration variables
-      MAIL_SERVER: ${MAIL_SERVER}
-      MAIL_SERVER_PORT: ${MAIL_SERVER_PORT}
-      DEFAULT_MAIL_SENDER_ADDRESS: ${DEFAULT_MAIL_SENDER_ADDRESS}
-      DEFAULT_MAIL_SENDER_PASSWORD: ${DEFAULT_MAIL_SENDER_PASSWORD}
-      DEFAULT_MAIL_SENDER: ${DEFAULT_MAIL_SENDER}
-      ADMIN_MAIL_ADDRESSES: ${ADMIN_MAIL_ADDRESSES}
-      # postgres configuration variables
-      DB_HOST: ${DB_HOST}
-      DB_PORT: ${DB_PORT}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_NAME}
-      # redis configuration variables
-      REDIS_SERVER: ${REDIS_SERVER}
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-      # keycloak configuration variables
-      KEYCLOAK_URI: ${KEYCLOAK_URI}
-      KEYCLOAK_REALM: ${KEYCLOAK_REALM}
-      KEYCLOAK_REALM_ADMIN_USERNAME: ${KEYCLOAK_REALM_ADMIN_USERNAME}
-      KEYCLOAK_REALM_ADMIN_PASSWORD: ${KEYCLOAK_REALM_ADMIN_PASSWORD}
-      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
-      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
-      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+    env_file:
+      - .env
     command: ./gunicorn_starter.sh
     ports:
       - "8000:8000"
