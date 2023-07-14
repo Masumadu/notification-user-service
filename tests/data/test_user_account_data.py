@@ -5,9 +5,9 @@ class UserAccountTestData:
     @property
     def existing_individual(self):
         return {
-            "phone": "0570000000",
+            "phone": "+233570000000",
             "email": "user@example.com",
-            "password": "password",
+            "password": "1234",
             "type": AccountTypeEnum.individual,
         }
 
@@ -16,7 +16,7 @@ class UserAccountTestData:
         return {
             "phone": "0249000000",
             "email": "user1@example.com",
-            "password": "password",
+            "password": "1234",
             "type": AccountTypeEnum.business,
         }
 
@@ -25,7 +25,7 @@ class UserAccountTestData:
         return {
             "phone": "0500000000",
             "email": "usser@example.com",
-            "password": "string",
+            "password": "1234",
         }
 
     @property
@@ -52,7 +52,7 @@ class UserAccountTestData:
     def setup_business_profile(self):
         return {
             "bus_name": "string",
-            "bus_phone": "string",
+            "bus_phone": "0245000000",
             "bus_email": "user@example.com",
             "bus_category": "string",
             "bus_address": {},

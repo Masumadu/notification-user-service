@@ -69,3 +69,8 @@ class SenderIdStatusEnum(enum.Enum):
     pending = "pending"
     approved = "approved"
     rejected = "rejected"
+
+
+class RegularExpression(enum.Enum):
+    phone_number = r"(((02)[03467]|(05)[045679])\d{7}$)|((\+233)((2)[03467]|(5)[045679])\d{7}$)"  # noqa
+    password = r"([0-9]{4}$)"
