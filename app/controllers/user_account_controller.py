@@ -7,7 +7,7 @@ from typing import List
 from fastapi_pagination.ext.sqlalchemy import paginate
 
 from app import constants
-from app.core.exceptions import AppException
+from app.core.exceptions import AppException, HTTPException
 from app.core.notifications import Notifier
 from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.models.user_account_model import UserAccountModel
@@ -573,9 +573,9 @@ class UserAccountController(Notifier):
                 user_id=user_account.id, otp_code=otp_code, code_expiration=5
             )
             if filter_param.get("phone"):
-                self.__sms_otp(code=otp_code, phone=[user_account.phone])
+                self.__send_sms(message=otp_code, recipient=[user_account.phone])
             if filter_param.get("email"):
-                self.__email_otp(code=otp_code, email=[user_account.email])
+                self.__send_email(code=otp_code, email=[user_account.email])
             return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -675,11 +675,14 @@ class UserAccountController(Notifier):
         """
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
-        result = self.user_account_repository.set_data_in_cache(
-            key=constants.USER_OTP_CODE.format(user_id=user_id),
-            value=otp_code,
-            ex=60 * code_expiration,
-        )
+        try:
+            result = self.user_account_repository.set_data_in_cache(
+                key=constants.USER_OTP_CODE.format(user_id=user_id),
+                value=otp_code,
+                ex=60 * code_expiration,
+            )
+        except HTTPException:
+            raise AppException.OperationError(error_message="cache not available")
         return result
 
     def __create_sec_code_record(
@@ -702,17 +705,20 @@ class UserAccountController(Notifier):
         """
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
-        result = self.user_account_repository.get_data_in_cache(
-            key=constants.USER_SEC_CODE.format(user_id=user_id)
-        )
-        if not result:
-            self.user_account_repository.set_data_in_cache(
-                key=constants.USER_SEC_CODE.format(user_id=user_id),
-                value=sec_code,
-                ex=60 * code_expiration,
+        try:
+            result = self.user_account_repository.get_data_in_cache(
+                key=constants.USER_SEC_CODE.format(user_id=user_id)
             )
-            return sec_code
-        return result
+            if not result:
+                self.user_account_repository.set_data_in_cache(
+                    key=constants.USER_SEC_CODE.format(user_id=user_id),
+                    value=sec_code,
+                    ex=60 * code_expiration,
+                )
+                return sec_code
+            return result
+        except HTTPException:
+            raise AppException.OperationError(error_message="cache not available")
 
     def __generate_otp_code(self, length: int) -> str:
         """
@@ -747,26 +753,32 @@ class UserAccountController(Notifier):
         # reminder: encrypt new key
         _, _, encrypted_key = encrypt_string(plaintext=api_key)
         # reminder: set encrypted key on redis
-        data_in_cache: str = self.user_account_repository.get_data_in_cache(
-            key=encrypted_key
-        )
-        if not data_in_cache:
-            self.user_account_repository.set_data_in_cache(
-                key=encrypted_key, value=str(obj_data.id)
+        try:
+            data_in_cache: str = self.user_account_repository.get_data_in_cache(
+                key=encrypted_key
             )
-            self.user_account_repository.set_data_in_cache(
-                key=obj_data.auth_provider_id, value=encrypted_key
-            )
+            if not data_in_cache:
+                self.user_account_repository.set_data_in_cache(
+                    key=encrypted_key, value=str(obj_data.id)
+                )
+                self.user_account_repository.set_data_in_cache(
+                    key=obj_data.auth_provider_id, value=encrypted_key
+                )
+        except HTTPException:
+            pass
         return api_key
 
     def __delete_old_api_keys(self, obj_id: str):
         # reminder: delete old key on redis
-        old_key = self.user_account_repository.get_data_in_cache(key=obj_id)
-        if old_key:
-            self.user_account_repository.delete_data_in_cache(key=old_key)
+        try:
+            old_key = self.user_account_repository.get_data_in_cache(key=obj_id)
+            if old_key:
+                self.user_account_repository.delete_data_in_cache(key=old_key)
+        except HTTPException:
+            pass
         return obj_id
 
-    def __email_otp(self, code: str, email: List[str]) -> None:
+    def __send_email(self, code: str, email: List[str]) -> None:
         """
         Send an Email with the provided OTP code to the given email addresses.
 
@@ -790,23 +802,24 @@ class UserAccountController(Notifier):
             )
         )
 
-    def __sms_otp(self, code: str, phone: List[str]) -> None:
+    def __send_sms(self, message: str, recipient: List[str]) -> None:
         """
         Send an SMS with the provided OTP code to the given phone numbers.
 
-        :param code: The OTP code.
-        :type code: str
-        :param phone: The list of phone numbers to send the SMS to.
-        :type phone: List[str]
+        :param message: The message to send to the recipient.
+        :type message: str
+        :param recipient: The list of phone numbers to send the SMS to.
+        :type recipient: List[str]
         :raises AssertionError: If the phone list or the code is empty or None.
         """
-        assert phone, constants.ASSERT_OBJECT_NOT_LIST
-        assert code, constants.ASSERT_OBJECT_IS_NULL
+        assert recipient, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(recipient, list), constants.ASSERT_OBJECT_NOT_LIST
+        assert recipient, constants.ASSERT_OBJECT_IS_NULL
 
         self.notify(
             SMSNotificationHandler(
-                recipients=phone,
-                details={"otp_code": code},
+                recipients=recipient,
+                details={"otp_code": message},
                 meta={
                     "type": "sms_notification",
                     "subtype": "otp",

@@ -41,6 +41,14 @@ class TestUserView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
+    def test_verify_account(self, test_app):
+        response = test_app.get(f"{account_base_url}/verify/{self.access_token}")
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
     def test_setup_individual_profile(self, test_app):
         response = test_app.post(
             f"{account_base_url}/profile/individual",

@@ -22,7 +22,6 @@ class RedisService(CacheServiceInterface):
     def set(self, name: str, value: str, ex: int = None):
         try:
             redis_conn.set(name=name, value=value, ex=ex)
-            return True
         except RedisError as exc:
             raise HTTPException(status_code=500, description=exc)
 
@@ -30,11 +29,11 @@ class RedisService(CacheServiceInterface):
         try:
             data = redis_conn.get(name)
             return data if data else None
-        except RedisError:
-            raise HTTPException(status_code=500, description="error getting from cache")
+        except RedisError as exc:
+            raise HTTPException(status_code=500, description=exc)
 
     def delete(self, name: str):
         try:
             redis_conn.delete(name)
-        except RedisError:
-            raise HTTPException(status_code=500, description="error deleting from cache")
+        except RedisError as exc:
+            raise HTTPException(status_code=500, description=exc)
