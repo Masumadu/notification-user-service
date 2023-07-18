@@ -57,7 +57,9 @@ user_account_controller: UserAccountController = obj_graph.provide(UserAccountCo
 def get_all_accounts(
     pagination: Params = Depends(),  # noqa
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.admin.value])
+        KeycloakJwtAuthentication(
+            roles=[AccountRoleEnum.super_admin, AccountRoleEnum.admin]
+        )
     ),
 ):
     """
@@ -75,7 +77,12 @@ def get_all_accounts(
 
 @account_router.get("/{user_id}", responses=query_responses)
 def get_user_account(
-    user_id: uuid.UUID, current_user=Depends(KeycloakJwtAuthentication())  # noqa
+    user_id: uuid.UUID,
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(
+            roles=[AccountRoleEnum.super_admin, AccountRoleEnum.admin]
+        )
+    ),
 ) -> UserAccountSchema:
     """
     Retrieve a user account based on the provided user ID.

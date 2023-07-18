@@ -36,14 +36,18 @@ class KeycloakJwtAuthentication(HTTPBearer):
                 audience="account",
                 issuer=f"{settings.keycloak_uri}/realms/{settings.keycloak_realm}",
             )
-            self.validate_role_access(user_role=payload.get("role_id"))
+            self.validate_role_access(user_id=payload.get("preferred_username"))
             return payload
         except PyJWTError as exc:
             raise AppException.OperationError(error_message=exc.args)
 
-    def validate_role_access(self, user_role: list):
-        if not set(user_role).issubset(set(self.roles)):
-            raise AppException.Unauthorized(error_message="role not qualified")
+    def validate_role_access(self, user_id: str):
+        from app.models import AccountRoleModel
+
+        role_objects = AccountRoleModel.get_account_roles(user_id=user_id)
+        user_roles = [role.name for role in role_objects]
+        if self.roles and not set(user_roles).issubset(set(self.roles)):
+            raise AppException.Unauthorized(error_message="permission error")
 
 
 def generate_token(payload: dict) -> str:

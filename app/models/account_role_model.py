@@ -44,3 +44,14 @@ class AccountRoleModel(Base):
                 db_session.query(RoleModel).filter(RoleModel.id == self.role_id).first()
             )
         return result
+
+    @classmethod
+    def get_account_roles(cls, user_id: str):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(RoleModel)
+                .join(AccountRoleModel, RoleModel.id == AccountRoleModel.role_id)
+                .filter(AccountRoleModel.user_id == user_id)
+                .all()
+            )
+        return result

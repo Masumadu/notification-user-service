@@ -4,10 +4,12 @@ from typing import Optional, Union
 
 from pydantic import BaseModel
 
+from app.enums import AccountRoleEnum
+
 
 class RoleSchema(BaseModel):
     id: uuid.UUID
-    name: str
+    name: AccountRoleEnum
     description: str
     created_by: Optional[uuid.UUID]
     created_at: datetime
