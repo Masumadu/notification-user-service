@@ -5,6 +5,7 @@ import pinject
 from fastapi import APIRouter, Depends, Request, status
 
 from app.controllers import UserAccountController
+from app.enums import AccountRoleEnum
 from app.repositories import (
     BusinessAccountRepository,
     IndividualAccountRepository,
@@ -55,7 +56,9 @@ user_account_controller: UserAccountController = obj_graph.provide(UserAccountCo
 )
 def get_all_accounts(
     pagination: Params = Depends(),  # noqa
-    current_user=Depends(KeycloakJwtAuthentication()),  # noqa
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.admin.value])
+    ),
 ):
     """
     Retrieve all user accounts based on the provided pagination parameters.

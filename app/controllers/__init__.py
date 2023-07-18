@@ -1,1 +1,2 @@
+from .role_controller import RoleController
 from .user_account_controller import UserAccountController

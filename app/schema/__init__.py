@@ -1,3 +1,4 @@
+from .role_schema import AccountRoleSchema, CreateRoleSchema, RoleSchema
 from .user_account_schema import (
     AccountLoginSchema,
     AccountRegistrationSchema,

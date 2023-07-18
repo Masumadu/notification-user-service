@@ -9,7 +9,7 @@ from fastapi_pagination.ext.sqlalchemy import paginate
 from app import constants
 from app.core.exceptions import AppException, HTTPException
 from app.core.notifications import Notifier
-from app.enums import AccountStatusEnum, AccountTypeEnum
+from app.enums import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
 from app.models.user_account_model import UserAccountModel
 from app.notifications import EmailNotificationHandler, SMSNotificationHandler
 from app.repositories import (
@@ -88,6 +88,7 @@ class UserAccountController(Notifier):
 
         result = self.user_account_repository.create(obj_in=obj_data)
         obj_data["username"] = str(result.id)
+        obj_data["group"] = AccountRoleEnum.user.value
         auth_user: dict = self.keycloak_auth_service.create_user(obj_data=obj_data)
         self.user_account_repository.update_by_id(
             obj_id=result.id, obj_in={"auth_provider_id": auth_user.get("id")}
