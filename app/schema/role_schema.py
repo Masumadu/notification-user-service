@@ -10,7 +10,7 @@ from app.enums import AccountRoleEnum
 class RoleSchema(BaseModel):
     id: uuid.UUID
     name: AccountRoleEnum
-    description: str
+    description: Optional[str]
     created_by: Optional[uuid.UUID]
     created_at: datetime
     updated_by: Optional[uuid.UUID]
