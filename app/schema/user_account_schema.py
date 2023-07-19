@@ -2,9 +2,10 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, root_validator
+from pydantic import BaseModel, EmailStr, root_validator, validator
 
 from app.enums import AccountStatusEnum, AccountTypeEnum
+from app.utils import validate_password, validate_phone_number
 
 from .dynamic_schema import (
     FieldAttribute,
@@ -42,6 +43,9 @@ class AccountRegistrationSchema(BaseModel):
     email: EmailStr
     password: str
 
+    _phone_validator = validator("phone", allow_reuse=True)(validate_phone_number)
+    _password_validator = validator("password", allow_reuse=True)(validate_password)
+
 
 class UserAccountIdSchema(BaseModel):
     id: uuid.UUID
@@ -50,6 +54,9 @@ class UserAccountIdSchema(BaseModel):
 class AccountLoginSchema(BaseModel):
     phone: str
     password: str
+
+    _phone_validator = validator("phone", allow_reuse=True)(validate_phone_number)
+    _password_validator = validator("password", allow_reuse=True)(validate_password)
 
 
 class AuthTokenSchema(BaseModel):
@@ -75,6 +82,8 @@ class BusinessAccountSchema(BaseModel):
     bus_category: Optional[str]
     bus_address: Optional[dict]
     bus_cert: Optional[str]
+
+    _phone_validator = validator("bus_phone", allow_reuse=True)(validate_phone_number)
 
     class Config:
         orm_mode = True
@@ -130,11 +139,15 @@ class ApiKeyStatusSchema(BaseModel):
 class ResetPasswordRequestSchema(BaseModel):
     phone: str
 
+    _phone_validator = validator("phone", allow_reuse=True)(validate_phone_number)
+
 
 class ResetPasswordSchema(BaseModel):
     id: str
     new_password: str
     sec_code: str
+
+    _password_validator = validator("new_password", allow_reuse=True)(validate_password)
 
 
 class ChangePasswordSchema(BaseModel):
@@ -142,10 +155,14 @@ class ChangePasswordSchema(BaseModel):
     new_password: str
     sec_code: str
 
+    _password_validator = validator("new_password", allow_reuse=True)(validate_password)
+
 
 class SendOtpSchema(BaseModel):
     phone: Optional[str]
     email: Optional[EmailStr]
+
+    _phone_validator = validator("phone", allow_reuse=True)(validate_phone_number)
 
 
 class ConfirmOtpSchema(BaseModel):

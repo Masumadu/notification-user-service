@@ -62,15 +62,13 @@ class UserAccountRepository(SQLBaseRepository):
         return obj_in
 
     def set_data_in_cache(self, key: str, value: str, ex: int = None):
-        return self.redis_service.set(
-            name=self.stringify_cache_key(key), value=value, ex=ex
-        )
+        return self.redis_service.set(name=self.stringify_key(key), value=value, ex=ex)
 
     def get_data_in_cache(self, key: str):
-        return self.redis_service.get(name=self.stringify_cache_key(key))
+        return self.redis_service.get(name=self.stringify_key(key))
 
     def delete_data_in_cache(self, key: str):
-        return self.redis_service.delete(name=self.stringify_cache_key(key))
+        return self.redis_service.delete(self.stringify_key(key))
 
-    def stringify_cache_key(self, key):
+    def stringify_key(self, key):
         return key if isinstance(key, str) else str(key)

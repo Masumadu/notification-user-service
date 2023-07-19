@@ -130,6 +130,7 @@ class KeycloakAuthService(AuthServiceInterface):
         self.keycloak_post(endpoint="/users", data=data)
         # reminder: get user details from Keycloak
         user: dict = self.get_keycloak_user(obj_data.get("username"))
+
         return user
 
     def update_user(self, obj_data: dict) -> dict:

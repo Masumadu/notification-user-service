@@ -34,6 +34,7 @@ class AccountTypeEnum(enum.Enum):
 
     individual = "individual"
     business = "business"
+    admin = "admin"
 
 
 class SmsStatusEnum(enum.Enum):
@@ -69,3 +70,14 @@ class SenderIdStatusEnum(enum.Enum):
     pending = "pending"
     approved = "approved"
     rejected = "rejected"
+
+
+class RegularExpression(enum.Enum):
+    phone_number = r"(((02)[03467]|(05)[045679])\d{7}$)|((\+233)((2)[03467]|(5)[045679])\d{7}$)"  # noqa
+    password = r"([0-9]{4}$)"
+
+
+class AccountRoleEnum(enum.Enum):
+    super_admin = "super_admin"
+    admin = "admin"
+    user = "user"

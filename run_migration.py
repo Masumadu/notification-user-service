@@ -6,6 +6,7 @@ from alembic.config import Config
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.log import log_config
+from app.factory import run_seed
 
 
 def run_alembic_migration():
@@ -15,6 +16,7 @@ def run_alembic_migration():
 
 try:
     run_alembic_migration()
+    run_seed()
 except SQLAlchemyError:
     # configure logging
     dictConfig(log_config())

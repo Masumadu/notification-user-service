@@ -1,0 +1,35 @@
+import uuid
+
+import sqlalchemy as sa
+
+from app.core.database import Base
+from app.utils import GUID
+
+
+class AdminAccountModel(Base):
+    """
+    Model representing a admin account.
+
+    :param Base: The base class for SQLAlchemy models.
+    :type Base: sqlalchemy.ext.declarative.api.Base
+    """
+
+    __tablename__ = "admin_accounts"
+    id = sa.Column(GUID, primary_key=True, default=uuid.uuid4)
+    user_id = sa.Column(
+        GUID, sa.ForeignKey("user_accounts.id"), nullable=False, unique=True, index=True
+    )
+    first_name = sa.Column(sa.String, nullable=False)
+    last_name = sa.Column(sa.String, nullable=False)
+    other_email = sa.Column(sa.String, unique=True)
+    other_phone = sa.Column(sa.String, unique=True)
+    created_at = sa.Column(
+        sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+    )
+    updated_by = sa.Column(GUID)
+    updated_at = sa.Column(
+        sa.DateTime(timezone=True),
+        nullable=False,
+        server_default=sa.func.now(),
+        onupdate=sa.func.now(),
+    )

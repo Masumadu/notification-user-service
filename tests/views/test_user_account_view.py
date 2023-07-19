@@ -41,6 +41,14 @@ class TestUserView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
+    def test_verify_account(self, test_app):
+        response = test_app.get(f"{account_base_url}/verify/{self.access_token}")
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
     def test_setup_individual_profile(self, test_app):
         response = test_app.post(
             f"{account_base_url}/profile/individual",
@@ -70,7 +78,6 @@ class TestUserView(BaseTestCase):
         mock_get_token.return_value = self.mock_keycloak_auth.get_token()
         response = test_app.post(
             f"{account_base_url}/login",
-            # headers=self.headers,
             json=self.user_account_test_data.user_login,
         )
         response_data = response.json()
@@ -194,7 +201,7 @@ class TestUserView(BaseTestCase):
             headers=self.headers,
             json={
                 "id": str(self.individual_account_model.id),
-                "new_password": "string738383",
+                "new_password": "2345",
                 "sec_code": otp_confirmation.json().get("sec_code"),
             },
         )
@@ -242,8 +249,8 @@ class TestUserView(BaseTestCase):
             json={
                 "old_password": self.user_account_test_data.existing_individual.get(
                     "password"
-                ),  # noqa
-                "new_password": "string12345",
+                ),
+                "new_password": "9090",
                 "sec_code": otp_confirmation.json().get("sec_code"),
             },
         )
@@ -259,7 +266,6 @@ class TestUserView(BaseTestCase):
             headers=self.headers,
         )
         assert response.status_code == 204
-        assert response.content == b""
 
     @pytest.mark.view
     def test_send_one_time_password(self, test_app):

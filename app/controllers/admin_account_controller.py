@@ -1,0 +1,258 @@
+from datetime import datetime
+from typing import List
+
+from app import constants
+from app.core.exceptions import AppException
+from app.core.notifications import Notifier
+from app.enums import AccountStatusEnum, AccountTypeEnum
+from app.models import AdminAccountModel, UserAccountModel
+from app.repositories import AdminAccountRepository, UserAccountRepository
+from app.services import KeycloakAuthService
+
+
+class AdminAccountController(Notifier):
+    def __init__(
+        self,
+        user_account_repository: UserAccountRepository,
+        admin_account_repository: AdminAccountRepository,
+        keycloak_auth_service: KeycloakAuthService,
+    ):
+        self.user_account_repository = user_account_repository
+        self.admin_account_repository = admin_account_repository
+        self.keycloak_auth_service = keycloak_auth_service
+
+    def get_all_accounts(self) -> List[AdminAccountModel]:
+        result: List[UserAccountModel] = self.user_account_repository.find_all(
+            filter_param={"type": AccountTypeEnum.admin}
+        )
+        return result
+
+    def get_account(self, obj_id: str) -> AdminAccountModel:
+        assert obj_id, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            result: UserAccountModel = self.user_account_repository.get_by_id(obj_id)
+            return result
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("account")
+            )
+
+    def create_account(self, obj_data: dict) -> UserAccountModel:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+
+        result = self.user_account_repository.create(
+            obj_in={
+                "username": obj_data.get("username"),
+                "email": obj_data.get("email"),
+                "phone": obj_data.get("phone"),
+                "password": obj_data.get("password"),
+                "type": AccountTypeEnum.admin,
+            }
+        )
+        self.admin_account_repository.create(
+            obj_in={
+                "user_id": result.id,
+                "first_name": obj_data.get("first_name"),
+                "last_name": obj_data.get("last_name"),
+            }
+        )
+        auth_user: dict = self.keycloak_auth_service.create_user(
+            obj_data={
+                "username": str(result.id),
+                "password": obj_data.get("password"),
+            }
+        )
+        self.user_account_repository.update_by_id(
+            obj_id=result.id, obj_in={"auth_provider_id": auth_user.get("id")}
+        )
+        return result
+
+    def login_account(self, obj_data: dict) -> dict:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+
+        password: str = obj_data.get("password")
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find(
+                filter_param={"username": obj_data.get("username")}
+            )
+            self.__deny_temporal_password(account=user_account)
+            if not user_account.verify_password(password):
+                raise AppException.BadRequest(
+                    error_message=constants.EXC_INVALID_INPUT.format("credentials")
+                )
+            self.__verify_account_status(account=user_account)
+            result: dict = self.keycloak_auth_service.get_token(
+                obj_data={"username": user_account.id, "password": password}
+            )
+            result["id"] = user_account.id
+            return result
+        except AppException.NotFoundException:
+            raise AppException.BadRequest(
+                error_message=constants.EXC_INVALID_INPUT.format("credentials")
+            )
+
+    def refresh_access_token(self, obj_data: dict) -> dict:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+
+        user_id: str = obj_data.get("id")
+        try:
+            self.user_account_repository.get_by_id(user_id)
+            result: dict = self.keycloak_auth_service.refresh_token(
+                refresh_token=obj_data.get("refresh_token")
+            )
+            result["id"] = user_id
+            return result
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("account")
+            )
+
+    def reset_password_request(self, obj_data: dict) -> dict:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+
+        user_id: str = obj_data.get("id")
+        temporal_password: str = obj_data.get("temporal_password")
+        try:
+            self.user_account_repository.update_by_id(
+                obj_id=user_id,
+                obj_in={"password": temporal_password, "temporal_password": True},
+            )
+            return {"id": user_id}
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("account")
+            )
+
+    def reset_account_password(self, obj_data: dict) -> dict:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+
+        username: str = obj_data.get("username")
+        temporal_password: str = obj_data.get("temporal_password")
+        new_password: str = obj_data.get("new_password")
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find(
+                filter_param={"username": username}
+            )
+            if not user_account.temporal_password:
+                raise AppException.BadRequest(
+                    error_message="temporal password not available"
+                )
+
+            if not user_account.verify_password(temporal_password):
+                raise AppException.BadRequest(
+                    error_message=constants.EXC_INVALID_INPUT.format("credentials")
+                )
+            if not user_account.auth_provider_id:
+                auth_user: dict = self.keycloak_auth_service.create_user(
+                    obj_data={"username": str(user_account.id), "password": new_password}
+                )
+                user_account.auth_provider_id = auth_user.get("id")
+            self.user_account_repository.update_by_id(
+                obj_id=user_account.id,
+                obj_in={
+                    "password": new_password,
+                    "temporal_password": False,
+                    "auth_provider_id": user_account.auth_provider_id,
+                },
+            )
+            self.keycloak_auth_service.change_password(
+                data={"username": str(user_account.id), "new_password": new_password}
+            )
+            return {"id": user_account.id}
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+
+    def change_account_password(self, auth_user: dict, obj_data: dict) -> dict:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+
+        user_id: str = auth_user.get("preferred_username")
+        old_password: str = obj_data.get("old_password")
+        new_password: str = obj_data.get("new_password")
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+                obj_id=user_id
+            )
+            if not user_account.verify_password(old_password):
+                raise AppException.BadRequest(
+                    error_message=constants.EXC_INVALID_INPUT.format("credentials")
+                )
+            self.user_account_repository.update_by_id(
+                obj_id=user_account.id, obj_in={"password": new_password}
+            )
+            self.keycloak_auth_service.change_password(
+                data={"username": str(user_account.id), "new_password": new_password}
+            )
+            return {"id": user_account.id}
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+
+    def update_account(self, obj_data: dict, auth_user: dict) -> UserAccountModel:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            result: AdminAccountModel = self.admin_account_repository.update(
+                filter_params={"user_id": auth_user.get("preferred_username")},
+                obj_in=obj_data,
+            )
+            return result
+        except AppException.NotFoundException:
+            obj_data["user_id"] = auth_user.get("preferred_username")
+            return self.admin_account_repository.create(obj_in=obj_data)
+
+    def deactivate_account(self, auth_user: dict) -> None:
+        """
+        Deactivate the account of an authenticated user.
+
+        :param auth_user: The authenticated user dictionary.
+        :type auth_user: dict
+
+        :raises AppException.NotFoundException: If the user account is not found.
+        """
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            self.user_account_repository.update_by_id(
+                obj_id=auth_user.get("preferred_username"),
+                obj_in={
+                    "status": AccountStatusEnum.deactivated,
+                    "is_deleted": True,
+                    "deleted_by": auth_user.get("id"),
+                    "deleted_at": datetime.now(),
+                },
+            )
+            return None
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
+
+    # noinspection PyMethodMayBeStatic
+    def __verify_account_status(self, account: UserAccountModel):
+        if account.status not in [AccountStatusEnum.inactive, AccountStatusEnum.active]:
+            raise AppException.BadRequest(
+                error_message=f"account has been {account.status.value}"
+            )
+
+    # noinspection PyMethodMayBeStatic
+    def __deny_temporal_password(self, account: UserAccountModel):
+        if account.temporal_password:
+            raise AppException.BadRequest(
+                error_message="can't login with temporal password"
+            )

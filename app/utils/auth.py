@@ -1,3 +1,5 @@
+from typing import List
+
 import jwt
 from fastapi import Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -5,12 +7,14 @@ from jwt.exceptions import PyJWTError
 
 from app import constants
 from app.core.exceptions import AppException
+from app.enums import AccountRoleEnum
 from config import settings
 
 
 class KeycloakJwtAuthentication(HTTPBearer):
-    def __init__(self, auto_error: bool = True):
+    def __init__(self, auto_error: bool = True, roles: List[AccountRoleEnum] = None):
         super().__init__(auto_error=auto_error)
+        self.roles = roles
 
     async def __call__(self, request: Request):
         credentials: HTTPAuthorizationCredentials = await super().__call__(request)
@@ -32,9 +36,21 @@ class KeycloakJwtAuthentication(HTTPBearer):
                 audience="account",
                 issuer=f"{settings.keycloak_uri}/realms/{settings.keycloak_realm}",
             )
+            self.validate_role_access(user_id=payload.get("preferred_username"))
             return payload
         except PyJWTError as exc:
             raise AppException.OperationError(error_message=exc.args)
+
+    def validate_role_access(self, user_id: str):
+        from app.models import AccountRoleModel
+
+        role_objects = AccountRoleModel.get_account_roles(user_id=user_id)
+        user_roles = [role.name for role in role_objects]
+        if not user_roles and self.roles:
+            raise AppException.Unauthorized(error_message="permission error")
+
+        if self.roles and not set(user_roles).issubset(set(self.roles)):
+            raise AppException.Unauthorized(error_message="permission error")
 
 
 def generate_token(payload: dict) -> str:
