@@ -13,8 +13,10 @@ from app.enums import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
 from app.models.user_account_model import UserAccountModel
 from app.notifications import EmailNotificationHandler, SMSNotificationHandler
 from app.repositories import (
+    AccountRoleRepository,
     BusinessAccountRepository,
     IndividualAccountRepository,
+    RoleRepository,
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService
@@ -27,11 +29,15 @@ class UserAccountController(Notifier):
         user_account_repository: UserAccountRepository,
         individual_account_repository: IndividualAccountRepository,
         business_account_repository: BusinessAccountRepository,
+        role_repository: RoleRepository,
+        account_role_repository: AccountRoleRepository,
         keycloak_auth_service: KeycloakAuthService,
     ):
         self.user_account_repository = user_account_repository
         self.individual_account_repository = individual_account_repository
         self.business_account_repository = business_account_repository
+        self.role_repository = role_repository
+        self.account_role_repository = account_role_repository
         self.keycloak_auth_service = keycloak_auth_service
 
     def get_all_accounts(self, pagination: Params) -> paginate:
@@ -86,10 +92,17 @@ class UserAccountController(Notifier):
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
-        result = self.user_account_repository.create(obj_in=obj_data)
-        obj_data["username"] = str(result.id)
-        obj_data["group"] = AccountRoleEnum.user.value
-        auth_user: dict = self.keycloak_auth_service.create_user(obj_data=obj_data)
+        result = self.user_account_repository.create(
+            obj_in={
+                "phone": obj_data.get("phone"),
+                "email": obj_data.get("email"),
+                "password": obj_data.get("password"),
+            }
+        )
+        self.__assign_user_role(user_id=result.id)
+        auth_user: dict = self.keycloak_auth_service.create_user(
+            obj_data={"username": str(result.id), "password": obj_data.get("password")}
+        )
         self.user_account_repository.update_by_id(
             obj_id=result.id, obj_in={"auth_provider_id": auth_user.get("id")}
         )
@@ -622,6 +635,13 @@ class UserAccountController(Notifier):
             key=constants.USER_OTP_CODE.format(user_id=user_id)
         )
         return {"id": user_id, "sec_code": sec_code}
+
+    def __assign_user_role(self, user_id: str):
+        role = self.role_repository.find(filter_param={"name": AccountRoleEnum.user})
+        self.account_role_repository.create(
+            obj_in={"user_id": user_id, "role_id": role.id}
+        )
+        return role
 
     def __confirm_sec_code(self, user_id: str, sec_code: str) -> str:
         """

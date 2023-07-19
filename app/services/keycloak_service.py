@@ -131,17 +131,6 @@ class KeycloakAuthService(AuthServiceInterface):
         # reminder: get user details from Keycloak
         user: dict = self.get_keycloak_user(obj_data.get("username"))
 
-        # reminder: assign user to group
-        group = obj_data.get("group")
-        iam_groups = self.get_all_groups()
-        required_groups = list(filter(lambda x: x.get("name") == group, iam_groups))
-        if len(required_groups) == 0:
-            raise AppException.OperationError(
-                f"group {group} does not exist in IAM service"
-            )
-        group_data = required_groups[0]
-        # reminder: assign user to a group
-        self.assign_group(user.get("id"), group_data)
         return user
 
     def update_user(self, obj_data: dict) -> dict:

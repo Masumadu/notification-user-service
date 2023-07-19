@@ -34,6 +34,7 @@ class AccountTypeEnum(enum.Enum):
 
     individual = "individual"
     business = "business"
+    admin = "admin"
 
 
 class SmsStatusEnum(enum.Enum):

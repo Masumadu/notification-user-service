@@ -26,3 +26,8 @@ def validate_password(password):
     if not re.match(RegularExpression.password.value, password):
         raise AppException.ValidationException(error_message="invalid password format")
     return password
+
+
+def remove_none_fields(data: dict):
+    data = {key: value for key, value in data.items() if value is not None}
+    return data

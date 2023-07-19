@@ -7,8 +7,10 @@ from fastapi import APIRouter, Depends, Request, status
 from app.controllers import UserAccountController
 from app.enums import AccountRoleEnum
 from app.repositories import (
+    AccountRoleRepository,
     BusinessAccountRepository,
     IndividualAccountRepository,
+    RoleRepository,
     UserAccountRepository,
 )
 from app.schema.user_account_schema import (
@@ -44,6 +46,8 @@ obj_graph = pinject.new_object_graph(
         UserAccountRepository,
         IndividualAccountRepository,
         BusinessAccountRepository,
+        RoleRepository,
+        AccountRoleRepository,
         RedisService,
         KeycloakAuthService,
     ],
@@ -146,7 +150,9 @@ def verify_account(token: str) -> dict:
 )
 def setup_individual_profile(
     payload: IndividualAccountSchema,
-    current_user=Depends(KeycloakJwtAuthentication()),  # noqa
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
 ) -> dict:
     """
     Set up an individual profile for a user.
@@ -168,7 +174,9 @@ def setup_individual_profile(
 )
 def setup_business_profile(
     payload: BusinessAccountSchema,
-    current_user=Depends(KeycloakJwtAuthentication()),  # noqa
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
 ) -> dict:
     """
     Set up a business profile for a user.
@@ -223,7 +231,9 @@ def refresh_access_token(payload: RefreshTokenSchema) -> dict:
     responses=query_responses,
 )
 def individual_account_profile(
-    current_user=Depends(KeycloakJwtAuthentication()),  # noqa
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
 ) -> IndividualProfileSchema:
     """
     Retrieves the individual account profile.
@@ -239,7 +249,9 @@ def individual_account_profile(
     "/profile/business", response_model=BusinessProfileSchema, responses=query_responses
 )
 def business_account_profile(
-    current_user=Depends(KeycloakJwtAuthentication()),  # noqa
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
 ) -> BusinessProfileSchema:
     """
     Retrieves the business account profile.
@@ -254,7 +266,11 @@ def business_account_profile(
 @account_router.get(
     "/api-key/generate", response_model=ApiKeySchema, responses=query_responses
 )
-def generate_api_key(current_user=Depends(KeycloakJwtAuthentication())) -> dict:  # noqa
+def generate_api_key(
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
+) -> dict:
     result = user_account_controller.generate_api_key(auth_user=current_user)
     return result
 
@@ -275,7 +291,9 @@ def get_account_by_apikey(api_key) -> UserAccountSchema:  # noqa
     responses=query_responses,
 )
 def toggle_api_key_status(
-    current_user=Depends(KeycloakJwtAuthentication()),  # noqa
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
 ) -> dict:
     """
     Toggles the status of the API key for the authenticated user.
@@ -329,8 +347,10 @@ def reset_password(payload: ResetPasswordSchema) -> dict:
     responses=query_responses,
 )
 def change_password_request(
-    current_user=Depends(KeycloakJwtAuthentication()),  # noqa
-) -> dict:  # noqa
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
+) -> dict:
     """
     Sends a request to change the password for the authenticated user.
 
@@ -347,7 +367,9 @@ def change_password_request(
 )
 def change_password(
     payload: ChangePasswordSchema,
-    current_user=Depends(KeycloakJwtAuthentication()),  # noqa
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
 ) -> Dict:
     """
     Changes the password for the authenticated user.
@@ -368,7 +390,7 @@ def change_password(
     "", status_code=status.HTTP_204_NO_CONTENT, responses=query_responses
 )
 def deactivate_account(
-    current_user=Depends(KeycloakJwtAuthentication()),  # noqa
+    current_user=Depends(KeycloakJwtAuthentication(roles=[AccountRoleEnum])),  # noqa
 ) -> None:
     """
     Deactivates the account of the authenticated user.

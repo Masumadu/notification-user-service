@@ -1,4 +1,5 @@
 from .account_role_repository import AccountRoleRepository
+from .admin_account_repository import AdminAccountRepository
 from .business_account_repository import BusinessAccountRepository
 from .individual_account_repository import IndividualAccountRepository
 from .role_repository import RoleRepository

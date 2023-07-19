@@ -9,6 +9,7 @@ from app.core.database import Base, get_db_session
 from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.utils import GUID
 
+from .admin_account_model import AdminAccountModel
 from .business_account_model import BusinessAccountModel
 from .individual_account_model import IndividualAccountModel
 
@@ -25,9 +26,14 @@ class UserAccountModel(Base):
 
     __tablename__ = "user_accounts"
     id = sa.Column(GUID, primary_key=True, default=uuid.uuid4)
+    username = sa.Column(sa.String, unique=True)
     email = sa.Column(sa.String, nullable=False, unique=True, index=True)
     phone = sa.Column(sa.String, nullable=False, unique=True, index=True)
     _password = sa.Column("password", sa.String, nullable=False)
+    password_expiry = sa.Column(sa.DateTime(timezone=True))
+    temporal_password = sa.Column(
+        sa.Boolean, nullable=False, default=False, server_default="f"
+    )
     avatar = sa.Column(sa.String)
     auth_provider_id = sa.Column(GUID, unique=True)
     is_verified = sa.Column(sa.Boolean, nullable=False, default=False)
@@ -69,18 +75,39 @@ class UserAccountModel(Base):
     def verify_password(self, plain_password):
         return pwd_context.verify(plain_password, self._password)
 
-    def get_profile(self) -> Union[IndividualAccountModel, BusinessAccountModel]:
+    def get_profile(
+        self,
+    ) -> Union[IndividualAccountModel, BusinessAccountModel, AdminAccountModel]:
+        if self.type == AccountTypeEnum.individual:
+            return self.individual_profile()
+        elif self.type == AccountTypeEnum.business:
+            return self.business_profile()
+        else:
+            return self.admin_profile()
+
+    def individual_profile(self) -> IndividualAccountModel:
         with get_db_session() as db_session:
-            if self.type == AccountTypeEnum.individual:
-                result = (
-                    db_session.query(IndividualAccountModel)
-                    .filter(IndividualAccountModel.user_id == self.id)
-                    .first()
-                )
-            else:
-                result = (
-                    db_session.query(BusinessAccountModel)
-                    .filter(BusinessAccountModel.user_id == self.id)
-                    .first()
-                )
+            result = (
+                db_session.query(IndividualAccountModel)
+                .filter(IndividualAccountModel.user_id == self.id)
+                .first()
+            )
+        return result
+
+    def business_profile(self) -> BusinessAccountModel:
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(BusinessAccountModel)
+                .filter(BusinessAccountModel.user_id == self.id)
+                .first()
+            )
+        return result
+
+    def admin_profile(self) -> AdminAccountModel:
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(AdminAccountModel)
+                .filter(AdminAccountModel.user_id == self.id)
+                .first()
+            )
         return result

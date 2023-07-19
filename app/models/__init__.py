@@ -1,4 +1,5 @@
 from .account_role_model import AccountRoleModel
+from .admin_account_model import AdminAccountModel
 from .business_account_model import BusinessAccountModel
 from .individual_account_model import IndividualAccountModel
 from .role_model import RoleModel

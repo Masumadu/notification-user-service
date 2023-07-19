@@ -46,6 +46,9 @@ class KeycloakJwtAuthentication(HTTPBearer):
 
         role_objects = AccountRoleModel.get_account_roles(user_id=user_id)
         user_roles = [role.name for role in role_objects]
+        if not user_roles and self.roles:
+            raise AppException.Unauthorized(error_message="permission error")
+
         if self.roles and not set(user_roles).issubset(set(self.roles)):
             raise AppException.Unauthorized(error_message="permission error")
 
