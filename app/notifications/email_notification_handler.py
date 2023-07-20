@@ -1,43 +1,46 @@
-from typing import Dict, List
+from typing import List, Union
+
+from jinja2 import Environment as Jinja2Environment
+from jinja2 import FileSystemLoader
 
 from app.core.notifications import NotificationHandler
+from app.producer import publish_to_kafka
 from config import settings
 
 
 class EmailNotificationHandler(NotificationHandler):
-    """
-    Email Notification handler.
-
-    This class handles email notification. It publishes a NOTIFICATION message to
-    the Kafka broker which is consumed by the notification service.
-
-    :param recipients: The recipient(s) email address(es).
-    :type recipients: List[str]
-    :param details: Placeholders to be substituted by the notification service.
-    :type details: Dict[str, str]
-    :param meta: The metadata of the notification to be sent. Based on the specified,
-        the message may be modified by the notification service.
-        Check out url_notification for more info.
-    :type meta: Dict[str, str]
-    """
-
     def __init__(
-        self, recipients: List[str], details: Dict[str, str], meta: Dict[str, str]
+        self,
+        recipients: List[str],
+        template_name: Union[str, None],
+        plain_text: Union[str, None],
+        metadata: Union[dict, None],
     ):
         self.recipients: list = recipients
-        self.details: dict = details
-        self.meta: dict = meta
-        self.service_name: str = settings.app_id
+        self.template = template_name
+        self.plain_text = plain_text
+        self.metadata = metadata if metadata else {}
+        self.jinja2_environment = Jinja2Environment(
+            loader=FileSystemLoader(f"{settings.app_root}/app/static/templates/email")
+        )
 
     def send(self) -> None:
         """
         Send the email notification.
         """
         data = {
-            "service_name": self.service_name,
-            "meta": self.meta,
-            "details": self.details,
+            "service_id": settings.app_id,
+            "user_id": self.metadata.get("user_id"),
+            "sender": "apps@newgas.com",
+            "subject": "Account Verification Link",
             "recipients": self.recipients,
+            "html_body": self.html_text(),
+            "text_body": self.plain_text,
         }
+        publish_to_kafka(topic="EMAIL_NOTIFICATION", value=data)
+        return None
 
-        return data
+    def html_text(self):
+        template = self.jinja2_environment.get_template(self.template)
+        html_text = template.render(**self.metadata)
+        return html_text
