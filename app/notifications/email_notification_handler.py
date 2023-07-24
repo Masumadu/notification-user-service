@@ -31,7 +31,7 @@ class EmailNotificationHandler(NotificationHandler):
         data = {
             "service_id": settings.app_id,
             "user_id": self.metadata.get("user_id"),
-            "sender": "apps@newgas.com",
+            "sender": "apps@newgas.online",
             "subject": "Account Verification Link",
             "recipients": self.recipients,
             "html_body": self.html_text(),
