@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from pydantic import BaseSettings
@@ -8,10 +9,13 @@ from app import constants
 
 class BaseConfig(BaseSettings):
     # reminder: general application settings
-    app_id: str = constants.APPLICATION_id
+    app_id: str = constants.APPLICATION_ID
     secret_key: str = ""
     log_header: str = constants.LOG_HEADER
     cors_origins: str = "*"
+    app_root = Path(__file__).parent
+    encryption_key: str = "m\xc8\xf6\xecF\xc4PC\xefBIW\x97\xda\x81\xb9"
+    initialization_vector: str = "\x1a\xb9\xcd\xae\xce9L\xb2\xf1\x0c0\xfa\x8a\xe6\xb1\xe1\xaf\x87\x19\xf5+\xeaA7\xe0\xac\x01\x95\x01\x81\x17A"  # noqa
     # reminder: postgres database config
     db_host: str = ""
     db_user: str = ""
@@ -38,9 +42,10 @@ class BaseConfig(BaseSettings):
     keycloak_realm: str = ""
     keycloak_realm_admin_username: str = ""
     keycloak_realm_admin_password: str = ""
-    # ENCRYPTION CONFIGURATION
-    encryption_key: str = "m\xc8\xf6\xecF\xc4PC\xefBIW\x97\xda\x81\xb9"
-    initialization_vector: str = "\x1a\xb9\xcd\xae\xce9L\xb2\xf1\x0c0\xfa\x8a\xe6\xb1\xe1\xaf\x87\x19\xf5+\xeaA7\xe0\xac\x01\x95\x01\x81\x17A"
+    # KAFKA CONFIGURATION
+    kafka_bootstrap_servers: str = ""
+    kafka_server_username: str = ""
+    kafka_server_password: str = ""
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa

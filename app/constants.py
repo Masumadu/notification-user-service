@@ -1,6 +1,6 @@
 # Application Settings
-APPLICATION_id = "Quantum Notification Server"
-LOG_HEADER = f"{APPLICATION_id}_log"
+APPLICATION_ID = "Quantum Notification User Service"
+LOG_HEADER = f"{APPLICATION_ID}_log"
 
 # Running Environment
 TESTING_ENVIRONMENT = "testing"

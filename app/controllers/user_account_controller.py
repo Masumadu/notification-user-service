@@ -109,10 +109,21 @@ class UserAccountController(Notifier):
         token = generate_token(
             payload={
                 "id": str(result.id),
-                "exp": datetime.utcnow() + timedelta(seconds=30),
+                "exp": datetime.utcnow() + timedelta(minutes=5),
             }
         )
-        verification_url = f"{verification_url}/{token}"
+        self.notify(
+            EmailNotificationHandler(
+                recipients=[result.email],
+                template_name="account_verification.html",
+                plain_text=None,
+                metadata={
+                    "user_id": str(result.id),
+                    "email": result.email,
+                    "verification_link": f"{verification_url}/{token}",
+                },
+            )
+        )
         return result
 
     def verify_account(self, token: str) -> dict:
@@ -589,7 +600,14 @@ class UserAccountController(Notifier):
             if filter_param.get("phone"):
                 self.__send_sms(message=otp_code, recipient=[user_account.phone])
             if filter_param.get("email"):
-                self.__send_email(code=otp_code, email=[user_account.email])
+                self.notify(
+                    EmailNotificationHandler(
+                        recipients=[user_account.email],
+                        template_name=None,
+                        plain_text=otp_code,
+                        metadata=None,
+                    )
+                )
             return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -798,30 +816,6 @@ class UserAccountController(Notifier):
         except HTTPException:
             pass
         return obj_id
-
-    def __send_email(self, code: str, email: List[str]) -> None:
-        """
-        Send an Email with the provided OTP code to the given email addresses.
-
-        :param code: The OTP code.
-        :type code: str
-        :param email: The list of email addresses to send the email to.
-        :type email: List[str]
-        :raises AssertionError: If the email list or the code is empty or None.
-        """
-        assert email, constants.ASSERT_OBJECT_NOT_LIST
-        assert code, constants.ASSERT_OBJECT_IS_NULL
-
-        self.notify(
-            EmailNotificationHandler(
-                recipients=email,
-                details={"otp_code": code},
-                meta={
-                    "type": "email_notification",
-                    "subtype": "otp",
-                },
-            )
-        )
 
     def __send_sms(self, message: str, recipient: List[str]) -> None:
         """

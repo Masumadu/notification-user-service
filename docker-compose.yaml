@@ -10,7 +10,7 @@ services:
     ports:
       - "8000:8000"
     networks:
-      - user_service
+      - arch_service
     depends_on:
       backend_db:
         condition: service_healthy
@@ -18,10 +18,12 @@ services:
           condition: service_healthy
       keycloak:
         condition: service_started
+      kafka:
+        condition: service_healthy
 
   backend_db:
     image: postgres:12
-    container_name: "service-database"
+    container_name: "user-service-database"
     restart: always
     environment:
       POSTGRES_USER: ${DB_USER}
@@ -32,7 +34,7 @@ services:
     ports:
       - "5430:5432"
     networks:
-      - user_service
+      - arch_service
     healthcheck:
         test: ["CMD", "pg_isready",  "-U", "${DB_USER}", "-d", "${DB_NAME}"]
 
@@ -44,7 +46,7 @@ services:
     ports:
       - "6378:6379"
     networks:
-      - user_service
+      - arch_service
     healthcheck:
         test: ["CMD", "redis-cli", "ping"]
 
@@ -64,7 +66,7 @@ services:
       - "8081:8080"
     restart: always
     networks:
-      - user_service
+      - arch_service
     depends_on:
       keycloak_db:
         condition: service_healthy
@@ -82,10 +84,33 @@ services:
     ports:
       - "5428:5432"
     networks:
-      - user_service
+      - arch_service
     healthcheck:
       test: [ "CMD", "pg_isready", "-U", "${DB_USER}", "-d", "${KEYCLOAK_DB_NAME}" ]
 
+  kafka:
+    image: wurstmeister/kafka
+    container_name: "kafka-server"
+    ports:
+      - "9091:9092"
+      - "2182:2181"
+    volumes:
+      - $PDW/kafka_config/kafka_server_jaas.conf:/opt/kafka/config/kafka_server_jaas.conf
+      - $PDW/kafka_config/kafka_server_properties.properties:/opt/kafka/config/server.properties
+      - $PDW/kafka_config/config.conf:/opt/kafka/config.conf
+    environment:
+      KAFKA_OPTS: -Djava.security.auth.login.config=/opt/kafka/config/kafka_server_jaas.conf
+    command: "
+      bash -c '/opt/kafka/bin/zookeeper-server-start.sh /opt/kafka/config/zookeeper.properties &
+      /opt/kafka/bin/kafka-configs.sh --zookeeper localhost:2181 -alter --add-config 'SCRAM-SHA-256=[password=admin-secret],SCRAM-SHA-512=[password=admin-secret]' --entity-type users --entity-name admin &&
+      /opt/kafka/bin/kafka-server-start.sh /opt/kafka/config/server.properties
+      '"
+    healthcheck:
+      test: [ "CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--command-config", "/opt/kafka/config.conf", "--list" ]
+    restart: always
+    networks:
+      - arch_service
+
 networks:
-  user_service:
-    name: user_network
+  arch_service:
+    name: arch_network

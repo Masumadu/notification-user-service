@@ -121,7 +121,7 @@ def register_user(
     :return: The created user account information.
     :rtype: UserAccountSchema
     """
-    verification_url = f"{request.url.scheme}://{request.client.host}:{request.url.port}/api/v1/users/verify/"  # noqa
+    verification_url = f"{request.url.scheme}://{request.client.host}:{request.url.port}/api/v1/users/verify"  # noqa
     result = user_account_controller.register_user(
         obj_data=payload.dict(), verification_url=verification_url
     )
