@@ -2,7 +2,6 @@ import secrets
 from datetime import datetime, timedelta
 from random import choices
 from string import digits
-from typing import List
 
 from fastapi_pagination.ext.sqlalchemy import paginate
 
@@ -635,7 +634,17 @@ class UserAccountController(Notifier):
                 user_id=user_account.id, otp_code=otp_code, code_expiration=5
             )
             if filter_param.get("phone"):
-                self.__send_sms(message=otp_code, recipient=[user_account.phone])
+                self.notify(
+                    SMSNotificationHandler(
+                        recipients=[user_account.phone],
+                        template_name="account_otp.txt",
+                        metadata={
+                            "user_id": str(user_account.id),
+                            "email": user_account.email,
+                            "otp": otp_code,
+                        },
+                    )
+                )
             if filter_param.get("email"):
                 self.notify(
                     EmailNotificationHandler(
@@ -858,28 +867,3 @@ class UserAccountController(Notifier):
         except HTTPException:
             pass
         return obj_id
-
-    def __send_sms(self, message: str, recipient: List[str]) -> None:
-        """
-        Send an SMS with the provided OTP code to the given phone numbers.
-
-        :param message: The message to send to the recipient.
-        :type message: str
-        :param recipient: The list of phone numbers to send the SMS to.
-        :type recipient: List[str]
-        :raises AssertionError: If the phone list or the code is empty or None.
-        """
-        assert recipient, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(recipient, list), constants.ASSERT_OBJECT_NOT_LIST
-        assert recipient, constants.ASSERT_OBJECT_IS_NULL
-
-        self.notify(
-            SMSNotificationHandler(
-                recipients=recipient,
-                details={"otp_code": message},
-                meta={
-                    "type": "sms_notification",
-                    "subtype": "otp",
-                },
-            )
-        )
