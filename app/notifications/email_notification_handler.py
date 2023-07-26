@@ -1,8 +1,11 @@
+import os
 from typing import List, Union
 
+import jinja2.exceptions
 from jinja2 import Environment as Jinja2Environment
 from jinja2 import FileSystemLoader
 
+from app.core.exceptions import AppException
 from app.core.notifications import NotificationHandler
 from app.producer import publish_to_kafka
 from config import settings
@@ -21,7 +24,7 @@ class EmailNotificationHandler(NotificationHandler):
         self.plain_text = plain_text
         self.metadata = metadata if metadata else {}
         self.jinja2_environment = Jinja2Environment(
-            loader=FileSystemLoader(f"{settings.app_root}/app/static/templates/email")
+            loader=FileSystemLoader(self.__template_directory())
         )
 
     def send(self) -> None:
@@ -32,7 +35,7 @@ class EmailNotificationHandler(NotificationHandler):
             "service_id": settings.app_id,
             "user_id": self.metadata.get("user_id"),
             "sender": "apps@newgas.online",
-            "subject": "Account Verification Link",
+            "subject": self.metadata.get("subject"),
             "recipients": self.recipients,
             "html_body": self.html_text(),
             "text_body": self.plain_text,
@@ -41,6 +44,18 @@ class EmailNotificationHandler(NotificationHandler):
         return None
 
     def html_text(self):
-        template = self.jinja2_environment.get_template(self.template)
-        html_text = template.render(**self.metadata)
+        try:
+            template = self.jinja2_environment.get_template(self.template)
+            html_text = template.render(**self.metadata)
+        except jinja2.exceptions.TemplateNotFound:
+            raise AppException.OperationError(
+                error_message=f"template {self.template} not found"
+            )
         return html_text
+
+    def __template_directory(self):
+        # reminder: create the template directory if it doesn't exist
+        template_path = f"{settings.upload_directory}/templates/email"
+        if not os.path.exists(template_path):
+            os.makedirs(template_path)
+        return template_path

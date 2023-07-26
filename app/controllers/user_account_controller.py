@@ -121,6 +121,7 @@ class UserAccountController(Notifier):
                     "user_id": str(result.id),
                     "email": result.email,
                     "verification_link": f"{verification_url}/{token}",
+                    "subject": "Verify Account",
                 },
             )
         )
@@ -462,6 +463,18 @@ class UserAccountController(Notifier):
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
             )
+            self.notify(
+                EmailNotificationHandler(
+                    recipients=[user_account.email],
+                    template_name="account_password_reset.html",
+                    plain_text=None,
+                    metadata={
+                        "user_id": str(user_account.id),
+                        "email": user_account.email,
+                        "subject": "Reset Account Password",
+                    },
+                )
+            )
             return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -533,6 +546,18 @@ class UserAccountController(Notifier):
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
             )
+            self.notify(
+                EmailNotificationHandler(
+                    recipients=[user_account.email],
+                    template_name="account_password_reset.html",
+                    plain_text=None,
+                    metadata={
+                        "user_id": str(user_account.id),
+                        "email": user_account.email,
+                        "subject": "Change Account Password",
+                    },
+                )
+            )
             return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -552,7 +577,7 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            self.user_account_repository.update_by_id(
+            user_account: UserAccountModel = self.user_account_repository.update_by_id(
                 obj_id=auth_user.get("preferred_username"),
                 obj_in={
                     "status": AccountStatusEnum.deactivated,
@@ -560,6 +585,18 @@ class UserAccountController(Notifier):
                     "deleted_by": auth_user.get("id"),
                     "deleted_at": datetime.now(),
                 },
+            )
+            self.notify(
+                EmailNotificationHandler(
+                    recipients=[user_account.email],
+                    template_name="account_deactivation.html",
+                    plain_text=None,
+                    metadata={
+                        "user_id": str(user_account.id),
+                        "email": user_account.email,
+                        "subject": "Account Deactivation",
+                    },
+                )
             )
             return None
         except AppException.NotFoundException:
@@ -603,9 +640,14 @@ class UserAccountController(Notifier):
                 self.notify(
                     EmailNotificationHandler(
                         recipients=[user_account.email],
-                        template_name=None,
-                        plain_text=otp_code,
-                        metadata=None,
+                        template_name="account_otp.html",
+                        plain_text=None,
+                        metadata={
+                            "user_id": str(user_account.id),
+                            "email": user_account.email,
+                            "otp": otp_code,
+                            "subject": "One-Time Password (OTP) Verification",
+                        },
                     )
                 )
             return {"id": user_account.id}
