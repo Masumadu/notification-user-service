@@ -6,6 +6,7 @@ from app.core.exceptions import AppException
 from app.core.notifications import Notifier
 from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.models import AdminAccountModel, UserAccountModel
+from app.notifications import EmailNotificationHandler
 from app.repositories import AdminAccountRepository, UserAccountRepository
 from app.services import KeycloakAuthService
 
@@ -118,9 +119,22 @@ class AdminAccountController(Notifier):
         user_id: str = obj_data.get("id")
         temporal_password: str = obj_data.get("temporal_password")
         try:
-            self.user_account_repository.update_by_id(
+            user_account: UserAccountModel = self.user_account_repository.update_by_id(
                 obj_id=user_id,
                 obj_in={"password": temporal_password, "temporal_password": True},
+            )
+            self.notify(
+                EmailNotificationHandler(
+                    recipients=[user_account.email],
+                    template_name="account_temporal_password.html",
+                    plain_text=None,
+                    metadata={
+                        "user_id": str(user_account.id),
+                        "username": user_account.username,
+                        "password": temporal_password,
+                        "subject": "Account Temporal Password",
+                    },
+                )
             )
             return {"id": user_id}
         except AppException.NotFoundException:

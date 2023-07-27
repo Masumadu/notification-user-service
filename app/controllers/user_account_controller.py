@@ -2,7 +2,6 @@ import secrets
 from datetime import datetime, timedelta
 from random import choices
 from string import digits
-from typing import List
 
 from fastapi_pagination.ext.sqlalchemy import paginate
 
@@ -121,6 +120,7 @@ class UserAccountController(Notifier):
                     "user_id": str(result.id),
                     "email": result.email,
                     "verification_link": f"{verification_url}/{token}",
+                    "subject": "Verify Account",
                 },
             )
         )
@@ -462,6 +462,18 @@ class UserAccountController(Notifier):
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
             )
+            self.notify(
+                EmailNotificationHandler(
+                    recipients=[user_account.email],
+                    template_name="account_password_reset.html",
+                    plain_text=None,
+                    metadata={
+                        "user_id": str(user_account.id),
+                        "email": user_account.email,
+                        "subject": "Reset Account Password",
+                    },
+                )
+            )
             return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -533,6 +545,18 @@ class UserAccountController(Notifier):
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
             )
+            self.notify(
+                EmailNotificationHandler(
+                    recipients=[user_account.email],
+                    template_name="account_password_reset.html",
+                    plain_text=None,
+                    metadata={
+                        "user_id": str(user_account.id),
+                        "email": user_account.email,
+                        "subject": "Change Account Password",
+                    },
+                )
+            )
             return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -552,7 +576,7 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            self.user_account_repository.update_by_id(
+            user_account: UserAccountModel = self.user_account_repository.update_by_id(
                 obj_id=auth_user.get("preferred_username"),
                 obj_in={
                     "status": AccountStatusEnum.deactivated,
@@ -560,6 +584,18 @@ class UserAccountController(Notifier):
                     "deleted_by": auth_user.get("id"),
                     "deleted_at": datetime.now(),
                 },
+            )
+            self.notify(
+                EmailNotificationHandler(
+                    recipients=[user_account.email],
+                    template_name="account_deactivation.html",
+                    plain_text=None,
+                    metadata={
+                        "user_id": str(user_account.id),
+                        "email": user_account.email,
+                        "subject": "Account Deactivation",
+                    },
+                )
             )
             return None
         except AppException.NotFoundException:
@@ -598,14 +634,29 @@ class UserAccountController(Notifier):
                 user_id=user_account.id, otp_code=otp_code, code_expiration=5
             )
             if filter_param.get("phone"):
-                self.__send_sms(message=otp_code, recipient=[user_account.phone])
+                self.notify(
+                    SMSNotificationHandler(
+                        recipients=[user_account.phone],
+                        template_name="account_otp.txt",
+                        metadata={
+                            "user_id": str(user_account.id),
+                            "email": user_account.email,
+                            "otp": otp_code,
+                        },
+                    )
+                )
             if filter_param.get("email"):
                 self.notify(
                     EmailNotificationHandler(
                         recipients=[user_account.email],
-                        template_name=None,
-                        plain_text=otp_code,
-                        metadata=None,
+                        template_name="account_otp.html",
+                        plain_text=None,
+                        metadata={
+                            "user_id": str(user_account.id),
+                            "email": user_account.email,
+                            "otp": otp_code,
+                            "subject": "One-Time Password (OTP) Verification",
+                        },
                     )
                 )
             return {"id": user_account.id}
@@ -816,28 +867,3 @@ class UserAccountController(Notifier):
         except HTTPException:
             pass
         return obj_id
-
-    def __send_sms(self, message: str, recipient: List[str]) -> None:
-        """
-        Send an SMS with the provided OTP code to the given phone numbers.
-
-        :param message: The message to send to the recipient.
-        :type message: str
-        :param recipient: The list of phone numbers to send the SMS to.
-        :type recipient: List[str]
-        :raises AssertionError: If the phone list or the code is empty or None.
-        """
-        assert recipient, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(recipient, list), constants.ASSERT_OBJECT_NOT_LIST
-        assert recipient, constants.ASSERT_OBJECT_IS_NULL
-
-        self.notify(
-            SMSNotificationHandler(
-                recipients=recipient,
-                details={"otp_code": message},
-                meta={
-                    "type": "sms_notification",
-                    "subtype": "otp",
-                },
-            )
-        )

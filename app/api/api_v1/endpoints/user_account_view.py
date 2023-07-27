@@ -390,7 +390,15 @@ def change_password(
     "", status_code=status.HTTP_204_NO_CONTENT, responses=query_responses
 )
 def deactivate_account(
-    current_user=Depends(KeycloakJwtAuthentication(roles=[AccountRoleEnum])),  # noqa
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(
+            roles=[
+                AccountRoleEnum.user,
+                AccountRoleEnum.admin,
+                AccountRoleEnum.super_admin,
+            ]
+        )
+    ),  # noqa
 ) -> None:
     """
     Deactivates the account of the authenticated user.

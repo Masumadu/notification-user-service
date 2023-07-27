@@ -3,6 +3,7 @@ import uuid
 import sqlalchemy as sa
 
 from app.core.database import Base, get_db_session
+from app.enums import AccountRoleEnum
 from app.utils import GUID
 
 from .role_model import RoleModel
@@ -50,8 +51,20 @@ class AccountRoleModel(Base):
         with get_db_session() as db_session:
             result = (
                 db_session.query(RoleModel)
-                .join(AccountRoleModel, RoleModel.id == AccountRoleModel.role_id)
-                .filter(AccountRoleModel.user_id == user_id)
+                .join(cls, RoleModel.id == cls.role_id)
+                .filter(cls.user_id == user_id)
                 .all()
+            )
+        return result
+
+    @classmethod
+    def super_admin_account(cls):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(UserAccountModel)
+                .join(cls, UserAccountModel.id == cls.user_id)
+                .join(RoleModel, cls.role_id == RoleModel.id)
+                .filter(RoleModel.name == AccountRoleEnum.super_admin)
+                .first()
             )
         return result

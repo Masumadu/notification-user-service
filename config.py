@@ -13,7 +13,8 @@ class BaseConfig(BaseSettings):
     secret_key: str = ""
     log_header: str = constants.LOG_HEADER
     cors_origins: str = "*"
-    app_root = Path(__file__).parent
+    app_root: str = str(Path(__file__).parent)
+    upload_directory: str = f"{app_root}/app/static"
     encryption_key: str = "m\xc8\xf6\xecF\xc4PC\xefBIW\x97\xda\x81\xb9"
     initialization_vector: str = "\x1a\xb9\xcd\xae\xce9L\xb2\xf1\x0c0\xfa\x8a\xe6\xb1\xe1\xaf\x87\x19\xf5+\xeaA7\xe0\xac\x01\x95\x01\x81\x17A"  # noqa
     # reminder: postgres database config
