@@ -23,7 +23,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_get_account(self, test_app, caplog):
         result = self.user_account_controller.get_account(
-            obj_id=self.individual_account_model.id
+            obj_id=self.individual_account_model.id,
         )
 
         assert result
