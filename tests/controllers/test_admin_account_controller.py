@@ -3,7 +3,7 @@ import uuid
 import pytest
 
 from app.core.exceptions import AppException
-from app.models import UserAccountModel
+from app.models import AdminAccountModel, UserAccountModel
 from tests.base_test_case import BaseTestCase
 
 
@@ -71,6 +71,63 @@ class TestAdminAccountController(BaseTestCase):
         assert result
         assert isinstance(result, dict)
 
+    @pytest.mark.tty
+    def test_reset_account_password_user_not_found_exc(self, test_app, caplog):
+        with pytest.raises(AppException.NotFoundException) as not_found:
+            self.admin_account_controller.reset_account_password(
+                obj_data={
+                    "username": "username",
+                    "temporal_password": "3841",
+                }
+            )
+
+        assert not_found.value.status_code == 404
+        assert "user account" in not_found.value.error_message
+
+    @pytest.mark.controller
+    def test_reset_account_password_exc(self, test_app, caplog):
+        with pytest.raises(AppException.BadRequest) as not_found:
+            self.admin_account_controller.reset_account_password(
+                obj_data={
+                    "id": self.user_account_test_data.existing_admin.get("id"),
+                    "temporal_password": "string",
+                }
+            )
+
+            self.admin_account_controller.reset_account_password(
+                obj_data={
+                    "username": self.user_account_test_data.existing_admin.get(
+                        "username"
+                    ),
+                    "temporal_password": "1245",
+                    "new_password": "1234",
+                }
+            )
+        assert not_found.value.status_code == 400
+        assert "temporal password not available" in not_found.value.error_message
+
+    @pytest.mark.controller
+    def test_reset_password_invalid_password_exc(self, test_app, caplog):
+        with pytest.raises(AppException.BadRequest) as bad_request:
+            self.admin_account_controller.reset_password_request(
+                obj_data={
+                    "id": self.user_account_test_data.existing_admin.get("id"),
+                    "temporal_password": "2456",
+                }
+            )
+
+            self.admin_account_controller.reset_account_password(
+                obj_data={
+                    "username": self.user_account_test_data.existing_admin.get(
+                        "username"
+                    ),
+                    "temporal_password": "1245",
+                    "new_password": "1234",
+                }
+            )
+        assert bad_request.value.status_code == 400
+        assert "invalid credentials" in bad_request.value.error_message
+
     @pytest.mark.controller
     def test_change_account_password(self, test_app, caplog):
         result = self.admin_account_controller.change_account_password(
@@ -96,6 +153,7 @@ class TestAdminAccountController(BaseTestCase):
             ),
         )
         assert result
+        assert isinstance(result, AdminAccountModel)
 
     @pytest.mark.controller
     def test_deactivate_account(self, test_app, caplog):
@@ -175,7 +233,7 @@ class TestAdminAccountController(BaseTestCase):
         assert not_found.value.status_code == 404
         assert "not found" in not_found.value.error_message
 
-    @pytest.mark.co
+    @pytest.mark.controller
     def test_deactivate_account_notfound_exc(self, test_app, caplog):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.admin_account_controller.deactivate_account(
@@ -190,3 +248,18 @@ class TestAdminAccountController(BaseTestCase):
             self.admin_account_controller.get_account(obj_id=str(uuid.uuid4()))
         assert not_found.value.status_code == 404
         assert "not found" in not_found.value.error_message
+
+    @pytest.mark.controller
+    def test_change_password_invalid_old_password_exc(self, test_app, caplog):
+        with pytest.raises(AppException.BadRequest) as invalid_password:
+            self.admin_account_controller.change_account_password(
+                auth_user=self.mock_decode_token(
+                    self.user_account_test_data.existing_admin.get("id")
+                ),
+                obj_data={
+                    "old_password": "wrong",
+                    "new_password": "2335",
+                },
+            )
+        assert invalid_password.value.status_code == 400
+        assert "invalid" in invalid_password.value.error_message
