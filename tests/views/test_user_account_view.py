@@ -230,7 +230,7 @@ class TestUserView(BaseTestCase):
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
-    @pytest.mark.vie
+    @pytest.mark.view
     def test_change_password_request(self, test_app):
         response = test_app.get(
             f"{account_base_url}/password/change-request",
