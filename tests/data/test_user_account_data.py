@@ -8,7 +8,7 @@ class UserAccountTestData:
             "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "phone": "+233570000000",
             "email": "user@example.com",
-            "password": "1234",
+            "password": "String@123",
             "type": AccountTypeEnum.individual,
         }
 
@@ -18,7 +18,7 @@ class UserAccountTestData:
             "id": "2fa85f64-5717-4562-b3fc-2c963f66afa6",
             "phone": "+233570001000",
             "email": "admin1@example.com",
-            "password": "1234",
+            "password": "String@123",
             "type": AccountTypeEnum.admin,
         }
 
@@ -28,7 +28,7 @@ class UserAccountTestData:
             "id": "3fa85f64-5717-4562-b3fc-2c963f66afa3",
             "phone": "0249000000",
             "email": "user1@example.com",
-            "password": "1234",
+            "password": "String@123",
             "type": AccountTypeEnum.business,
         }
 
@@ -38,7 +38,7 @@ class UserAccountTestData:
             "id": "4fa85f64-5717-4562-b3fc-2c963f66afa3",
             "phone": "0249000400",
             "email": "user2@example.com",
-            "password": "1234",
+            "password": "String@123",
             "type": AccountTypeEnum.individual,
         }
 
@@ -60,7 +60,7 @@ class UserAccountTestData:
             "id": "3fa85f64-5717-4562-b3fc-2c963f66afa2",
             "phone": "0249000001",
             "email": "admin@example.com",
-            "password": "1234",
+            "password": "String@12345",
             "type": AccountTypeEnum.admin,
         }
 
@@ -70,7 +70,7 @@ class UserAccountTestData:
             "username": "string",
             "phone": "0500000000",
             "email": "usser@example.com",
-            "password": "1234",
+            "password": "String@123",
             "first_name": "string",
             "last_name": "string",
             "type": "user",
@@ -80,7 +80,7 @@ class UserAccountTestData:
     def login_admin(self):
         return {
             "username": "string1",
-            "password": "1234",
+            "password": "String@12345",
         }
 
     @property
@@ -92,7 +92,7 @@ class UserAccountTestData:
 
     @property
     def non_existing_user_login(self):
-        return {"phone": "string5363", "password": "string344"}
+        return {"phone": "string5363", "password": "123"}
 
     @property
     def setup_individual_profile(self):

@@ -48,7 +48,7 @@ class TestAdminAccountController(BaseTestCase):
         result = self.admin_account_controller.reset_password_request(
             obj_data={
                 "id": self.user_account_test_data.existing_admin.get("id"),
-                "temporal_password": "string",
+                "temporal_password": "String@1234",
             }
         )
         assert result
@@ -58,26 +58,30 @@ class TestAdminAccountController(BaseTestCase):
         self.admin_account_controller.reset_password_request(
             obj_data={
                 "id": self.user_account_test_data.existing_admin.get("id"),
-                "temporal_password": "string",
+                "temporal_password": self.user_account_test_data.existing_admin.get(
+                    "password"
+                ),
             }
         )
         result = self.admin_account_controller.reset_account_password(
             obj_data={
                 "username": self.user_account_test_data.existing_admin.get("username"),
-                "temporal_password": "string",
-                "new_password": "1234",
+                "temporal_password": self.user_account_test_data.existing_admin.get(
+                    "password"
+                ),
+                "new_password": "String@12345",
             }
         )
         assert result
         assert isinstance(result, dict)
 
-    @pytest.mark.tty
+    @pytest.mark.controller
     def test_reset_account_password_user_not_found_exc(self, test_app, caplog):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.admin_account_controller.reset_account_password(
                 obj_data={
                     "username": "username",
-                    "temporal_password": "3841",
+                    "temporal_password": "String@3841",
                 }
             )
 
@@ -90,7 +94,7 @@ class TestAdminAccountController(BaseTestCase):
             self.admin_account_controller.reset_account_password(
                 obj_data={
                     "id": self.user_account_test_data.existing_admin.get("id"),
-                    "temporal_password": "string",
+                    "temporal_password": "String!2344",
                 }
             )
 
@@ -99,8 +103,8 @@ class TestAdminAccountController(BaseTestCase):
                     "username": self.user_account_test_data.existing_admin.get(
                         "username"
                     ),
-                    "temporal_password": "1245",
-                    "new_password": "1234",
+                    "temporal_password": "String@1245",
+                    "new_password": "String@1234",
                 }
             )
         assert not_found.value.status_code == 400
@@ -112,7 +116,7 @@ class TestAdminAccountController(BaseTestCase):
             self.admin_account_controller.reset_password_request(
                 obj_data={
                     "id": self.user_account_test_data.existing_admin.get("id"),
-                    "temporal_password": "2456",
+                    "temporal_password": "String!2456",
                 }
             )
 
@@ -121,8 +125,8 @@ class TestAdminAccountController(BaseTestCase):
                     "username": self.user_account_test_data.existing_admin.get(
                         "username"
                     ),
-                    "temporal_password": "1245",
-                    "new_password": "1234",
+                    "temporal_password": "Stirng@1245",
+                    "new_password": "String@1234",
                 }
             )
         assert bad_request.value.status_code == 400
@@ -138,7 +142,7 @@ class TestAdminAccountController(BaseTestCase):
                 "old_password": self.user_account_test_data.existing_admin.get(
                     "password"
                 ),
-                "new_password": "2335",
+                "new_password": "String@2335",
             },
         )
         assert result
@@ -201,7 +205,7 @@ class TestAdminAccountController(BaseTestCase):
     def test_reset_password_request_notfound_exc(self, test_app, caplog):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.admin_account_controller.reset_password_request(
-                obj_data={"id": str(uuid.uuid4()), "temporal_password": "string"}
+                obj_data={"id": str(uuid.uuid4()), "temporal_password": "String@23384"}
             )
         assert not_found.value.status_code == 404
         assert "not found" in not_found.value.error_message
@@ -227,7 +231,7 @@ class TestAdminAccountController(BaseTestCase):
                     "old_password": self.user_account_test_data.existing_admin.get(
                         "password"
                     ),
-                    "new_password": "2335",
+                    "new_password": "String@2335",
                 },
             )
         assert not_found.value.status_code == 404
@@ -257,8 +261,8 @@ class TestAdminAccountController(BaseTestCase):
                     self.user_account_test_data.existing_admin.get("id")
                 ),
                 obj_data={
-                    "old_password": "wrong",
-                    "new_password": "2335",
+                    "old_password": "wrong!W12",
+                    "new_password": "W@33f2335",
                 },
             )
         assert invalid_password.value.status_code == 400
