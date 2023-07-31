@@ -1,11 +1,15 @@
+import base64
+import hashlib
 import uuid
-from typing import Union
+from typing import Tuple, Union
 
 import sqlalchemy as sa
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from passlib.context import CryptContext
 from sqlalchemy.dialects.postgresql import JSONB
 
 from app.core.database import Base, get_db_session
+from app.core.exceptions import AppException
 from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.utils import GUID
 
@@ -74,6 +78,43 @@ class UserAccountModel(Base):
     # noinspection PyMethodMayBeStatic
     def verify_password(self, plain_password):
         return pwd_context.verify(plain_password, self._password)
+
+    @classmethod
+    def hash_apikey(cls, value: str):
+        try:
+            return pwd_context.hash(value, salt=cls.gen_salt(value))
+        except Exception:
+            raise AppException.OperationError(error_message="api key invalid")
+
+    @classmethod
+    def gen_salt(cls, value: str):
+        salt = "".join(char for char in value if char not in ["-", "_"])
+        return f"{salt[-21:]}e"
+
+    def verify_apikey(self, plain_key, hash_key):
+        return pwd_context.verify(plain_key, hash_key)
+
+    def encrypt_string(self, plaintext) -> Tuple[bytes, bytes, str]:
+        cipher = Cipher(
+            algorithms.AES(key=self.generate_byte_string(size=16, string=plaintext)),
+            modes.GCM(
+                initialization_vector=self.generate_byte_string(
+                    size=32, string=plaintext
+                )
+            ),
+        )
+        encryptor = cipher.encryptor()
+        ciphertext = encryptor.update(plaintext.encode()) + encryptor.finalize()
+        ciphertext_base64 = base64.b64encode(ciphertext).decode()
+        return ciphertext, encryptor.tag, ciphertext_base64
+
+    # noinspection PyMethodMayBeStatic
+    def generate_byte_string(self, size: int, string: str):
+        input_bytes = string.encode("utf-8")
+        # Calculate the SHA-256 hash of the input bytes
+        sha256_hash = hashlib.sha256(input_bytes).digest()
+        # Take the first n bytes of the SHA-256 hash as the IV
+        return sha256_hash[:size]
 
     def get_profile(
         self,

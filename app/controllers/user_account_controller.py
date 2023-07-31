@@ -21,15 +21,7 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService
-from app.utils import (
-    Params,
-    create_directory,
-    decode_token,
-    encrypt_string,
-    file_exist,
-    generate_token,
-    hash_apikey,
-)
+from app.utils import Params, create_directory, decode_token, file_exist, generate_token
 from config import settings
 
 EMAIL_TEMPLATE_DIR = "templates/email"
@@ -387,7 +379,10 @@ class UserAccountController(Notifier):
         key = secrets.token_urlsafe(32)
         result: UserAccountModel = self.user_account_repository.update_by_id(
             obj_id=auth_user.get("preferred_username"),
-            obj_in={"api_key": hash_apikey(plain_text=key), "api_key_enabled": False},
+            obj_in={
+                "api_key": UserAccountModel.hash_apikey(value=key),
+                "api_key_enabled": False,
+            },
         )
         self.__delete_old_api_keys(obj_id=result.auth_provider_id)
         self.__encrypt_and_save_api_key(obj_data=result, api_key=key)
@@ -407,7 +402,7 @@ class UserAccountController(Notifier):
 
         try:
             result: UserAccountModel = self.user_account_repository.find(
-                filter_param={"api_key": hash_apikey(api_key)}
+                filter_param={"api_key": UserAccountModel.hash_apikey(value=api_key)}
             )
             self.__encrypt_and_save_api_key(obj_data=result, api_key=api_key)
             self.user_account_repository.cache_object(obj_in=result, key=result.id)
@@ -880,7 +875,7 @@ class UserAccountController(Notifier):
 
     def __encrypt_and_save_api_key(self, obj_data: UserAccountModel, api_key: str):
         # reminder: encrypt new key
-        _, _, encrypted_key = encrypt_string(plaintext=api_key)
+        _, _, encrypted_key = obj_data.encrypt_string(plaintext=api_key)
         # reminder: set encrypted key on redis
         try:
             data_in_cache: str = self.user_account_repository.get_data_in_cache(
