@@ -1,8 +1,10 @@
+import os
 import uuid
 from typing import Dict
 
 import pinject
 from fastapi import APIRouter, Depends, Request, status
+from fastapi.responses import HTMLResponse
 
 from app.controllers import UserAccountController
 from app.enums import AccountRoleEnum
@@ -121,7 +123,9 @@ def register_user(
     :return: The created user account information.
     :rtype: UserAccountSchema
     """
-    verification_url = f"{request.url.scheme}://{request.client.host}:{request.url.port}/api/v1/users/verify"  # noqa
+    host = os.getenv("HOST_IP_ADDR", request.client.host)
+    host_port = os.getenv("HOST_PORT", request.url.port)
+    verification_url = f"{request.url.scheme}://{host}:{host_port}/api/v1/users/verify"
     result = user_account_controller.register_user(
         obj_data=payload.dict(), verification_url=verification_url
     )
@@ -131,7 +135,7 @@ def register_user(
 @account_router.get(
     "/verify/{token}", response_model=UserAccountIdSchema, responses=query_responses
 )
-def verify_account(token: str) -> dict:
+def verify_account(token: str) -> HTMLResponse:
     """
     Verify a user account using a verification token.
 
@@ -142,7 +146,7 @@ def verify_account(token: str) -> dict:
     :rtype: dict
     """
     result = user_account_controller.verify_account(token=token)
-    return result
+    return HTMLResponse(content=result, status_code=200)
 
 
 @account_router.post(

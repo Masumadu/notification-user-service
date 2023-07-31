@@ -23,7 +23,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_get_account(self, test_app, caplog):
         result = self.user_account_controller.get_account(
-            obj_id=self.individual_account_model.id
+            obj_id=self.individual_account_model.id,
         )
 
         assert result
@@ -48,7 +48,7 @@ class TestUserAccountController(BaseTestCase):
     def test_verify_account(self, test_app, caplog):
         result = self.user_account_controller.verify_account(token=self.access_token)
         assert result
-        assert isinstance(result, dict)
+        assert isinstance(result, str)
 
     @pytest.mark.controller
     def test_verify_account_notfound_exc(self, test_app, mocker, caplog):

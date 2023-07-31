@@ -1,4 +1,5 @@
 from logging.config import dictConfig
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
@@ -13,6 +14,8 @@ from app.core.log import log_config
 from config import settings
 
 dictConfig(log_config())
+
+APP_ROOT = Path(__file__).parent.parent
 
 
 def create_app():

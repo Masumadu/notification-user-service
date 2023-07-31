@@ -1,4 +1,3 @@
-import os
 from typing import List, Union
 
 import jinja2
@@ -9,6 +8,7 @@ from app.core.exceptions import AppException
 from app.core.notifications import NotificationHandler
 from app.models import AccountRoleModel
 from app.producer import publish_to_kafka
+from app.utils import create_directory
 from config import settings
 
 
@@ -23,7 +23,11 @@ class SMSNotificationHandler(NotificationHandler):
         self.template = template_name
         self.metadata = metadata if metadata else {}
         self.jinja2_environment = Jinja2Environment(
-            loader=FileSystemLoader(self.__template_directory())
+            loader=FileSystemLoader(
+                searchpath=create_directory(
+                    path=settings.upload_directory, dir_name="templates/sms"
+                )
+            )
         )
 
     def send(self) -> None:
@@ -48,11 +52,3 @@ class SMSNotificationHandler(NotificationHandler):
             raise AppException.OperationError(
                 error_message=f"template {self.template} not found"
             )
-
-    # noinspection PyMethodMayBeStatic
-    def __template_directory(self):
-        # reminder: create the template directory if it doesn't exist
-        template_path = f"{settings.upload_directory}/templates/sms"
-        if not os.path.exists(template_path):
-            os.makedirs(template_path)
-        return template_path

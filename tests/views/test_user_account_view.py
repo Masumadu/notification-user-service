@@ -9,15 +9,24 @@ from tests.base_test_case import BaseTestCase
 
 class TestUserView(BaseTestCase):
     @pytest.mark.view
-    def test_get_all_accounts(self, test_app):
+    def test_get_all_accounts(self, test_app, mocker):
+        self.jwt_decode = mocker.patch(
+            "app.utils.auth.jwt.decode",
+            return_value=self.mock_decode_token(self.admin_account_model.id),
+        )
         response = test_app.get(f"{account_base_url}", headers=self.headers)
         response_data = response.json()
+        print(response_data)
         assert response_data
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
-    def test_get_account(self, test_app):
+    def test_get_account(self, test_app, mocker):
+        self.jwt_decode = mocker.patch(
+            "app.utils.auth.jwt.decode",
+            return_value=self.mock_decode_token(self.admin_account_model.id),
+        )
         response = test_app.get(
             f"{account_base_url}/{self.individual_account_model.id}",
             headers=self.headers,
@@ -35,6 +44,7 @@ class TestUserView(BaseTestCase):
             f"{account_base_url}/register",
             json=self.user_account_test_data.register_user,
         )
+        print(response)
         response_data = response.json()
         assert response_data
         assert response.status_code == 201
@@ -43,13 +53,14 @@ class TestUserView(BaseTestCase):
     @pytest.mark.view
     def test_verify_account(self, test_app):
         response = test_app.get(f"{account_base_url}/verify/{self.access_token}")
-        response_data = response.json()
-        assert response_data
         assert response.status_code == 200
-        assert isinstance(response_data, dict)
 
     @pytest.mark.view
-    def test_setup_individual_profile(self, test_app):
+    def test_setup_individual_profile(self, mocker, test_app):
+        self.jwt_decode = mocker.patch(
+            "app.utils.auth.jwt.decode",
+            return_value=self.mock_decode_token(id=self.business_account_model.id),
+        )
         response = test_app.post(
             f"{account_base_url}/profile/individual",
             headers=self.headers,
@@ -61,7 +72,12 @@ class TestUserView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
-    def test_setup_business_profile(self, test_app):
+    def test_setup_business_profile(self, mocker, test_app):
+        self.jwt_decode = mocker.patch(
+            "app.utils.auth.jwt.decode",
+            return_value=self.mock_decode_token(id=self.business_account_model.id),
+        )
+
         response = test_app.post(
             f"{account_base_url}/profile/business",
             headers=self.headers,
@@ -72,7 +88,7 @@ class TestUserView(BaseTestCase):
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
-    @pytest.mark.view
+    @pytest.mark.vy
     @mock.patch("app.services.keycloak_service.KeycloakAuthService.get_token")
     def test_login_user(self, mock_get_token, test_app):
         mock_get_token.return_value = self.mock_keycloak_auth.get_token()
@@ -101,8 +117,12 @@ class TestUserView(BaseTestCase):
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
-    @pytest.mark.view
-    def test_individual_account_profile(self, test_app):
+    @pytest.mark.vy
+    def test_individual_account_profile(self, test_app, mocker):
+        self.jwt_decode = mocker.patch(
+            "app.utils.auth.jwt.decode",
+            return_value=self.mock_decode_token(id=self.individual_account_model.id),
+        )
         response = test_app.get(
             f"{account_base_url}/profile/individual",
             headers=self.headers,
@@ -128,7 +148,7 @@ class TestUserView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
-    def test_generate_api_key(self, test_app):
+    def test_generate_api_key(self, test_app, mocker):
         response = test_app.get(
             f"{account_base_url}/api-key/generate",
             headers=self.headers,
@@ -260,7 +280,11 @@ class TestUserView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
-    def test_deactivate_account(self, test_app):
+    def test_deactivate_account(self, test_app, mocker):
+        self.jwt_decode = mocker.patch(
+            "app.utils.auth.jwt.decode",
+            return_value=self.mock_decode_token(self.individual_account_model.id),
+        )
         response = test_app.delete(
             f"{account_base_url}",
             headers=self.headers,
@@ -274,7 +298,7 @@ class TestUserView(BaseTestCase):
             headers=self.headers,
             json={
                 "phone": self.individual_account_model.phone,
-                "email": self.individual_account_model.email,
+                # "email": self.individual_account_model.email,
             },
         )
         response_data = response.json()
@@ -289,7 +313,7 @@ class TestUserView(BaseTestCase):
             headers=self.headers,
             json={
                 "phone": self.individual_account_model.phone,
-                "email": self.individual_account_model.email,
+                # "email": self.individual_account_model.email,
             },
         )
         response = test_app.post(

@@ -5,15 +5,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import constants
-from app.controllers import UserAccountController
+from app.controllers import AdminAccountController, RoleController, UserAccountController
 from app.core.database import Base, engine, get_db_session
-from app.models import UserAccountModel
+from app.models import AccountRoleModel, RoleModel, UserAccountModel
 from app.repositories import (
+    AccountRoleRepository,
+    AdminAccountRepository,
     BusinessAccountRepository,
     IndividualAccountRepository,
+    RoleRepository,
     UserAccountRepository,
 )
-from tests.data import UserAccountTestData
+from tests.data import AccountRoleTestData, RoleTestData, UserAccountTestData
 from tests.utils import MockKeycloakAuthService, MockSideEffects
 
 
@@ -38,15 +41,47 @@ class BaseTestCase(MockSideEffects):
 
     def setup_test_data(self):
         Base.metadata.create_all(bind=engine)
+        self.role_data = RoleTestData()
         self.user_account_test_data = UserAccountTestData()
+        self.account_role_test_data = AccountRoleTestData()
+
+        self.role_model = RoleModel(**self.role_data.existing_role)
+        self.role_admin_model = RoleModel(**self.role_data.existing_role_admin)
+        # self.role_new_role_model = RoleModel(**self.role_data.new_role)
+
         self.individual_account_model = UserAccountModel(
             **self.user_account_test_data.existing_individual
         )
-        self.commit_data_model(self.individual_account_model)
         self.business_account_model = UserAccountModel(
             **self.user_account_test_data.existing_business
         )
+        self.admin_account_model = UserAccountModel(
+            **self.user_account_test_data.existing_admin
+        )
+        self.account_without_role = UserAccountModel(
+            **self.user_account_test_data.account_without_role
+        )
+
+        self.account_role_model = AccountRoleModel(
+            **self.account_role_test_data.existing_account_role
+        )
+        self.super_admin_account_role_model = AccountRoleModel(
+            **self.account_role_test_data.new_account_role
+        )
+        self.admin_account_role_model = AccountRoleModel(
+            **self.account_role_test_data.existing_admin_role
+        )
+
         self.commit_data_model(self.business_account_model)
+        self.commit_data_model(self.individual_account_model)
+        self.commit_data_model(self.account_without_role)
+        self.commit_data_model(self.role_model)
+        self.commit_data_model(self.admin_account_model)
+        self.commit_data_model(self.role_admin_model)
+        # self.commit_data_model(self.role_new_role_model)
+        self.commit_data_model(self.super_admin_account_role_model)
+        self.commit_data_model(self.account_role_model)
+        self.commit_data_model(self.admin_account_role_model)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -58,6 +93,10 @@ class BaseTestCase(MockSideEffects):
         self.user_account_repository = UserAccountRepository(
             redis_service=redis_instance
         )
+        self.admin_account_repository = AdminAccountRepository()
+
+        self.account_role_repository = AccountRoleRepository()
+        self.role_repository = RoleRepository()
         self.individual_account_repository = IndividualAccountRepository()
         self.business_account_repository = BusinessAccountRepository()
         self.mock_keycloak_auth = MockKeycloakAuthService()
@@ -66,6 +105,18 @@ class BaseTestCase(MockSideEffects):
             individual_account_repository=self.individual_account_repository,
             business_account_repository=self.business_account_repository,
             keycloak_auth_service=self.mock_keycloak_auth,
+            role_repository=self.role_repository,
+            account_role_repository=self.account_role_repository,
+        )
+        self.admin_account_controller = AdminAccountController(
+            user_account_repository=self.user_account_repository,
+            admin_account_repository=self.admin_account_repository,
+            keycloak_auth_service=self.mock_keycloak_auth,
+        )
+
+        self.role_controller = RoleController(
+            role_repository=self.role_repository,
+            account_role_repository=self.account_role_repository,
         )
 
     def setup_patches(self, mocker, **kwargs):
@@ -73,6 +124,8 @@ class BaseTestCase(MockSideEffects):
             "app.services.redis_service.redis_conn",
             fakeredis.FakeStrictRedis(decode_responses=True),
         )
+        mocker.patch("app.notifications.email_notification_handler.publish_to_kafka")
+        mocker.patch("app.notifications.sms_notification_handler.publish_to_kafka")
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
             return_value=self.mock_decode_token(self.individual_account_model.id),

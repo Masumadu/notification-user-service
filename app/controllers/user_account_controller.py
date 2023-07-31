@@ -4,6 +4,8 @@ from random import choices
 from string import digits
 
 from fastapi_pagination.ext.sqlalchemy import paginate
+from jinja2 import Environment as Jinja2Environment
+from jinja2 import FileSystemLoader
 
 from app import constants
 from app.core.exceptions import AppException, HTTPException
@@ -19,7 +21,18 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService
-from app.utils import Params, decode_token, encrypt_string, generate_token, hash_apikey
+from app.utils import (
+    Params,
+    create_directory,
+    decode_token,
+    encrypt_string,
+    file_exist,
+    generate_token,
+    hash_apikey,
+)
+from config import settings
+
+EMAIL_TEMPLATE_DIR = "templates/email"
 
 
 class UserAccountController(Notifier):
@@ -38,6 +51,13 @@ class UserAccountController(Notifier):
         self.role_repository = role_repository
         self.account_role_repository = account_role_repository
         self.keycloak_auth_service = keycloak_auth_service
+        self.jinja2_environment = Jinja2Environment(
+            loader=FileSystemLoader(
+                searchpath=create_directory(
+                    path=settings.upload_directory, dir_name=EMAIL_TEMPLATE_DIR
+                )
+            )
+        )
 
     def get_all_accounts(self, pagination: Params) -> paginate:
         """
@@ -126,7 +146,7 @@ class UserAccountController(Notifier):
         )
         return result
 
-    def verify_account(self, token: str) -> dict:
+    def verify_account(self, token: str) -> str:
         """
         Verify a user account using a verification token.
 
@@ -139,16 +159,35 @@ class UserAccountController(Notifier):
         """
         assert token, constants.ASSERT_OBJECT_IS_NULL
 
-        payload: dict = decode_token(token)
         try:
+            payload: dict = decode_token(token)
             user_account: UserAccountModel = self.user_account_repository.update_by_id(
                 obj_id=payload.get("id"), obj_in={"is_verified": True}
             )
-            return {"id": user_account.id}
+            response_template = file_exist(
+                path=f"{settings.upload_directory}/{EMAIL_TEMPLATE_DIR}",
+                file_name="verified_account.html",
+            )
+            if not response_template:
+                return """
+                    <html>
+                        <head><title>Account Verification</title></head>
+                        <body><p>account successfully verified</p></body>
+                    </html>
+                """
+            template = self.jinja2_environment.get_template(name=response_template)
+            return template.render(email=user_account.email)
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
+        except AppException.OperationError:
+            return """
+                <html>
+                    <head><title>Account Verification</title></head>
+                    <body><p>verification link has expired</p></body>
+                </html>
+            """
 
     def setup_individual_profile(self, auth_user: dict, obj_data: dict) -> dict:
         """

@@ -5,6 +5,7 @@ class UserAccountTestData:
     @property
     def existing_individual(self):
         return {
+            "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "phone": "+233570000000",
             "email": "user@example.com",
             "password": "1234",
@@ -12,8 +13,19 @@ class UserAccountTestData:
         }
 
     @property
+    def admin_acc(self):
+        return {
+            "id": "2fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "phone": "+233570001000",
+            "email": "admin1@example.com",
+            "password": "1234",
+            "type": AccountTypeEnum.admin,
+        }
+
+    @property
     def existing_business(self):
         return {
+            "id": "3fa85f64-5717-4562-b3fc-2c963f66afa3",
             "phone": "0249000000",
             "email": "user1@example.com",
             "password": "1234",
@@ -21,10 +33,53 @@ class UserAccountTestData:
         }
 
     @property
+    def account_without_role(self):
+        return {
+            "id": "4fa85f64-5717-4562-b3fc-2c963f66afa3",
+            "phone": "0249000400",
+            "email": "user2@example.com",
+            "password": "1234",
+            "type": AccountTypeEnum.individual,
+        }
+
+    @property
+    def admin_account(self):
+        return {
+            "id": "3fa85f64-5717-4562-b3fc-2c963f66afa3",
+            "first_name": "string",
+            "last_name": "string",
+            "other_phone": "0249000001",
+            "other_email": "admin@example.com",
+            "user_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        }
+
+    @property
+    def existing_admin(self):
+        return {
+            "username": "string1",
+            "id": "3fa85f64-5717-4562-b3fc-2c963f66afa2",
+            "phone": "0249000001",
+            "email": "admin@example.com",
+            "password": "1234",
+            "type": AccountTypeEnum.admin,
+        }
+
+    @property
     def register_user(self):
         return {
+            "username": "string",
             "phone": "0500000000",
             "email": "usser@example.com",
+            "password": "1234",
+            "first_name": "string",
+            "last_name": "string",
+            "type": "user",
+        }
+
+    @property
+    def login_admin(self):
+        return {
+            "username": "string1",
             "password": "1234",
         }
 
@@ -52,8 +107,8 @@ class UserAccountTestData:
     def setup_business_profile(self):
         return {
             "bus_name": "string",
-            "bus_phone": "0245000000",
-            "bus_email": "user@example.com",
+            "bus_phone": "0249000000",
+            "bus_email": "user1@example.com",
             "bus_category": "string",
             "bus_address": {},
             "bus_cert": "string",
