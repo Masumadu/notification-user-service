@@ -221,7 +221,7 @@ class TestUserView(BaseTestCase):
             headers=self.headers,
             json={
                 "id": str(self.individual_account_model.id),
-                "new_password": "2345",
+                "new_password": "String@2345",
                 "sec_code": otp_confirmation.json().get("sec_code"),
             },
         )
@@ -270,7 +270,7 @@ class TestUserView(BaseTestCase):
                 "old_password": self.user_account_test_data.existing_individual.get(
                     "password"
                 ),
-                "new_password": "9090",
+                "new_password": "String@9090",
                 "sec_code": otp_confirmation.json().get("sec_code"),
             },
         )
