@@ -61,7 +61,6 @@ class TestAdminAccountView(BaseTestCase):
             json=self.user_account_test_data.login_admin,
         )
         response_data = response.json()
-        print(response_data)
         assert response_data
         assert response.status_code == 200
         assert isinstance(response_data, dict)
@@ -100,7 +99,6 @@ class TestAdminAccountView(BaseTestCase):
         )
         response_data = response.json()
         assert response_data
-        print(response_data)
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
@@ -113,15 +111,17 @@ class TestAdminAccountView(BaseTestCase):
         response = test_app.post(
             f"{admin_base_url}/password/reset-request",
             headers=self.headers,
-            json={"id": str(self.admin_account_model.id), "temporal_password": "1234"},
+            json={
+                "id": str(self.admin_account_model.id),
+                "temporal_password": "String@12345",
+            },
         )
         response_data = response.json()
         assert response_data
-        print(response_data)
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
-    @pytest.mark.vti
+    @pytest.mark.view
     @mock.patch("app.services.keycloak_service.KeycloakAuthService.get_token")
     @mock.patch("app.services.keycloak_service.KeycloakAuthService.create_user")
     @mock.patch("app.services.keycloak_service.KeycloakAuthService.change_password")
@@ -139,20 +139,22 @@ class TestAdminAccountView(BaseTestCase):
         test_app.post(
             f"{admin_base_url}/password/reset-request",
             headers=self.headers,
-            json={"id": str(self.admin_account_model.id), "temporal_password": "1234"},
+            json={
+                "id": str(self.admin_account_model.id),
+                "temporal_password": "String@12345",
+            },
         )
         response = test_app.post(
             f"{admin_base_url}/password/reset",
             headers=self.headers,
             json={
                 "username": str(self.admin_account_model.username),
-                "temporal_password": "1234",
-                "new_password": "4567",
+                "temporal_password": "String@12345",
+                "new_password": "String@123456",
             },
         )
 
         response_data = response.json()
-        print(response_data)
         assert response_data
         assert response.status_code == 200
         assert isinstance(response_data, dict)
@@ -173,11 +175,10 @@ class TestAdminAccountView(BaseTestCase):
         response = test_app.post(
             f"{admin_base_url}/password/change",
             headers=self.headers,
-            json={"old_password": "1234", "new_password": "2458"},
+            json={"old_password": "String@12345", "new_password": "String@2458"},
         )
         response_data = response.json()
         assert response_data
-        print(response_data)
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
