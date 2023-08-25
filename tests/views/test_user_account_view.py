@@ -44,7 +44,6 @@ class TestUserView(BaseTestCase):
             f"{account_base_url}/register",
             json=self.user_account_test_data.register_user,
         )
-        print(response)
         response_data = response.json()
         assert response_data
         assert response.status_code == 201
