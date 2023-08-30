@@ -6,7 +6,7 @@ from tests.base_test_case import BaseTestCase
 
 class TestPlanSubscriptionView(BaseTestCase):
     @pytest.mark.view
-    def test_get_all_plan_subscriptions(self, test_app, mocker):
+    def test_get_all_plan_subscriptions(self, test_app):
         response = test_app.get(f"{plan_subscription_base_url}", headers=self.headers)
         response_data = response.json()
         assert response_data
@@ -28,7 +28,7 @@ class TestPlanSubscriptionView(BaseTestCase):
     def test_activate_plan_subscription(self, test_app, mocker):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.business_account_model.id),
+            return_value=self.mock_decode_token(str(self.business_account_model.id)),
         )
         response = test_app.post(
             f"{plan_subscription_base_url}",
@@ -36,7 +36,6 @@ class TestPlanSubscriptionView(BaseTestCase):
             json=self.plan_subscription_test_data.create_plan_subscription_test_data,
         )
         response_data = response.json()
-        print(response_data)
         assert response_data
         assert response.status_code == 201
         assert isinstance(response_data, dict)

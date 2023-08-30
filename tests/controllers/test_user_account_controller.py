@@ -14,7 +14,7 @@ from tests.base_test_case import BaseTestCase
 class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_get_all_accounts(self, test_app, caplog):
-        result = self.user_account_controller.get_all_accounts(pagination=Params())
+        result = self.user_account_controller.get_all_accounts(page_params=Params())
 
         assert result
         assert isinstance(result, Page)
@@ -23,7 +23,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_get_account(self, test_app, caplog):
         result = self.user_account_controller.get_account(
-            obj_id=self.individual_account_model.id,
+            obj_id=str(self.individual_account_model.id),
         )
 
         assert result
@@ -32,7 +32,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_get_account_notfound_exc(self, test_app, caplog):
         with pytest.raises(AppException.NotFoundException) as not_found:
-            self.user_account_controller.get_account(obj_id=uuid.uuid4())
+            self.user_account_controller.get_account(obj_id=str(uuid.uuid4()))
         assert not_found.value.status_code == 404
         assert "not found" in not_found.value.error_message
 
@@ -113,7 +113,7 @@ class TestUserAccountController(BaseTestCase):
     def test_login_user_disable_user_exc(self, test_app, caplog):
         with pytest.raises(AppException.BadRequest) as bad_request:
             self.user_account_repository.update_by_id(
-                obj_id=self.individual_account_model.id,
+                obj_id=str(self.individual_account_model.id),
                 obj_in={"status": AccountStatusEnum.disabled},
             )
             self.user_account_controller.login_user(
@@ -126,7 +126,7 @@ class TestUserAccountController(BaseTestCase):
     def test_refresh_access_token(self, test_app, caplog):
         result = self.user_account_controller.refresh_access_token(
             obj_data={
-                "id": self.individual_account_model.id,
+                "id": str(self.individual_account_model.id),
                 "refresh_token": self.refresh_token,
             }
         )
@@ -138,7 +138,7 @@ class TestUserAccountController(BaseTestCase):
     def test_refresh_access_token_notfound_exc(self, test_app, caplog):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.user_account_controller.refresh_access_token(
-                obj_data={"id": uuid.uuid4(), "refresh_token": self.refresh_token}
+                obj_data={"id": str(uuid.uuid4()), "refresh_token": self.refresh_token}
             )
         assert not_found.value.status_code == 404
         assert "not found" in not_found.value.error_message
@@ -180,7 +180,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_generate_api_key(self, test_app, caplog):
         result = self.user_account_controller.generate_api_key(
-            auth_user=self.mock_decode_token(self.individual_account_model.id)
+            auth_user=self.mock_decode_token(str(self.individual_account_model.id))
         )
         assert result
         assert isinstance(result, dict)
@@ -188,7 +188,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_get_account_by_apikey(self, test_app, caplog):
         response = self.user_account_controller.generate_api_key(
-            auth_user=self.mock_decode_token(id=self.individual_account_model.id)
+            auth_user=self.mock_decode_token(id=str(self.individual_account_model.id))
         )
         result = self.user_account_controller.get_account_by_api_key(
             api_key=response.get("key")
@@ -208,7 +208,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_toggle_api_key_status(self, test_app, caplog):
         result = self.user_account_controller.toggle_api_key_status(
-            auth_user=self.mock_decode_token(self.individual_account_model.id)
+            auth_user=self.mock_decode_token(str(self.individual_account_model.id))
         )
         assert result
         assert isinstance(result, dict)
@@ -247,13 +247,13 @@ class TestUserAccountController(BaseTestCase):
         )
         otp_confirmation = self.user_account_controller.confirm_one_time_password(
             obj_data={
-                "id": self.individual_account_model.id,
+                "id": str(self.individual_account_model.id),
                 "otp_code": constants.MASTER_OTP_CODE[0],
             }
         )
         result = self.user_account_controller.reset_password(
             obj_data={
-                "id": self.individual_account_model.id,
+                "id": str(self.individual_account_model.id),
                 "new_password": "string738383",
                 "sec_code": otp_confirmation.get("sec_code"),
             }
@@ -266,7 +266,7 @@ class TestUserAccountController(BaseTestCase):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.user_account_controller.reset_password(
                 obj_data={
-                    "id": uuid.uuid4(),
+                    "id": str(uuid.uuid4()),
                     "new_password": "string738383",
                     "sec_code": "invalid",
                 }
@@ -282,13 +282,13 @@ class TestUserAccountController(BaseTestCase):
             )
             self.user_account_controller.confirm_one_time_password(
                 obj_data={
-                    "id": self.individual_account_model.id,
+                    "id": str(self.individual_account_model.id),
                     "otp_code": constants.MASTER_OTP_CODE[0],
                 }
             )
             self.user_account_controller.reset_password(
                 obj_data={
-                    "id": self.individual_account_model.id,
+                    "id": str(self.individual_account_model.id),
                     "new_password": "string738383",
                     "sec_code": "invalid",
                 }
@@ -301,7 +301,7 @@ class TestUserAccountController(BaseTestCase):
         with pytest.raises(AppException.InvalidTokenException) as expired_code:
             self.user_account_controller.reset_password(
                 obj_data={
-                    "id": self.individual_account_model.id,
+                    "id": str(self.individual_account_model.id),
                     "new_password": "string738383",
                     "sec_code": "invalid",
                 }
@@ -312,7 +312,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_change_password_request(self, test_app, caplog):
         result = self.user_account_controller.change_password_request(
-            auth_user=self.mock_decode_token(self.individual_account_model.id)
+            auth_user=self.mock_decode_token(str(self.individual_account_model.id))
         )
         assert result
         assert isinstance(result, dict)
@@ -333,7 +333,7 @@ class TestUserAccountController(BaseTestCase):
         )
         otp_confirmation = self.user_account_controller.confirm_one_time_password(
             obj_data={
-                "id": self.individual_account_model.id,
+                "id": str(self.individual_account_model.id),
                 "otp_code": constants.MASTER_OTP_CODE[0],
             }
         )
@@ -402,7 +402,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_deactivate_account(self, test_app, caplog):
         result = self.user_account_controller.deactivate_account(
-            auth_user=self.mock_decode_token(self.individual_account_model.id)
+            auth_user=self.mock_decode_token(str(self.individual_account_model.id))
         )
         assert result is None
 

@@ -24,8 +24,8 @@ class PlanSubscriptionController:
         result = self.plan_subscription_repository.create(obj_in=obj_data)
         return result
 
-    def get_all_plan_subscriptions(self, pagination: Params) -> paginate:
-        result = self.plan_subscription_repository.pagination(params=pagination)
+    def get_all_plan_subscriptions(self, page_params: Params) -> paginate:
+        result = self.plan_subscription_repository.pagination(page_params=page_params)
         return result
 
     def get_plan_subscription(self, auth_user: dict, obj_id: str):

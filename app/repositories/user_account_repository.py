@@ -1,7 +1,7 @@
 from app.core.exceptions import HTTPException
 from app.core.repository import SQLBaseRepository
 from app.models import UserAccountModel
-from app.schema import UserAccountSchema
+from app.schema import AccountDetailSchema
 from app.services import RedisService
 
 
@@ -25,7 +25,7 @@ class UserAccountRepository(SQLBaseRepository):
         server_data: UserAccountModel = super().create(obj_in)
         try:
             result: UserAccountModel = self.cache_object(
-                obj_in=server_data, key=server_data.id
+                obj_in=server_data, key=str(server_data.id)
             )
             return result
         except HTTPException:
@@ -33,10 +33,10 @@ class UserAccountRepository(SQLBaseRepository):
 
     def get_by_id(self, obj_id: str):
         try:
-            data_in_cache: str = self.get_data_in_cache(key=obj_id)
+            data_in_cache: str = self.redis_service.get(obj_id)
             if data_in_cache:
                 model_object: UserAccountModel = UserAccountModel(
-                    **UserAccountSchema.parse_raw(data_in_cache).dict()
+                    **AccountDetailSchema.parse_raw(data_in_cache).dict()
                 )
                 return model_object
             result: UserAccountModel = self.cache_object(
@@ -49,26 +49,16 @@ class UserAccountRepository(SQLBaseRepository):
     def update_by_id(self, obj_id: str, obj_in: dict):
         server_data: UserAccountModel = super().update_by_id(obj_id, obj_in)
         try:
-            data_in_cache: str = self.get_data_in_cache(obj_id)
+            data_in_cache: str = self.redis_service.get(obj_id)
             if data_in_cache:
-                self.delete_data_in_cache(obj_id)
+                self.redis_service.delete(obj_id)
             self.cache_object(obj_in=server_data, key=obj_id)
             return server_data
         except HTTPException:
             return server_data
 
     def cache_object(self, obj_in: UserAccountModel, key: str) -> UserAccountModel:
-        self.set_data_in_cache(key=key, value=UserAccountSchema.from_orm(obj_in).json())
+        self.redis_service.set(
+            name=key, value=AccountDetailSchema.from_orm(obj_in).json()
+        )
         return obj_in
-
-    def set_data_in_cache(self, key: str, value: str, ex: int = None):
-        return self.redis_service.set(name=self.stringify_key(key), value=value, ex=ex)
-
-    def get_data_in_cache(self, key: str):
-        return self.redis_service.get(name=self.stringify_key(key))
-
-    def delete_data_in_cache(self, key: str):
-        return self.redis_service.delete(self.stringify_key(key))
-
-    def stringify_key(self, key):
-        return key if isinstance(key, str) else str(key)

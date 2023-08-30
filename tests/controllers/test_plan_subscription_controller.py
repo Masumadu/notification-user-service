@@ -13,7 +13,7 @@ class TestPlanSubscriptionController(BaseTestCase):
     @pytest.mark.controller
     def test_get_all_plan_subscriptions(self, test_app, caplog):
         result = self.plan_subscription_controller.get_all_plan_subscriptions(
-            pagination=Params()
+            page_params=Params()
         )
         assert result
         assert isinstance(result, Page)

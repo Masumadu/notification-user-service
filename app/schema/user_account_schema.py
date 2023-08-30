@@ -1,18 +1,15 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Union
 
 from pydantic import BaseModel, EmailStr, root_validator, validator
 
 from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.utils import validate_password, validate_phone_number
 
-from .dynamic_schema import (
-    FieldAttribute,
-    generate_dynamic_schema,
-    inject_new_fields,
-    new_fields,
-)
+from .admin_account_schema import AdminProfileSchema
+from .dynamic_schema import FieldAttribute, inject_new_fields, new_fields
+from .plan_subscription_schema import PlanSubscriptionSchema
 
 
 class UserAccountSchema(BaseModel):
@@ -65,7 +62,7 @@ class AuthTokenSchema(BaseModel):
     refresh_token: str
 
 
-class IndividualAccountSchema(BaseModel):
+class IndividualProfileSchema(BaseModel):
     first_name: str
     last_name: str
     date_of_birth: Optional[datetime]
@@ -75,7 +72,7 @@ class IndividualAccountSchema(BaseModel):
         orm_mode = True
 
 
-class BusinessAccountSchema(BaseModel):
+class BusinessProfileSchema(BaseModel):
     bus_name: str
     bus_phone: str
     bus_email: EmailStr
@@ -94,12 +91,9 @@ class RefreshTokenSchema(BaseModel):
     id: str
 
 
-class IndividualProfileSchema(
-    generate_dynamic_schema(
-        base_schema=UserAccountSchema,
-        profile=(IndividualAccountSchema, None),
-    )
-):
+class IndividualAccountSchema(UserAccountSchema):
+    profile: Optional[IndividualProfileSchema]
+
     @root_validator(pre=True)
     def additional_fields(cls, values):  # noqa
         fields = new_fields(
@@ -111,18 +105,45 @@ class IndividualProfileSchema(
         return inject_new_fields(fields=fields, orm_object=values)
 
 
-class BusinessProfileSchema(
-    generate_dynamic_schema(
-        base_schema=UserAccountSchema,
-        profile=(BusinessAccountSchema, None),
-    )
-):
+class BusinessAccountSchema(UserAccountSchema):
+    profile: Optional[BusinessProfileSchema]
+
     @root_validator(pre=True)
     def additional_fields(cls, values):  # noqa
         fields = new_fields(
             orm_object=values,
             field_attr=[
                 FieldAttribute(fields=["profile"], method="get_profile"),
+            ],
+        )
+        return inject_new_fields(fields=fields, orm_object=values)
+
+
+class AdminAccountSchema(UserAccountSchema):
+    profile: Optional[AdminProfileSchema]
+
+    @root_validator(pre=True)
+    def additional_fields(cls, values):  # noqa
+        fields = new_fields(
+            orm_object=values,
+            field_attr=[FieldAttribute(fields=["profile"], method="get_profile")],
+        )
+        return inject_new_fields(fields=fields, orm_object=values)
+
+
+class AccountDetailSchema(UserAccountSchema):
+    profile: Union[
+        IndividualProfileSchema, BusinessProfileSchema, AdminProfileSchema, None
+    ]
+    subscription: Optional[PlanSubscriptionSchema]
+
+    @root_validator(pre=True)
+    def additional_fields(cls, values):  # noqa
+        fields = new_fields(
+            orm_object=values,
+            field_attr=[
+                FieldAttribute(fields=["profile"], method="get_profile"),
+                FieldAttribute(fields=["subscription"], method="get_subscription"),
             ],
         )
         return inject_new_fields(fields=fields, orm_object=values)

@@ -51,17 +51,17 @@ class UserAccountController(Notifier):
             )
         )
 
-    def get_all_accounts(self, pagination: Params) -> paginate:
+    def get_all_accounts(self, page_params: Params) -> paginate:
         """
         Get all user accounts with pagination.
 
-        :param pagination: The pagination parameters.
-        :type pagination: Params
+        :param page_params: The pagination parameters.
+        :type page_params: Params
 
         :return: The paginated result.
         :rtype: Paginate
         """
-        result = self.user_account_repository.pagination(params=pagination)
+        result = self.user_account_repository.pagination(page_params=page_params)
         return result
 
     def get_account(self, obj_id: str) -> UserAccountModel:
@@ -115,7 +115,7 @@ class UserAccountController(Notifier):
             obj_data={"username": str(result.id), "password": obj_data.get("password")}
         )
         self.user_account_repository.update_by_id(
-            obj_id=result.id, obj_in={"auth_provider_id": auth_user.get("id")}
+            obj_id=str(result.id), obj_in={"auth_provider_id": auth_user.get("id")}
         )
         token = generate_token(
             payload={
@@ -205,7 +205,7 @@ class UserAccountController(Notifier):
         obj_data["updated_by"] = user_id
         result = self.individual_account_repository.create(obj_in=obj_data)
         self.user_account_repository.update_by_id(
-            obj_id=result.user_id, obj_in={"type": AccountTypeEnum.individual}
+            obj_id=str(result.user_id), obj_in={"type": AccountTypeEnum.individual}
         )
         return {"id": result.user_id}
 
@@ -232,7 +232,7 @@ class UserAccountController(Notifier):
         obj_data["updated_by"] = user_id
         result = self.business_account_repository.create(obj_in=obj_data)
         self.user_account_repository.update_by_id(
-            obj_id=result.user_id, obj_in={"type": AccountTypeEnum.business}
+            obj_id=str(result.user_id), obj_in={"type": AccountTypeEnum.business}
         )
         return {"id": result.user_id}
 
@@ -384,7 +384,7 @@ class UserAccountController(Notifier):
                 "api_key_enabled": False,
             },
         )
-        self.__delete_old_api_keys(obj_id=result.auth_provider_id)
+        self.__delete_old_api_keys(obj_id=str(result.auth_provider_id))
         self.__encrypt_and_save_api_key(obj_data=result, api_key=key)
         return {"key": key}
 
@@ -405,7 +405,7 @@ class UserAccountController(Notifier):
                 filter_param={"api_key": UserAccountModel.hash_apikey(value=api_key)}
             )
             self.__encrypt_and_save_api_key(obj_data=result, api_key=api_key)
-            self.user_account_repository.cache_object(obj_in=result, key=result.id)
+            self.user_account_repository.cache_object(obj_in=result, key=str(result.id))
             return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -433,7 +433,7 @@ class UserAccountController(Notifier):
             )
             api_status = not user_account.api_key_enabled
             self.user_account_repository.update_by_id(
-                obj_id=user_account.id, obj_in={"api_key_enabled": api_status}
+                obj_id=str(user_account.id), obj_in={"api_key_enabled": api_status}
             )
             return {"enabled": api_status}
         except AppException.NotFoundException:
@@ -491,7 +491,7 @@ class UserAccountController(Notifier):
             )
             self.__confirm_sec_code(user_id=user_id, sec_code=sec_code)
             self.user_account_repository.update_by_id(
-                obj_id=user_account.id, obj_in={"password": new_password}
+                obj_id=str(user_account.id), obj_in={"password": new_password}
             )
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
@@ -574,7 +574,7 @@ class UserAccountController(Notifier):
                 )
             self.__confirm_sec_code(user_id=user_account.id, sec_code=sec_code)
             self.user_account_repository.update_by_id(
-                obj_id=user_account.id, obj_in={"password": new_password}
+                obj_id=str(user_account.id), obj_in={"password": new_password}
             )
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
@@ -665,7 +665,7 @@ class UserAccountController(Notifier):
             )
             otp_code: str = self.__generate_otp_code(length=6)
             self.__create_otp_record(
-                user_id=user_account.id, otp_code=otp_code, code_expiration=5
+                user_id=str(user_account.id), otp_code=otp_code, code_expiration=5
             )
             if filter_param.get("phone"):
                 self.notify(
@@ -718,8 +718,8 @@ class UserAccountController(Notifier):
 
         otp_code: str = obj_data.get("otp_code")
         user_id: str = obj_data.get("id")
-        result = self.user_account_repository.get_data_in_cache(
-            key=constants.USER_OTP_CODE.format(user_id=user_id)
+        result = self.user_account_repository.redis_service.get(
+            name=constants.USER_OTP_CODE.format(user_id=user_id)
         )
         if not result:
             raise AppException.InvalidTokenException(
@@ -734,8 +734,8 @@ class UserAccountController(Notifier):
             sec_code=self.__generate_security_code(length=16),
             code_expiration=5,
         )
-        self.user_account_repository.delete_data_in_cache(
-            key=constants.USER_OTP_CODE.format(user_id=user_id)
+        self.user_account_repository.redis_service.delete(
+            constants.USER_OTP_CODE.format(user_id=user_id)
         )
         return {"id": user_id, "sec_code": sec_code}
 
@@ -765,8 +765,8 @@ class UserAccountController(Notifier):
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
         assert sec_code, constants.ASSERT_OBJECT_IS_NULL
 
-        result = self.user_account_repository.get_data_in_cache(
-            key=constants.USER_SEC_CODE.format(user_id=user_id)
+        result = self.user_account_repository.redis_service.get(
+            name=constants.USER_SEC_CODE.format(user_id=user_id)
         )
         if not result:
             raise AppException.InvalidTokenException(
@@ -776,8 +776,8 @@ class UserAccountController(Notifier):
             raise AppException.InvalidTokenException(
                 error_message=constants.EXC_INVALID_INPUT.format("security code")
             )
-        self.user_account_repository.delete_data_in_cache(
-            key=constants.USER_SEC_CODE.format(user_id=user_id)
+        self.user_account_repository.redis_service.delete(
+            constants.USER_SEC_CODE.format(user_id=user_id)
         )
         return result
 
@@ -800,8 +800,8 @@ class UserAccountController(Notifier):
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            result = self.user_account_repository.set_data_in_cache(
-                key=constants.USER_OTP_CODE.format(user_id=user_id),
+            result = self.user_account_repository.redis_service.set(
+                name=constants.USER_OTP_CODE.format(user_id=user_id),
                 value=otp_code,
                 ex=60 * code_expiration,
             )
@@ -830,12 +830,12 @@ class UserAccountController(Notifier):
         assert user_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            result = self.user_account_repository.get_data_in_cache(
-                key=constants.USER_SEC_CODE.format(user_id=user_id)
+            result = self.user_account_repository.redis_service.get(
+                name=constants.USER_SEC_CODE.format(user_id=user_id)
             )
             if not result:
-                self.user_account_repository.set_data_in_cache(
-                    key=constants.USER_SEC_CODE.format(user_id=user_id),
+                self.user_account_repository.redis_service.set(
+                    name=constants.USER_SEC_CODE.format(user_id=user_id),
                     value=sec_code,
                     ex=60 * code_expiration,
                 )
@@ -878,15 +878,15 @@ class UserAccountController(Notifier):
         _, _, encrypted_key = obj_data.encrypt_string(plaintext=api_key)
         # reminder: set encrypted key on redis
         try:
-            data_in_cache: str = self.user_account_repository.get_data_in_cache(
-                key=encrypted_key
+            data_in_cache: str = self.user_account_repository.redis_service.get(
+                name=encrypted_key
             )
             if not data_in_cache:
-                self.user_account_repository.set_data_in_cache(
-                    key=encrypted_key, value=str(obj_data.id)
+                self.user_account_repository.redis_service.set(
+                    name=encrypted_key, value=str(obj_data.id)
                 )
-                self.user_account_repository.set_data_in_cache(
-                    key=obj_data.auth_provider_id, value=encrypted_key
+                self.user_account_repository.redis_service.set(
+                    name=str(obj_data.auth_provider_id), value=encrypted_key
                 )
         except HTTPException:
             pass
@@ -895,9 +895,9 @@ class UserAccountController(Notifier):
     def __delete_old_api_keys(self, obj_id: str):
         # reminder: delete old key on redis
         try:
-            old_key = self.user_account_repository.get_data_in_cache(key=obj_id)
+            old_key = self.user_account_repository.redis_service.get(name=obj_id)
             if old_key:
-                self.user_account_repository.delete_data_in_cache(key=old_key)
+                self.user_account_repository.redis_service.delete(name=old_key)
         except HTTPException:
             pass
         return obj_id

@@ -16,6 +16,7 @@ from app.utils import GUID
 from .admin_account_model import AdminAccountModel
 from .business_account_model import BusinessAccountModel
 from .individual_account_model import IndividualAccountModel
+from .plan_subscription_model import PlanSubscriptionModel
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -149,6 +150,20 @@ class UserAccountModel(Base):
             result = (
                 db_session.query(AdminAccountModel)
                 .filter(AdminAccountModel.user_id == self.id)
+                .first()
+            )
+        return result
+
+    def get_subscription(self) -> PlanSubscriptionModel:
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(PlanSubscriptionModel)
+                .filter(
+                    sa.and_(
+                        PlanSubscriptionModel.user_id == self.id,
+                        PlanSubscriptionModel.is_active == True,  # noqa
+                    )
+                )
                 .first()
             )
         return result

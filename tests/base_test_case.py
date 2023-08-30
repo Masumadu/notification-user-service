@@ -64,8 +64,6 @@ class BaseTestCase(MockSideEffects):
 
         self.role_model = RoleModel(**self.role_data.existing_role)
         self.role_admin_model = RoleModel(**self.role_data.existing_role_admin)
-        # self.role_new_role_model = RoleModel(**self.role_data.new_role)
-
         self.individual_account_model = UserAccountModel(
             **self.user_account_test_data.existing_individual
         )
@@ -153,5 +151,5 @@ class BaseTestCase(MockSideEffects):
         mocker.patch("app.notifications.sms_notification_handler.publish_to_kafka")
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.individual_account_model.id),
+            return_value=self.mock_decode_token(str(self.individual_account_model.id)),
         )

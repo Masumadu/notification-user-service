@@ -1,5 +1,6 @@
 from datetime import datetime
-from typing import List
+
+from fastapi_pagination.ext.sqlalchemy import paginate
 
 from app import constants
 from app.core.exceptions import AppException
@@ -9,6 +10,7 @@ from app.models import AdminAccountModel, UserAccountModel
 from app.notifications import EmailNotificationHandler
 from app.repositories import AdminAccountRepository, UserAccountRepository
 from app.services import KeycloakAuthService
+from app.utils import Params
 
 
 class AdminAccountController(Notifier):
@@ -22,9 +24,9 @@ class AdminAccountController(Notifier):
         self.admin_account_repository = admin_account_repository
         self.keycloak_auth_service = keycloak_auth_service
 
-    def get_all_accounts(self) -> List[AdminAccountModel]:
-        result: List[UserAccountModel] = self.user_account_repository.find_all(
-            filter_param={"type": AccountTypeEnum.admin}
+    def get_all_accounts(self, page_params: Params) -> paginate:
+        result: paginate = self.user_account_repository.filter_pagination(
+            filter_params={"type": AccountTypeEnum.admin}, page_params=page_params
         )
         return result
 
@@ -66,7 +68,7 @@ class AdminAccountController(Notifier):
             }
         )
         self.user_account_repository.update_by_id(
-            obj_id=result.id, obj_in={"auth_provider_id": auth_user.get("id")}
+            obj_id=str(result.id), obj_in={"auth_provider_id": auth_user.get("id")}
         )
         return result
 
@@ -116,7 +118,7 @@ class AdminAccountController(Notifier):
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
-        user_id: str = obj_data.get("id")
+        user_id = str(obj_data.get("id"))
         temporal_password: str = obj_data.get("temporal_password")
         try:
             user_account: UserAccountModel = self.user_account_repository.update_by_id(
@@ -168,7 +170,7 @@ class AdminAccountController(Notifier):
                 )
                 user_account.auth_provider_id = auth_user.get("id")
             self.user_account_repository.update_by_id(
-                obj_id=user_account.id,
+                obj_id=str(user_account.id),
                 obj_in={
                     "password": new_password,
                     "temporal_password": False,
@@ -202,7 +204,7 @@ class AdminAccountController(Notifier):
                     error_message=constants.EXC_INVALID_INPUT.format("credentials")
                 )
             self.user_account_repository.update_by_id(
-                obj_id=user_account.id, obj_in={"password": new_password}
+                obj_id=str(user_account.id), obj_in={"password": new_password}
             )
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
@@ -219,15 +221,18 @@ class AdminAccountController(Notifier):
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
+        user_id: str = auth_user.get("preferred_username")
         try:
             result: AdminAccountModel = self.admin_account_repository.update(
-                filter_params={"user_id": auth_user.get("preferred_username")},
+                filter_params={"user_id": user_id},
                 obj_in=obj_data,
             )
-            return result
         except AppException.NotFoundException:
-            obj_data["user_id"] = auth_user.get("preferred_username")
-            return self.admin_account_repository.create(obj_in=obj_data)
+            obj_data["user_id"] = user_id
+            result = self.admin_account_repository.create(obj_in=obj_data)
+        self.user_account_repository.redis_service.delete(user_id)
+        self.user_account_repository.get_by_id(user_id)
+        return result
 
     def deactivate_account(self, auth_user: dict) -> None:
         """
