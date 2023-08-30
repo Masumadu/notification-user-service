@@ -5,18 +5,34 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import constants
-from app.controllers import AdminAccountController, RoleController, UserAccountController
+from app.controllers import (
+    AdminAccountController,
+    PlanSubscriptionController,
+    RoleController,
+    UserAccountController,
+)
 from app.core.database import Base, engine, get_db_session
-from app.models import AccountRoleModel, RoleModel, UserAccountModel
+from app.models import (
+    AccountRoleModel,
+    PlanSubscriptionModel,
+    RoleModel,
+    UserAccountModel,
+)
 from app.repositories import (
     AccountRoleRepository,
     AdminAccountRepository,
     BusinessAccountRepository,
     IndividualAccountRepository,
+    PlanSubscriptionRepository,
     RoleRepository,
     UserAccountRepository,
 )
-from tests.data import AccountRoleTestData, RoleTestData, UserAccountTestData
+from tests.data import (
+    AccountRoleTestData,
+    PlanSubscriptionTestData,
+    RoleTestData,
+    UserAccountTestData,
+)
 from tests.utils import MockKeycloakAuthService, MockSideEffects
 
 
@@ -44,6 +60,7 @@ class BaseTestCase(MockSideEffects):
         self.role_data = RoleTestData()
         self.user_account_test_data = UserAccountTestData()
         self.account_role_test_data = AccountRoleTestData()
+        self.plan_subscription_test_data = PlanSubscriptionTestData()
 
         self.role_model = RoleModel(**self.role_data.existing_role)
         self.role_admin_model = RoleModel(**self.role_data.existing_role_admin)
@@ -71,6 +88,9 @@ class BaseTestCase(MockSideEffects):
         self.admin_account_role_model = AccountRoleModel(
             **self.account_role_test_data.existing_admin_role
         )
+        self.plan_subscription_model = PlanSubscriptionModel(
+            **self.plan_subscription_test_data.existing_plan_subscription_test_data
+        )
 
         self.commit_data_model(self.business_account_model)
         self.commit_data_model(self.individual_account_model)
@@ -82,6 +102,7 @@ class BaseTestCase(MockSideEffects):
         self.commit_data_model(self.super_admin_account_role_model)
         self.commit_data_model(self.account_role_model)
         self.commit_data_model(self.admin_account_role_model)
+        self.commit_data_model(self.plan_subscription_model)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -97,6 +118,7 @@ class BaseTestCase(MockSideEffects):
 
         self.account_role_repository = AccountRoleRepository()
         self.role_repository = RoleRepository()
+        self.plan_subscription_repository = PlanSubscriptionRepository()
         self.individual_account_repository = IndividualAccountRepository()
         self.business_account_repository = BusinessAccountRepository()
         self.mock_keycloak_auth = MockKeycloakAuthService()
@@ -112,6 +134,9 @@ class BaseTestCase(MockSideEffects):
             user_account_repository=self.user_account_repository,
             admin_account_repository=self.admin_account_repository,
             keycloak_auth_service=self.mock_keycloak_auth,
+        )
+        self.plan_subscription_controller = PlanSubscriptionController(
+            plan_subscription_repository=self.plan_subscription_repository
         )
 
         self.role_controller = RoleController(

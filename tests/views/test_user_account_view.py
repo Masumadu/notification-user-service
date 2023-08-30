@@ -87,7 +87,7 @@ class TestUserView(BaseTestCase):
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
-    @pytest.mark.vy
+    @pytest.mark.view
     @mock.patch("app.services.keycloak_service.KeycloakAuthService.get_token")
     def test_login_user(self, mock_get_token, test_app):
         mock_get_token.return_value = self.mock_keycloak_auth.get_token()
@@ -116,7 +116,7 @@ class TestUserView(BaseTestCase):
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
-    @pytest.mark.vy
+    @pytest.mark.view
     def test_individual_account_profile(self, test_app, mocker):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",

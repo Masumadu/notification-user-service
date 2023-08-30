@@ -25,7 +25,7 @@ class UserAccountTestData:
     @property
     def existing_business(self):
         return {
-            "id": "3fa85f64-5717-4562-b3fc-2c963f66afa3",
+            "id": "80930778-fa3f-45d9-843e-222786455291",
             "phone": "0249000000",
             "email": "user1@example.com",
             "password": "String@123",
