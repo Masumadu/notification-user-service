@@ -90,7 +90,7 @@ class TestUserAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_login_user_notfound_exc(self, test_app, caplog):
-        with pytest.raises(AppException.BadRequest) as bad_request:
+        with pytest.raises(AppException.BadRequestException) as bad_request:
             self.user_account_controller.login_user(
                 obj_data=self.user_account_test_data.non_existing_user_login
             )
@@ -99,7 +99,7 @@ class TestUserAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_login_user_invalid_credential_exc(self, test_app, caplog):
-        with pytest.raises(AppException.BadRequest) as bad_request:
+        with pytest.raises(AppException.BadRequestException) as bad_request:
             self.user_account_controller.login_user(
                 obj_data={
                     "phone": self.individual_account_model.phone,
@@ -111,7 +111,7 @@ class TestUserAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_login_user_disable_user_exc(self, test_app, caplog):
-        with pytest.raises(AppException.BadRequest) as bad_request:
+        with pytest.raises(AppException.BadRequestException) as bad_request:
             self.user_account_repository.update_by_id(
                 obj_id=str(self.individual_account_model.id),
                 obj_in={"status": AccountStatusEnum.disabled},
@@ -276,7 +276,7 @@ class TestUserAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_reset_password_invalid_sec_code_exc(self, test_app, caplog):
-        with pytest.raises(AppException.InvalidTokenException) as invalid_code:
+        with pytest.raises(AppException.BadRequestException) as invalid_code:
             self.user_account_controller.send_one_time_password(
                 obj_data={"phone": self.individual_account_model.phone}
             )
@@ -298,7 +298,7 @@ class TestUserAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_reset_password_expired_sec_code_exc(self, test_app, caplog):
-        with pytest.raises(AppException.InvalidTokenException) as expired_code:
+        with pytest.raises(AppException.BadRequestException) as expired_code:
             self.user_account_controller.reset_password(
                 obj_data={
                     "id": str(self.individual_account_model.id),
@@ -361,7 +361,7 @@ class TestUserAccountController(BaseTestCase):
                 "otp_code": constants.MASTER_OTP_CODE[0],
             }
         )
-        with pytest.raises(AppException.BadRequest) as invalid_password:
+        with pytest.raises(AppException.BadRequestException) as invalid_password:
             self.user_account_controller.change_password(
                 auth_user=self.mock_decode_token(self.individual_account_model.id),
                 obj_data={
@@ -375,7 +375,7 @@ class TestUserAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_change_password_expired_sec_code_exc(self, test_app, caplog):
-        with pytest.raises(AppException.InvalidTokenException) as expired_sec_code:
+        with pytest.raises(AppException.BadRequestException) as expired_sec_code:
             self.user_account_controller.change_password(
                 auth_user=self.mock_decode_token(self.individual_account_model.id),
                 obj_data={
@@ -437,7 +437,7 @@ class TestUserAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_send_one_time_password_badrequest_exc(self, test_app, caplog):
-        with pytest.raises(AppException.BadRequest) as bad_request:
+        with pytest.raises(AppException.BadRequestException) as bad_request:
             self.user_account_controller.send_one_time_password(obj_data={"key": None})
         assert bad_request.value.status_code == 400
         assert "invalid" in bad_request.value.error_message
@@ -458,7 +458,7 @@ class TestUserAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_confirm_one_time_password_expired_exc(self, test_app, caplog):
-        with pytest.raises(AppException.InvalidTokenException) as expired_token:
+        with pytest.raises(AppException.BadRequestException) as expired_token:
             self.user_account_controller.confirm_one_time_password(
                 obj_data={
                     "otp_code": "123kl",
@@ -470,7 +470,7 @@ class TestUserAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_confirm_one_time_password_invalid_exc(self, test_app, caplog):
-        with pytest.raises(AppException.InvalidTokenException) as invalid_token:
+        with pytest.raises(AppException.BadRequestException) as invalid_token:
             self.user_account_controller.send_one_time_password(
                 obj_data={"phone": self.individual_account_model.phone}
             )

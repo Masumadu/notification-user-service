@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Optional, Union
+from typing import List, Optional, Union
 
 from pydantic import BaseModel, EmailStr, root_validator, validator
 
@@ -10,6 +10,7 @@ from app.utils import validate_password, validate_phone_number
 from .admin_account_schema import AdminProfileSchema
 from .dynamic_schema import FieldAttribute, inject_new_fields, new_fields
 from .plan_subscription_schema import PlanSubscriptionSchema
+from .role_schema import RoleSchema
 
 
 class UserAccountSchema(BaseModel):
@@ -135,6 +136,7 @@ class AccountDetailSchema(UserAccountSchema):
     profile: Union[
         IndividualProfileSchema, BusinessProfileSchema, AdminProfileSchema, None
     ]
+    role: List[RoleSchema]
     subscription: Optional[PlanSubscriptionSchema]
 
     @root_validator(pre=True)
@@ -143,6 +145,7 @@ class AccountDetailSchema(UserAccountSchema):
             orm_object=values,
             field_attr=[
                 FieldAttribute(fields=["profile"], method="get_profile"),
+                FieldAttribute(fields=["role"], method="get_account_roles"),
                 FieldAttribute(fields=["subscription"], method="get_subscription"),
             ],
         )

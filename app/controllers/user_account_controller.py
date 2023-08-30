@@ -81,7 +81,6 @@ class UserAccountController(Notifier):
         try:
             result: UserAccountModel = self.user_account_repository.get_by_id(obj_id)
             return result
-
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
@@ -173,7 +172,7 @@ class UserAccountController(Notifier):
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
-        except AppException.OperationError:
+        except AppException.BadRequestException:
             return """
                 <html>
                     <head><title>Account Verification</title></head>
@@ -259,14 +258,14 @@ class UserAccountController(Notifier):
                 filter_param={"phone": phone}
             )
             if not user_account.verify_password(password):
-                raise AppException.BadRequest(
+                raise AppException.BadRequestException(
                     error_message=constants.EXC_INVALID_INPUT.format("credentials")
                 )
             if user_account.status not in [
                 AccountStatusEnum.inactive,
                 AccountStatusEnum.active,
             ]:
-                raise AppException.BadRequest(
+                raise AppException.BadRequestException(
                     error_message=f"account is {user_account.status.value}"
                 )
             result: dict = self.keycloak_auth_service.get_token(
@@ -275,7 +274,7 @@ class UserAccountController(Notifier):
             result["id"] = user_account.id
             return result
         except AppException.NotFoundException:
-            raise AppException.BadRequest(
+            raise AppException.BadRequestException(
                 error_message=constants.EXC_INVALID_INPUT.format("credentials")
             )
 
@@ -569,7 +568,7 @@ class UserAccountController(Notifier):
                 obj_id=user_id
             )
             if not user_account.verify_password(old_password):
-                raise AppException.BadRequest(
+                raise AppException.BadRequestException(
                     error_message=constants.EXC_INVALID_INPUT.format("credentials")
                 )
             self.__confirm_sec_code(user_id=user_account.id, sec_code=sec_code)
@@ -656,7 +655,7 @@ class UserAccountController(Notifier):
             key: value for key, value in obj_data.items() if value is not None
         }
         if not filter_param:
-            raise AppException.BadRequest(
+            raise AppException.BadRequestException(
                 error_message=constants.EXC_INVALID_INPUT.format("otp channel")
             )
         try:
@@ -722,11 +721,11 @@ class UserAccountController(Notifier):
             name=constants.USER_OTP_CODE.format(user_id=user_id)
         )
         if not result:
-            raise AppException.InvalidTokenException(
+            raise AppException.BadRequestException(
                 error_message=constants.EXC_EXPIRED_INPUT.format("otp code")
             )
         if otp_code != result and otp_code not in constants.MASTER_OTP_CODE:
-            raise AppException.InvalidTokenException(
+            raise AppException.BadRequestException(
                 error_message=constants.EXC_INVALID_INPUT.format("otp code")
             )
         sec_code: str = self.__create_sec_code_record(
@@ -769,11 +768,11 @@ class UserAccountController(Notifier):
             name=constants.USER_SEC_CODE.format(user_id=user_id)
         )
         if not result:
-            raise AppException.InvalidTokenException(
+            raise AppException.BadRequestException(
                 error_message=constants.EXC_EXPIRED_INPUT.format("security code")
             )
         if sec_code != result:
-            raise AppException.InvalidTokenException(
+            raise AppException.BadRequestException(
                 error_message=constants.EXC_INVALID_INPUT.format("security code")
             )
         self.user_account_repository.redis_service.delete(
@@ -806,7 +805,9 @@ class UserAccountController(Notifier):
                 ex=60 * code_expiration,
             )
         except HTTPException:
-            raise AppException.OperationError(error_message="cache not available")
+            raise AppException.InternalServerException(
+                error_message="cache not available"
+            )
         return result
 
     def __create_sec_code_record(
@@ -842,7 +843,9 @@ class UserAccountController(Notifier):
                 return sec_code
             return result
         except HTTPException:
-            raise AppException.OperationError(error_message="cache not available")
+            raise AppException.InternalServerException(
+                error_message="cache not available"
+            )
 
     def __generate_otp_code(self, length: int) -> str:
         """

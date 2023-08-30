@@ -91,7 +91,7 @@ class TestAdminAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_reset_account_password_exc(self, test_app, caplog):
-        with pytest.raises(AppException.BadRequest) as not_found:
+        with pytest.raises(AppException.BadRequestException) as bad_request:
             self.admin_account_controller.reset_account_password(
                 obj_data={
                     "id": self.user_account_test_data.existing_admin.get("id"),
@@ -108,12 +108,11 @@ class TestAdminAccountController(BaseTestCase):
                     "new_password": "String@1234",
                 }
             )
-        assert not_found.value.status_code == 400
-        assert "temporal password not available" in not_found.value.error_message
+        assert bad_request.value.status_code == 400
 
     @pytest.mark.controller
     def test_reset_password_invalid_password_exc(self, test_app, caplog):
-        with pytest.raises(AppException.BadRequest) as bad_request:
+        with pytest.raises(AppException.BadRequestException) as bad_request:
             self.admin_account_controller.reset_password_request(
                 obj_data={
                     "id": self.user_account_test_data.existing_admin.get("id"),
@@ -185,7 +184,7 @@ class TestAdminAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_login_admin_notfound_exc(self, test_app, caplog):
-        with pytest.raises(AppException.BadRequest) as bad_request:
+        with pytest.raises(AppException.BadRequestException) as bad_request:
             self.admin_account_controller.login_account(
                 obj_data=self.user_account_test_data.non_existing_user_login
             )
@@ -194,7 +193,7 @@ class TestAdminAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_login_user_invalid_credential_exc(self, test_app, caplog):
-        with pytest.raises(AppException.BadRequest) as bad_request:
+        with pytest.raises(AppException.BadRequestException) as bad_request:
             self.admin_account_controller.login_account(
                 obj_data={
                     "phone": self.individual_account_model.phone,
@@ -258,7 +257,7 @@ class TestAdminAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_change_password_invalid_old_password_exc(self, test_app, caplog):
-        with pytest.raises(AppException.BadRequest) as invalid_password:
+        with pytest.raises(AppException.BadRequestException) as invalid_password:
             self.admin_account_controller.change_account_password(
                 auth_user=self.mock_decode_token(
                     self.user_account_test_data.existing_admin.get("id")

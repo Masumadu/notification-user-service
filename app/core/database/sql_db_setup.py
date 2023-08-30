@@ -24,9 +24,9 @@ def get_db_session():
         yield db
     except DBAPIError as exc:
         db.rollback()
-        raise AppException.OperationError(error_message=exc.orig.args[0])
+        raise AppException.BadRequestException(error_message=exc.orig.args[0])
     except IntegrityError as exc:
         db.rollback()
-        raise AppException.OperationError(error_message=exc.orig.args[0])
+        raise AppException.BadRequestException(error_message=exc.orig.args[0])
     finally:
         db.close()

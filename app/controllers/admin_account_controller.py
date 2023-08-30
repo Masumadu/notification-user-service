@@ -83,7 +83,7 @@ class AdminAccountController(Notifier):
             )
             self.__deny_temporal_password(account=user_account)
             if not user_account.verify_password(password):
-                raise AppException.BadRequest(
+                raise AppException.BadRequestException(
                     error_message=constants.EXC_INVALID_INPUT.format("credentials")
                 )
             self.__verify_account_status(account=user_account)
@@ -93,7 +93,7 @@ class AdminAccountController(Notifier):
             result["id"] = user_account.id
             return result
         except AppException.NotFoundException:
-            raise AppException.BadRequest(
+            raise AppException.BadRequestException(
                 error_message=constants.EXC_INVALID_INPUT.format("credentials")
             )
 
@@ -156,12 +156,12 @@ class AdminAccountController(Notifier):
                 filter_param={"username": username}
             )
             if not user_account.temporal_password:
-                raise AppException.BadRequest(
+                raise AppException.BadRequestException(
                     error_message="temporal password not available"
                 )
 
             if not user_account.verify_password(temporal_password):
-                raise AppException.BadRequest(
+                raise AppException.BadRequestException(
                     error_message=constants.EXC_INVALID_INPUT.format("credentials")
                 )
             if not user_account.auth_provider_id:
@@ -200,7 +200,7 @@ class AdminAccountController(Notifier):
                 obj_id=user_id
             )
             if not user_account.verify_password(old_password):
-                raise AppException.BadRequest(
+                raise AppException.BadRequestException(
                     error_message=constants.EXC_INVALID_INPUT.format("credentials")
                 )
             self.user_account_repository.update_by_id(
@@ -265,13 +265,13 @@ class AdminAccountController(Notifier):
     # noinspection PyMethodMayBeStatic
     def __verify_account_status(self, account: UserAccountModel):
         if account.status not in [AccountStatusEnum.inactive, AccountStatusEnum.active]:
-            raise AppException.BadRequest(
+            raise AppException.BadRequestException(
                 error_message=f"account has been {account.status.value}"
             )
 
     # noinspection PyMethodMayBeStatic
     def __deny_temporal_password(self, account: UserAccountModel):
         if account.temporal_password:
-            raise AppException.BadRequest(
+            raise AppException.BadRequestException(
                 error_message="can't login with temporal password"
             )
