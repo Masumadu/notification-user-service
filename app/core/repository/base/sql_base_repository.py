@@ -27,13 +27,25 @@ class SQLBaseRepository(CRUDRepositoryInterface):
             data = db_session.query(self.model).all()
         return data
 
-    def pagination(self, params: Params) -> [Base]:
+    def pagination(self, page_params: Params) -> [Base]:
         """
 
         :return: {list} returns a list of objects of type model
         """
         with get_db_session() as db_session:
-            data = paginate(db_session.query(self.model), params=params)
+            data = paginate(db_session.query(self.model), params=page_params)
+        return data
+
+    def filter_pagination(self, filter_params: dict, page_params: Params) -> [Base]:
+        """
+
+        :return: {list} returns a list of objects of type model
+        """
+        with get_db_session() as db_session:
+            data = paginate(
+                db_session.query(self.model).filter_by(**filter_params),
+                params=page_params,
+            )
         return data
 
     def create(self, obj_in) -> Base:

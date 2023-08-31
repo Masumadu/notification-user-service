@@ -10,12 +10,15 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from app.core.database import Base, get_db_session
 from app.core.exceptions import AppException
-from app.enums import AccountStatusEnum, AccountTypeEnum
+from app.enums import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
 from app.utils import GUID
 
+from .account_role_model import AccountRoleModel
 from .admin_account_model import AdminAccountModel
 from .business_account_model import BusinessAccountModel
 from .individual_account_model import IndividualAccountModel
+from .plan_subscription_model import PlanSubscriptionModel
+from .role_model import RoleModel
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -84,7 +87,7 @@ class UserAccountModel(Base):
         try:
             return pwd_context.hash(value, salt=cls.gen_salt(value))
         except Exception:
-            raise AppException.OperationError(error_message="api key invalid")
+            raise AppException.BadRequestException(error_message="api key invalid")
 
     @classmethod
     def gen_salt(cls, value: str):
@@ -149,6 +152,43 @@ class UserAccountModel(Base):
             result = (
                 db_session.query(AdminAccountModel)
                 .filter(AdminAccountModel.user_id == self.id)
+                .first()
+            )
+        return result
+
+    @classmethod
+    def get_super_admin_account(cls):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(cls)
+                .join(AccountRoleModel, cls.id == AccountRoleModel.user_id)
+                .join(RoleModel, AccountRoleModel.role_id == RoleModel.id)
+                .filter(RoleModel.name == AccountRoleEnum.super_admin)
+                .first()
+            )
+        return result
+
+    # noinspection PyMethodMayBeStatic
+    def get_account_roles(self):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(RoleModel)
+                .join(AccountRoleModel, RoleModel.id == AccountRoleModel.role_id)
+                .filter(AccountRoleModel.user_id == self.id)
+                .all()
+            )
+        return result
+
+    def get_subscription(self) -> PlanSubscriptionModel:
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(PlanSubscriptionModel)
+                .filter(
+                    sa.and_(
+                        PlanSubscriptionModel.user_id == self.id,
+                        PlanSubscriptionModel.is_active == True,  # noqa
+                    )
+                )
                 .first()
             )
         return result

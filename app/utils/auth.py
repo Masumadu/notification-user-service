@@ -12,7 +12,7 @@ from config import settings
 
 
 class KeycloakJwtAuthentication(HTTPBearer):
-    def __init__(self, auto_error: bool = True, roles: List[AccountRoleEnum] = None):
+    def __init__(self, auto_error: bool = False, roles: List[AccountRoleEnum] = None):
         super().__init__(auto_error=auto_error)
         self.roles = roles
 
@@ -20,10 +20,13 @@ class KeycloakJwtAuthentication(HTTPBearer):
         credentials: HTTPAuthorizationCredentials = await super().__call__(request)
         if credentials:
             if not credentials.scheme == "Bearer":
-                raise AppException.Unauthorized(
+                raise AppException.UnauthorizedException(
                     error_message="invalid authentication scheme"
                 )
-            return self.decode_token(token=credentials.credentials)
+            payload = self.decode_token(token=credentials.credentials)
+            self.validate_role_access(user_id=payload.get("preferred_username"))
+            return payload
+        raise AppException.UnauthorizedException(error_message="authentication required")
 
     # noinspection PyMethodMayBeStatic
     def decode_token(self, token: str):
@@ -36,21 +39,18 @@ class KeycloakJwtAuthentication(HTTPBearer):
                 audience="account",
                 issuer=f"{settings.keycloak_uri}/realms/{settings.keycloak_realm}",
             )
-            self.validate_role_access(user_id=payload.get("preferred_username"))
             return payload
         except PyJWTError as exc:
-            raise AppException.OperationError(error_message=exc.args)
+            raise AppException.BadRequestException(error_message=exc.args)
 
     def validate_role_access(self, user_id: str):
         from app.models import AccountRoleModel
 
         role_objects = AccountRoleModel.get_account_roles(user_id=user_id)
         user_roles = [role.name for role in role_objects]
-        if not user_roles and self.roles:
-            raise AppException.Unauthorized(error_message="permission error")
-
         if self.roles and not set(user_roles).issubset(set(self.roles)):
-            raise AppException.Unauthorized(error_message="permission error")
+            raise AppException.PermissionException(error_message="permission denied")
+        return user_roles
 
 
 def generate_token(payload: dict) -> str:
@@ -77,4 +77,4 @@ def decode_token(token: str) -> dict:
         )
         return payload
     except PyJWTError as exc:
-        raise AppException.OperationError(error_message=exc.args)
+        raise AppException.BadRequestException(error_message=exc.args)

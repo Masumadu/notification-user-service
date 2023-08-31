@@ -3,11 +3,13 @@ import uuid
 import sqlalchemy as sa
 
 from app.core.database import Base, get_db_session
-from app.enums import AccountRoleEnum
+
+# from app.enums import AccountRoleEnum
 from app.utils import GUID
 
 from .role_model import RoleModel
-from .user_account_model import UserAccountModel
+
+# from .user_account_model import UserAccountModel
 
 
 class AccountRoleModel(Base):
@@ -30,22 +32,6 @@ class AccountRoleModel(Base):
     )
     __table_args__ = (sa.Index("account_role_index", "user_id", "role_id", unique=True),)
 
-    def get_account(self):
-        with get_db_session() as db_session:
-            result = (
-                db_session.query(UserAccountModel)
-                .filter(UserAccountModel.id == self.user_id)
-                .first()
-            )
-        return result
-
-    def get_role(self):
-        with get_db_session() as db_session:
-            result = (
-                db_session.query(RoleModel).filter(RoleModel.id == self.role_id).first()
-            )
-        return result
-
     @classmethod
     def get_account_roles(cls, user_id: str):
         with get_db_session() as db_session:
@@ -54,17 +40,5 @@ class AccountRoleModel(Base):
                 .join(cls, RoleModel.id == cls.role_id)
                 .filter(cls.user_id == user_id)
                 .all()
-            )
-        return result
-
-    @classmethod
-    def super_admin_account(cls):
-        with get_db_session() as db_session:
-            result = (
-                db_session.query(UserAccountModel)
-                .join(cls, UserAccountModel.id == cls.user_id)
-                .join(RoleModel, cls.role_id == RoleModel.id)
-                .filter(RoleModel.name == AccountRoleEnum.super_admin)
-                .first()
             )
         return result

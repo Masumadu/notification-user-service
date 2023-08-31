@@ -6,7 +6,7 @@ from jinja2 import FileSystemLoader
 
 from app.core.exceptions import AppException
 from app.core.notifications import NotificationHandler
-from app.models import AccountRoleModel
+from app.models import UserAccountModel
 from app.producer import publish_to_kafka
 from app.utils import create_directory
 from config import settings
@@ -36,7 +36,7 @@ class SMSNotificationHandler(NotificationHandler):
         """
         data = {
             "service_id": settings.app_id,
-            "user_id": str(AccountRoleModel.super_admin_account().id),
+            "user_id": str(UserAccountModel.get_super_admin_account().id),
             "recipients": self.recipients,
             "sender": "masumadu",
             "message": self.message(),

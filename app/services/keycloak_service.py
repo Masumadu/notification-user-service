@@ -418,7 +418,7 @@ class KeycloakAuthService(AuthServiceInterface):
                 method=method, url=url, headers=headers, json=json, data=data
             )
             if response.status_code >= 300:
-                raise AppException.ServiceRequestException(
+                raise AppException.InternalServerException(
                     error_message=response.json(),
                     context=get_error_context(
                         module=__name__,
@@ -430,7 +430,7 @@ class KeycloakAuthService(AuthServiceInterface):
                 )
             return response
         except exceptions.RequestException as exc:
-            raise AppException.ServiceRequestException(
+            raise AppException.InternalServerException(
                 error_message="error connecting to keycloak server",
                 context=get_error_context(
                     exc_class=get_full_class_name(exc),

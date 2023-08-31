@@ -1,5 +1,5 @@
 import uuid
-from typing import Dict, List
+from typing import Dict
 
 import pinject
 from fastapi import APIRouter, Depends, status
@@ -14,15 +14,15 @@ from app.schema import (
     AdminPasswordRequestSchema,
     AdminPasswordResetSchema,
     AdminProfileSchema,
+    AdminProfileUpdateSchema,
     AdminRegistrationSchema,
-    AdminUpdateSchema,
     AuthTokenSchema,
     RefreshTokenSchema,
     UserAccountIdSchema,
     UserAccountSchema,
 )
 from app.services import KeycloakAuthService, RedisService
-from app.utils import KeycloakJwtAuthentication, query_responses
+from app.utils import KeycloakJwtAuthentication, Page, Params, query_responses
 
 admin_router = APIRouter()
 admin_base_url = "/api/v1/admins"
@@ -42,23 +42,26 @@ admin_account_controller: AdminAccountController = obj_graph.provide(
 )
 
 
-@admin_router.get("", response_model=List[AdminAccountSchema], responses=query_responses)
+@admin_router.get("", response_model=Page[UserAccountSchema], responses=query_responses)
 def get_all_accounts(
+    pagination: Params = Depends(),  # noqa
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
     ),
 ):
-    result = admin_account_controller.get_all_accounts()
+    result = admin_account_controller.get_all_accounts(page_params=pagination)
     return result
 
 
-@admin_router.get("/{user_id}", responses=query_responses)
+@admin_router.get(
+    "/{user_id}", response_model=AdminAccountSchema, responses=query_responses
+)
 def get_account(
     user_id: uuid.UUID,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
     ),
-) -> AdminAccountSchema:
+):
     result = admin_account_controller.get_account(obj_id=str(user_id))
     return result
 
@@ -74,7 +77,7 @@ def create_account(
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
     ),
-) -> AdminAccountSchema:
+):
     result = admin_account_controller.create_account(obj_data=payload.dict())
     return result
 
@@ -94,14 +97,14 @@ def refresh_access_token(payload: RefreshTokenSchema) -> dict:
 
 
 @admin_router.put("", response_model=AdminProfileSchema, responses=query_responses)
-def update_account(
-    payload: AdminUpdateSchema,
+def update_account_profile(
+    payload: AdminProfileUpdateSchema,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(
             roles=[AccountRoleEnum.super_admin, AccountRoleEnum.admin]
         )
     ),
-) -> AdminProfileSchema:
+):
     result = admin_account_controller.update_account(
         auth_user=current_user, obj_data=payload.dict()
     )

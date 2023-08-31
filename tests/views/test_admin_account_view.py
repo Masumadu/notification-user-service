@@ -11,18 +11,18 @@ class TestAdminAccountView(BaseTestCase):
     def test_get_all_accounts(self, test_app, mocker):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.admin_account_model.id),
+            return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
         response = test_app.get(f"{admin_base_url}", headers=self.headers)
         response_data = response.json()
         assert response.status_code == 200
-        assert isinstance(response_data, list)
+        assert isinstance(response_data, dict)
 
     @pytest.mark.view
     def test_get_account(self, test_app, mocker):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.admin_account_model.id),
+            return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
         response = test_app.get(
             f"{admin_base_url}/{str(self.user_account_test_data.existing_admin.get('id'))}",
@@ -39,7 +39,7 @@ class TestAdminAccountView(BaseTestCase):
     def test_create_account(self, mock_create_user, test_app, mocker):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.admin_account_model.id),
+            return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
         mock_create_user.return_value = self.mock_keycloak_auth.create_user()
         response = test_app.post(
@@ -85,7 +85,7 @@ class TestAdminAccountView(BaseTestCase):
     def test_update_account(self, test_app, mocker):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.admin_account_model.id),
+            return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
         response = test_app.put(
             f"{admin_base_url}",
@@ -106,7 +106,7 @@ class TestAdminAccountView(BaseTestCase):
     def test_reset_password_request(self, test_app, mocker):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.admin_account_model.id),
+            return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
         response = test_app.post(
             f"{admin_base_url}/password/reset-request",
@@ -130,7 +130,7 @@ class TestAdminAccountView(BaseTestCase):
     ):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.admin_account_model.id),
+            return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
         mock_get_token.return_value = self.mock_keycloak_auth.get_token()
         mock_create_user.return_value = self.mock_keycloak_auth.create_user()
@@ -167,7 +167,7 @@ class TestAdminAccountView(BaseTestCase):
     ):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.admin_account_model.id),
+            return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
         mock_get_token.return_value = self.mock_keycloak_auth.get_token()
         mock_change_password.return_value = self.mock_keycloak_auth.change_password()
@@ -186,7 +186,7 @@ class TestAdminAccountView(BaseTestCase):
     def test_deactivate_account(self, test_app, mocker):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.admin_account_model.id),
+            return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
         response = test_app.delete(
             f"{admin_base_url}",

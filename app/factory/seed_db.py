@@ -4,6 +4,7 @@ import uuid
 from app.core.database import get_db_session
 from app.enums import AccountRoleEnum, AccountTypeEnum
 from app.models import AccountRoleModel, RoleModel, UserAccountModel
+from app.utils import validate_phone_number
 
 
 def seed_role(account_id: uuid.UUID, db_session):
@@ -22,8 +23,10 @@ def super_admin_account(db_session):
     model_obj = UserAccountModel(
         username=os.getenv("SUPER_ADMIN_USERNAME", "admin@quantum.com"),
         email=os.getenv("SUPER_ADMIN_EMAIL", "admin@quantum.com"),
-        phone=os.getenv("SUPER_ADMIN_PHONE", "0247049596"),
-        password=os.getenv("SUPER_ADMIN_PASSWORD", "9090"),
+        phone=validate_phone_number(
+            phone_number=os.getenv("SUPER_ADMIN_PHONE", "0247049596")
+        ),
+        password=os.getenv("SUPER_ADMIN_PASSWORD", "Super@dm1n"),
         temporal_password=True,
         type=AccountTypeEnum.admin,
     )

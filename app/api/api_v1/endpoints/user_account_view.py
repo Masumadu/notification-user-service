@@ -16,6 +16,7 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.schema.user_account_schema import (
+    AccountDetailSchema,
     AccountLoginSchema,
     AccountRegistrationSchema,
     ApiKeySchema,
@@ -77,19 +78,25 @@ def get_all_accounts(
     :return: The paginated results of user accounts.
     :rtype: paginate
     """
-    result = user_account_controller.get_all_accounts(pagination=pagination)
+    result = user_account_controller.get_all_accounts(page_params=pagination)
     return result
 
 
-@account_router.get("/{user_id}", responses=query_responses)
+@account_router.get(
+    "/{user_id}", response_model=AccountDetailSchema, responses=query_responses
+)
 def get_user_account(
     user_id: uuid.UUID,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(
-            roles=[AccountRoleEnum.super_admin, AccountRoleEnum.admin]
+            roles=[
+                AccountRoleEnum.super_admin,
+                AccountRoleEnum.admin,
+                AccountRoleEnum.user,
+            ]
         )
     ),
-) -> UserAccountSchema:
+):
     """
     Retrieve a user account based on the provided user ID.
 
@@ -109,9 +116,7 @@ def get_user_account(
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
 )
-def register_user(
-    payload: AccountRegistrationSchema, request: Request
-) -> UserAccountSchema:
+def register_user(payload: AccountRegistrationSchema, request: Request):
     """
     Register a new user account.
 
@@ -153,7 +158,7 @@ def verify_account(token: str) -> HTMLResponse:
     "/profile/individual", response_model=UserAccountIdSchema, responses=query_responses
 )
 def setup_individual_profile(
-    payload: IndividualAccountSchema,
+    payload: IndividualProfileSchema,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
     ),
@@ -177,7 +182,7 @@ def setup_individual_profile(
     "/profile/business", response_model=UserAccountIdSchema, responses=query_responses
 )
 def setup_business_profile(
-    payload: BusinessAccountSchema,
+    payload: BusinessProfileSchema,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
     ),
@@ -231,10 +236,10 @@ def refresh_access_token(payload: RefreshTokenSchema) -> dict:
 
 @account_router.get(
     "/profile/individual",
-    response_model=IndividualProfileSchema,
+    response_model=IndividualAccountSchema,
     responses=query_responses,
 )
-def individual_account_profile(
+def individual_account(
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
     ),
@@ -250,9 +255,9 @@ def individual_account_profile(
 
 
 @account_router.get(
-    "/profile/business", response_model=BusinessProfileSchema, responses=query_responses
+    "/profile/business", response_model=BusinessAccountSchema, responses=query_responses
 )
-def business_account_profile(
+def business_account(
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
     ),
@@ -281,10 +286,10 @@ def generate_api_key(
 
 @account_router.get(
     "/api-key/account/{api_key}",
-    response_model=UserAccountSchema,
+    response_model=AccountDetailSchema,
     responses=query_responses,
 )
-def get_account_by_apikey(api_key) -> UserAccountSchema:  # noqa
+def get_account_by_apikey(api_key):  # noqa
     result = user_account_controller.get_account_by_api_key(api_key=api_key)
     return result
 
