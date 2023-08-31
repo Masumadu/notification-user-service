@@ -89,7 +89,11 @@ def get_user_account(
     user_id: uuid.UUID,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(
-            roles=[AccountRoleEnum.super_admin, AccountRoleEnum.admin]
+            roles=[
+                AccountRoleEnum.super_admin,
+                AccountRoleEnum.admin,
+                AccountRoleEnum.user,
+            ]
         )
     ),
 ):
@@ -282,10 +286,10 @@ def generate_api_key(
 
 @account_router.get(
     "/api-key/account/{api_key}",
-    response_model=UserAccountSchema,
+    response_model=AccountDetailSchema,
     responses=query_responses,
 )
-def get_account_by_apikey(api_key) -> UserAccountSchema:  # noqa
+def get_account_by_apikey(api_key):  # noqa
     result = user_account_controller.get_account_by_api_key(api_key=api_key)
     return result
 

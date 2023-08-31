@@ -65,17 +65,6 @@ class UserAccountController(Notifier):
         return result
 
     def get_account(self, obj_id: str) -> UserAccountModel:
-        """
-        Get a user account by ID.
-
-        :param obj_id: The ID of the user account.
-        :type obj_id: str
-
-        :return: The user account model.
-        :rtype: UserAccountModel
-
-        :raises AppException.NotFoundException: If the user account is not found.
-        """
         assert obj_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
