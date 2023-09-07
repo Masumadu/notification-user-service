@@ -2,7 +2,7 @@ import uuid
 
 import sqlalchemy as sa
 
-from app.core.database import Base
+from app.core.database import Base, get_db_session
 from app.enums import AccountRoleEnum
 from app.utils import GUID
 
@@ -28,3 +28,13 @@ class RoleModel(Base):
     is_deleted = sa.Column(sa.Boolean, nullable=False, default=False)
     deleted_by = sa.Column(GUID)
     deleted_at = sa.Column(sa.DateTime(timezone=True))
+
+    @classmethod
+    def get_super_admin_role(cls):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(cls)
+                .filter(RoleModel.name == AccountRoleEnum.super_admin)
+                .first()
+            )
+        return result

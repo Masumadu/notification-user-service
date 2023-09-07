@@ -728,10 +728,13 @@ class UserAccountController(Notifier):
         return {"id": user_id, "sec_code": sec_code}
 
     def __assign_user_role(self, user_id: str):
-        role = self.role_repository.find(filter_param={"name": AccountRoleEnum.user})
-        self.account_role_repository.create(
-            obj_in={"user_id": user_id, "role_id": role.id}
-        )
+        try:
+            role = self.role_repository.find(filter_param={"name": AccountRoleEnum.user})
+            self.account_role_repository.create(
+                obj_in={"user_id": user_id, "role_id": role.id}
+            )
+        except AppException.NotFoundException:
+            raise AppException.BadRequestException(error_message="user role not found")
         return role
 
     def __confirm_sec_code(self, user_id: str, sec_code: str) -> str:
