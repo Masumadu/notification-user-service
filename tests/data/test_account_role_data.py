@@ -50,3 +50,15 @@ class AccountRoleTestData(UserAccountTestData, RoleTestData):
             "updated_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "updated_at": "2023-07-19T13:42:55.550Z",
         }
+
+    @property
+    def role_acc(self):
+        return {
+            "id": "8fa85f64-5717-4562-b3fc-2c963f66afa3",
+            "user_id": "8fa85f64-5717-4562-b3fc-2c963f66afa3",
+            "role_id": "8fa85f64-5717-4562-b3fc-2c963f66afa3",
+            "created_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "created_at": "2023-07-19T13:42:55.550Z",
+            "updated_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "updated_at": "2023-07-19T13:42:55.550Z",
+        }
