@@ -416,9 +416,13 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            user_account: UserAccountModel = self.user_account_repository.get_by_id(
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
                 obj_id=auth_user.get("preferred_username")
             )
+            if not user_account.api_key:
+                raise AppException.BadRequestException(
+                    error_message="api key not available"
+                )
             api_status = not user_account.api_key_enabled
             self.user_account_repository.update_by_id(
                 obj_id=str(user_account.id), obj_in={"api_key_enabled": api_status}
