@@ -48,10 +48,23 @@ def assign_super_admin_role(user_id: uuid.UUID, role_id: uuid.UUID, db_session):
 
 def run_seed():
     with get_db_session() as db_session:
-        if db_session.query(RoleModel).count() == 0:
-            account = super_admin_account(db_session=db_session)
-            super_admin_role = seed_role(account_id=account.id, db_session=db_session)
-            assign_super_admin_role(
-                user_id=account.id, role_id=super_admin_role.id, db_session=db_session
-            )
+        if not UserAccountModel.get_super_admin_account():
+            if db_session.query(RoleModel).count() == 0:
+                account = super_admin_account(db_session=db_session)
+                super_admin_role = seed_role(
+                    account_id=account.id, db_session=db_session
+                )
+                assign_super_admin_role(
+                    user_id=account.id,
+                    role_id=super_admin_role.id,
+                    db_session=db_session,
+                )
+            else:
+                account = super_admin_account(db_session=db_session)
+                super_admin_role = RoleModel.get_super_admin_role()
+                assign_super_admin_role(
+                    user_id=account.id,
+                    role_id=super_admin_role.id,
+                    db_session=db_session,
+                )
     return None

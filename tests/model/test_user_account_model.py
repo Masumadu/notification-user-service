@@ -1,6 +1,6 @@
 import pytest
 
-from app.models import UserAccountModel
+from app.models import RoleModel, UserAccountModel
 from tests.base_test_case import BaseTestCase, get_db_session
 
 
@@ -35,3 +35,9 @@ class TestUserAccountModels(BaseTestCase):
         assert hasattr(result, "is_deleted")
         assert hasattr(result, "deleted_by")
         assert hasattr(result, "deleted_at")
+
+    @pytest.mark.model
+    def test_get_super_admin_role(self, test_app):
+        super_admin_role = RoleModel.get_super_admin_role()
+
+        assert super_admin_role is not None

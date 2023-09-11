@@ -416,9 +416,13 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            user_account: UserAccountModel = self.user_account_repository.get_by_id(
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
                 obj_id=auth_user.get("preferred_username")
             )
+            if not user_account.api_key:
+                raise AppException.BadRequestException(
+                    error_message="api key not available"
+                )
             api_status = not user_account.api_key_enabled
             self.user_account_repository.update_by_id(
                 obj_id=str(user_account.id), obj_in={"api_key_enabled": api_status}
@@ -728,10 +732,13 @@ class UserAccountController(Notifier):
         return {"id": user_id, "sec_code": sec_code}
 
     def __assign_user_role(self, user_id: str):
-        role = self.role_repository.find(filter_param={"name": AccountRoleEnum.user})
-        self.account_role_repository.create(
-            obj_in={"user_id": user_id, "role_id": role.id}
-        )
+        try:
+            role = self.role_repository.find(filter_param={"name": AccountRoleEnum.user})
+            self.account_role_repository.create(
+                obj_in={"user_id": user_id, "role_id": role.id}
+            )
+        except AppException.NotFoundException:
+            raise AppException.BadRequestException(error_message="user role not found")
         return role
 
     def __confirm_sec_code(self, user_id: str, sec_code: str) -> str:
