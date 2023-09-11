@@ -171,8 +171,12 @@ class TestUserView(BaseTestCase):
         assert response.status_code == 200
         assert isinstance(response_data, dict)
 
-    @pytest.mark.view
+    @pytest.mark.v
     def test_toggle_api_key_status(self, test_app):
+        test_app.get(
+            f"{account_base_url}/api-key/generate",
+            headers=self.headers,
+        )
         response = test_app.get(
             f"{account_base_url}/api-key/toggle-status",
             headers=self.headers,

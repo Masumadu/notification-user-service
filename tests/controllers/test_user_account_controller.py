@@ -205,8 +205,11 @@ class TestUserAccountController(BaseTestCase):
         assert not_found.value.status_code == 404
         assert "not found" in not_found.value.error_message
 
-    @pytest.mark.controller
+    @pytest.mark.cd
     def test_toggle_api_key_status(self, test_app, caplog):
+        self.user_account_controller.generate_api_key(
+            auth_user=self.mock_decode_token(str(self.individual_account_model.id))
+        )
         result = self.user_account_controller.toggle_api_key_status(
             auth_user=self.mock_decode_token(str(self.individual_account_model.id))
         )

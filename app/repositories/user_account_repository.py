@@ -1,7 +1,7 @@
 from app.core.exceptions import HTTPException
 from app.core.repository import SQLBaseRepository
 from app.models import UserAccountModel
-from app.schema import AccountDetailSchema
+from app.schema import AccountDetailSchema, UserAccountSchema
 from app.services import RedisService
 
 
@@ -36,7 +36,7 @@ class UserAccountRepository(SQLBaseRepository):
             data_in_cache: str = self.redis_service.get(obj_id)
             if data_in_cache:
                 model_object: UserAccountModel = UserAccountModel(
-                    **AccountDetailSchema.parse_raw(data_in_cache).dict()
+                    **UserAccountSchema.parse_raw(data_in_cache).dict()
                 )
                 return model_object
             result: UserAccountModel = self.cache_object(

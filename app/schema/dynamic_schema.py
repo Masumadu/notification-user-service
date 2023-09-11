@@ -60,6 +60,7 @@ def new_fields(field_attr: List[FieldAttribute], orm_object):
     :return: A dictionary containing the custom fields and their mapped data.
     :rtype: Dict[str, Any]
     """
+    print("new fields")
     custom_fields = {}
     for attr in field_attr:
         attr_result = orm_object.get(attr.method)()
