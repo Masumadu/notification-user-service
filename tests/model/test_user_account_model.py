@@ -18,7 +18,7 @@ class TestUserAccountModels(BaseTestCase):
         assert hasattr(result, "password")
         assert hasattr(result, "_password")
         assert hasattr(result, "verify_password")
-        assert hasattr(result, "avatar")
+        assert hasattr(result, "avatar_id")
         assert hasattr(result, "auth_provider_id")
         assert hasattr(result, "is_verified")
         assert hasattr(result, "api_key")

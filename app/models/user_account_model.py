@@ -41,7 +41,7 @@ class UserAccountModel(Base):
     temporal_password = sa.Column(
         sa.Boolean, nullable=False, default=False, server_default="f"
     )
-    avatar = sa.Column(sa.String)
+    avatar_id = sa.Column(sa.String)
     auth_provider_id = sa.Column(GUID, unique=True)
     is_verified = sa.Column(sa.Boolean, nullable=False, default=False)
     api_key = sa.Column(sa.String)

@@ -5,8 +5,8 @@ class StorageServiceInterface(metaclass=abc.ABCMeta):
     @classmethod
     def __subclasshook__(cls, subclass):
         return (
-            hasattr(subclass, "save")
-            and callable(subclass.save)
+            hasattr(subclass, "upload")
+            and callable(subclass.upload)
             and hasattr(subclass, "download")
             and callable(subclass.download)
             and hasattr(subclass, "list")
@@ -16,7 +16,7 @@ class StorageServiceInterface(metaclass=abc.ABCMeta):
         )
 
     @abc.abstractmethod
-    def save(self, *args):
+    def upload(self, *args):
         """
         :param args: the arguments required to save object
         :return:

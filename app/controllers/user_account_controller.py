@@ -1,8 +1,13 @@
+import mimetypes
+import os
 import secrets
+import uuid
 from datetime import datetime, timedelta
 from random import choices
 from string import digits
+from typing import List
 
+from fastapi import UploadFile
 from fastapi_pagination.ext.sqlalchemy import paginate
 from jinja2 import Environment as Jinja2Environment
 from jinja2 import FileSystemLoader
@@ -17,10 +22,11 @@ from app.repositories import (
     AccountRoleRepository,
     BusinessAccountRepository,
     IndividualAccountRepository,
+    ObjectStorageLogRepository,
     RoleRepository,
     UserAccountRepository,
 )
-from app.services import KeycloakAuthService
+from app.services import KeycloakAuthService, ObjectStorageService
 from app.utils import Params, create_directory, decode_token, file_exist, generate_token
 from config import settings
 
@@ -36,6 +42,8 @@ class UserAccountController(Notifier):
         role_repository: RoleRepository,
         account_role_repository: AccountRoleRepository,
         keycloak_auth_service: KeycloakAuthService,
+        object_storage_service: ObjectStorageService,
+        object_storage_log_repository: ObjectStorageLogRepository,
     ):
         self.user_account_repository = user_account_repository
         self.individual_account_repository = individual_account_repository
@@ -43,6 +51,8 @@ class UserAccountController(Notifier):
         self.role_repository = role_repository
         self.account_role_repository = account_role_repository
         self.keycloak_auth_service = keycloak_auth_service
+        self.object_storage_service = object_storage_service
+        self.object_storage_log_repository = object_storage_log_repository
         self.jinja2_environment = Jinja2Environment(
             loader=FileSystemLoader(
                 searchpath=create_directory(
@@ -169,6 +179,48 @@ class UserAccountController(Notifier):
                 </html>
             """
 
+    def send_verification_link(
+        self, auth_user: dict, verification_url: str
+    ) -> UserAccountModel:
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+        assert verification_url, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
+                obj_id=auth_user.get("id")
+            )
+            self._is_account_verified(user_account)
+            token = generate_token(
+                payload={
+                    "id": str(user_account.id),
+                    "exp": datetime.utcnow() + timedelta(minutes=5),
+                }
+            )
+            self.notify(
+                EmailNotificationHandler(
+                    recipients=[user_account.email],
+                    template_name="account_verification.html",
+                    plain_text=None,
+                    metadata={
+                        "user_id": str(user_account.id),
+                        "email": user_account.email,
+                        "verification_link": f"{verification_url}/{token}",
+                        "subject": "Verify Account",
+                    },
+                )
+            )
+            return user_account
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(error_message="account not found")
+
+    # noinspection PyMethodMayBeStatic
+    def _is_account_verified(self, account: UserAccountModel):
+        if account.is_verified:
+            raise AppException.BadRequestException(
+                error_message="account already verified"
+            )
+
     def setup_individual_profile(self, auth_user: dict, obj_data: dict) -> dict:
         """
         Set up an individual profile for a user.
@@ -223,6 +275,63 @@ class UserAccountController(Notifier):
             obj_id=str(result.user_id), obj_in={"type": AccountTypeEnum.business}
         )
         return {"id": result.user_id}
+
+    def setup_profile_avatar(self, auth_user: dict, file: UploadFile) -> dict:
+        assert file, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+
+        obj_storage_key = f"{auth_user.get('id')}/{uuid.uuid4()}"
+        _, content_type = self._validate_extension(
+            file=file, allowed_extensions=["jpg", "png", "jpeg"]
+        )
+        self._validate_file_size(file=file, allowed_size_in_mb=5)
+        self.object_storage_service.upload(key=obj_storage_key, file=file.file)
+        self.object_storage_log_repository.create(
+            obj_in={
+                "user_id": auth_user.get("id"),
+                "bucket": settings.object_storage_bucket,
+                "key": obj_storage_key,
+                "name": file.filename,
+                "description": "account profile picture",
+                "content_type": content_type,
+                "created_by": auth_user.get("id"),
+                "updated_by": auth_user.get("id"),
+            }
+        )
+        result = self.user_account_repository.update_by_id(
+            obj_id=auth_user.get("id"), obj_in={"avatar_id": obj_storage_key}
+        )
+        result.avatar_id = self.object_storage_service.pre_signed_get(
+            key=obj_storage_key
+        )
+        return result
+
+    # noinspection PyMethodMayBeStatic
+    def _validate_extension(self, allowed_extensions: List[str], file: UploadFile):
+        assert file, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(allowed_extensions, list), constants.ASSERT_OBJECT_IS_NULL
+        assert allowed_extensions, constants.ASSERT_OBJECT_IS_NULL
+
+        file_extension = file.filename.split(".")[-1]
+        if not file_extension:
+            # reminder: use the content_type to determine the file extension
+            guessed_extension = mimetypes.guess_extension(file.content_type)
+            file_extension = guessed_extension[1:] if guessed_extension else None
+        if file_extension not in allowed_extensions:
+            raise AppException.BadRequestException(error_message="file not allowed")
+        return file_extension, file.content_type
+
+    # noinspection PyMethodMayBeStatic
+    def _validate_file_size(self, allowed_size_in_mb: int, file: UploadFile):
+        assert allowed_size_in_mb, constants.ASSERT_OBJECT_IS_NULL
+        assert file, constants.ASSERT_OBJECT_IS_NULL
+
+        # reminder: get the file size (in bytes)
+        file_size = os.fstat(file.file.fileno()).st_size
+        if file_size > allowed_size_in_mb * 1024 * 1024:
+            raise AppException.BadRequestException(error_message="file too large")
+        return file_size
 
     def login_user(self, obj_data: dict) -> dict:
         """
