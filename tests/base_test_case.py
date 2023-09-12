@@ -23,6 +23,7 @@ from app.repositories import (
     AdminAccountRepository,
     BusinessAccountRepository,
     IndividualAccountRepository,
+    ObjectStorageLogRepository,
     PlanSubscriptionRepository,
     RoleRepository,
     UserAccountRepository,
@@ -33,7 +34,7 @@ from tests.data import (
     RoleTestData,
     UserAccountTestData,
 )
-from tests.utils import MockKeycloakAuthService, MockSideEffects
+from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffects
 
 
 @pytest.mark.usefixtures("app")
@@ -96,7 +97,6 @@ class BaseTestCase(MockSideEffects):
         self.commit_data_model(self.role_model)
         self.commit_data_model(self.admin_account_model)
         self.commit_data_model(self.role_admin_model)
-        # self.commit_data_model(self.role_new_role_model)
         self.commit_data_model(self.super_admin_account_role_model)
         self.commit_data_model(self.account_role_model)
         self.commit_data_model(self.admin_account_role_model)
@@ -120,6 +120,8 @@ class BaseTestCase(MockSideEffects):
         self.individual_account_repository = IndividualAccountRepository()
         self.business_account_repository = BusinessAccountRepository()
         self.mock_keycloak_auth = MockKeycloakAuthService()
+        self.mock_object_storage = MockObjectStorage()
+        self.object_storage_log_repository = ObjectStorageLogRepository()
         self.user_account_controller = UserAccountController(
             user_account_repository=self.user_account_repository,
             individual_account_repository=self.individual_account_repository,
@@ -127,6 +129,8 @@ class BaseTestCase(MockSideEffects):
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,
             account_role_repository=self.account_role_repository,
+            object_storage_service=self.mock_object_storage,
+            object_storage_log_repository=self.object_storage_log_repository,
         )
         self.admin_account_controller = AdminAccountController(
             user_account_repository=self.user_account_repository,

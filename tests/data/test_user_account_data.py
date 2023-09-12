@@ -1,3 +1,5 @@
+from fastapi import UploadFile
+
 from app.enums import AccountTypeEnum
 
 
@@ -113,3 +115,10 @@ class UserAccountTestData:
             "bus_address": {},
             "bus_cert": "string",
         }
+
+    def profile_avatar(self, file, filename):
+        return UploadFile(
+            file=file,
+            filename=filename,
+            headers={"content-type": "image/jpg"},
+        )

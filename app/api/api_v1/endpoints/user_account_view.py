@@ -3,7 +3,7 @@ import uuid
 from typing import Dict
 
 import pinject
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, UploadFile, status
 from fastapi.responses import HTMLResponse
 
 from app.controllers import UserAccountController
@@ -12,6 +12,7 @@ from app.repositories import (
     AccountRoleRepository,
     BusinessAccountRepository,
     IndividualAccountRepository,
+    ObjectStorageLogRepository,
     RoleRepository,
     UserAccountRepository,
 )
@@ -36,7 +37,7 @@ from app.schema.user_account_schema import (
     UserAccountIdSchema,
     UserAccountSchema,
 )
-from app.services import KeycloakAuthService, RedisService
+from app.services import KeycloakAuthService, ObjectStorageService, RedisService
 from app.utils import KeycloakJwtAuthentication, Page, Params, query_responses
 
 account_router = APIRouter()
@@ -51,8 +52,10 @@ obj_graph = pinject.new_object_graph(
         BusinessAccountRepository,
         RoleRepository,
         AccountRoleRepository,
+        ObjectStorageLogRepository,
         RedisService,
         KeycloakAuthService,
+        ObjectStorageService,
     ],
 )
 user_account_controller: UserAccountController = obj_graph.provide(UserAccountController)
@@ -128,11 +131,11 @@ def register_user(payload: AccountRegistrationSchema, request: Request):
     :return: The created user account information.
     :rtype: UserAccountSchema
     """
-    host = os.getenv("HOST_IP_ADDR", request.client.host)
-    host_port = os.getenv("HOST_PORT", request.url.port)
-    verification_url = f"{request.url.scheme}://{host}:{host_port}/api/v1/users/verify"
+    host_uri = os.getenv(
+        "HOST_URI", f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    )
     result = user_account_controller.register_user(
-        obj_data=payload.dict(), verification_url=verification_url
+        obj_data=payload.dict(), verification_url=f"{host_uri}/api/v1/users/verify"
     )
     return result
 
@@ -152,6 +155,24 @@ def verify_account(token: str) -> HTMLResponse:
     """
     result = user_account_controller.verify_account(token=token)
     return HTMLResponse(content=result, status_code=200)
+
+
+@account_router.get(
+    "/verification/resend", response_model=UserAccountSchema, responses=query_responses
+)
+def send_verification_link(
+    request: Request,
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
+) -> dict:
+    host_uri = os.getenv(
+        "HOST_URI", f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    )
+    result = user_account_controller.send_verification_link(
+        auth_user=current_user, verification_url=f"{host_uri}/api/v1/users/verify"
+    )
+    return result
 
 
 @account_router.post(
@@ -198,6 +219,21 @@ def setup_business_profile(
     """
     result = user_account_controller.setup_business_profile(
         auth_user=current_user, obj_data=payload.dict()
+    )
+    return result
+
+
+@account_router.post(
+    "/profile/avatar", response_model=UserAccountSchema, responses=query_responses
+)
+def setup_profile_avatar(
+    file: UploadFile,
+    current_user=Depends(  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+    ),
+) -> dict:
+    result = user_account_controller.setup_profile_avatar(
+        auth_user=current_user, file=file
     )
     return result
 

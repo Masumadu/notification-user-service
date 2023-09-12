@@ -54,6 +54,16 @@ class TestUserView(BaseTestCase):
         assert response.status_code == 200
 
     @pytest.mark.view
+    def test_send_verification_link(self, test_app):
+        response = test_app.get(
+            f"{account_base_url}/verification/resend", headers=self.headers
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
     def test_setup_individual_profile(self, mocker, test_app):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
@@ -80,6 +90,24 @@ class TestUserView(BaseTestCase):
             f"{account_base_url}/profile/business",
             headers=self.headers,
             json=self.user_account_test_data.setup_business_profile,
+        )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    @mock.patch(
+        "app.services.object_storage_service.ObjectStorageService.pre_signed_get"
+    )
+    @mock.patch("app.services.object_storage_service.ObjectStorageService.upload")
+    def test_setup_profile_avatar(self, mock_object_upload, mock_object_get, test_app):
+        mock_object_upload.side_effect = self.mock_object_storage.upload
+        mock_object_get.side_effect = self.mock_object_storage.pre_signed_get
+        response = test_app.post(
+            url=f"{account_base_url}/profile/avatar",
+            headers=self.headers,
+            files={"file": ("testing.jpg", "image/jpeg")},
         )
         response_data = response.json()
         assert response_data

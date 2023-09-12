@@ -1,3 +1,4 @@
+import tempfile
 import uuid
 
 import pytest
@@ -62,6 +63,24 @@ class TestUserAccountController(BaseTestCase):
         assert "not found" in not_found.value.error_message
 
     @pytest.mark.controller
+    def test_send_verification_link(self, test_app, caplog):
+        result = self.user_account_controller.send_verification_link(
+            auth_user=self.mock_decode_token(self.individual_account_model.id),
+            verification_url="link",
+        )
+        assert result
+        assert isinstance(result, UserAccountModel)
+
+    @pytest.mark.controller
+    def test_send_verification_link_account_notfound_exc(self, test_app):
+        with pytest.raises(AppException.NotFoundException) as not_found:
+            self.user_account_controller.send_verification_link(
+                auth_user=self.mock_decode_token(str(uuid.uuid4())),
+                verification_url="link",
+            )
+        assert not_found.value.status_code == 404
+
+    @pytest.mark.controller
     def test_setup_individual_profile(self, test_app, caplog):
         result = self.user_account_controller.setup_individual_profile(
             auth_user=self.mock_decode_token(self.individual_account_model.id),
@@ -79,6 +98,51 @@ class TestUserAccountController(BaseTestCase):
 
         assert result
         assert isinstance(result, dict)
+
+    @pytest.mark.controller
+    def test_setup_profile_avatar(self, test_app):
+        with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+            temp_file.write("data".encode("utf-8"))
+            result = self.user_account_controller.setup_profile_avatar(
+                auth_user=self.mock_decode_token(str(self.business_account_model.id)),
+                file=self.user_account_test_data.profile_avatar(
+                    file=temp_file, filename="testing.jpg"
+                ),
+            )
+
+        assert result
+        assert isinstance(result, UserAccountModel)
+
+    @pytest.mark.controller
+    def test_setup_profile_avatar_invalid_file_ext(self, test_app):
+        with pytest.raises(AppException.BadRequestException) as bad_request:
+            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+                temp_file.write("data".encode("utf-8"))
+                self.user_account_controller.setup_profile_avatar(
+                    auth_user=self.mock_decode_token(
+                        str(self.business_account_model.id)
+                    ),
+                    file=self.user_account_test_data.profile_avatar(
+                        file=temp_file, filename="testing.pdf"
+                    ),
+                )
+        assert bad_request.value.status_code == 400
+
+    @pytest.mark.controller
+    def test_setup_profile_avatar_invalid_file_size(self, test_app):
+        with pytest.raises(AppException.BadRequestException) as bad_request:
+            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
+                data = b"\x00" * 1024 * 1024 * 6
+                temp_file.write(data)
+                self.user_account_controller.setup_profile_avatar(
+                    auth_user=self.mock_decode_token(
+                        str(self.business_account_model.id)
+                    ),
+                    file=self.user_account_test_data.profile_avatar(
+                        file=temp_file, filename="testing.jpg"
+                    ),
+                )
+        assert bad_request.value.status_code == 400
 
     @pytest.mark.controller
     def test_login_user(self, test_app, caplog):
