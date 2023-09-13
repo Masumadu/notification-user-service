@@ -1,0 +1,56 @@
+stages:
+  - test
+  - build
+
+test:
+  stage: test
+  image: python:3.10  # Choose the Python version you need for testing
+  services:
+    - name: postgres:latest  # Use a PostgreSQL Docker image
+      
+      
+  script:
+    - export PIP_DEFAULT_TIMEOUT=100
+    - pip install poetry
+    - poetry install --no-root
+    - poetry run python -m alembic upgrade head
+    - poetry run coverage run -m pytest -v tests
+    - poetry run coverage report
+    - ./check_file_coverage.sh
+
+  variables:
+    FASTAPI_CONFIG: testing
+    TEST_DB_NAME: testdb
+    TEST_DB_HOST: localhost
+    TEST_DB_PORT: 5432
+    TEST_DB_USER: postgres
+    TEST_DB_PASSWORD: postgres
+    POSTGRES_DB: testdb
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_HOST_AUTH_METHOD: trust
+
+build:
+  stage: build
+  image: dharmendrakariya/dind:test1  # Use an image that includes Docker for the build stage
+  services:
+    - dharmendrakariya/dind:test1
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login privatedr.quantumgroupgh.com --username dk --password-stdin
+  script:
+    - export PIP_DEFAULT_TIMEOUT=100    
+    - service docker start
+    - docker pull $CI_REGISTRY/quantum-notification-user-server:$CI_COMMIT_BRANCH || true
+    - export SEMVER_VERSION=$(printf "0.0.%s" $CI_PIPELINE_ID)
+    - export BRANCH_NAME=$(echo $CI_COMMIT_REF_NAME | tr / -)
+    - export COMMIT_HASH=$(echo $CI_COMMIT_SHA | cut -c1-8)
+    - export DOCKER_TAG=${BRANCH_NAME}-${COMMIT_HASH}
+    - if [[ "$CI_COMMIT_REF_NAME" == "develop" ]]; then
+        docker build --network=host --cache-from $CI_REGISTRY/quantum-notification-user-server:$CI_COMMIT_BRANCH --tag $CI_REGISTRY/quantum-notification-user-server:$SEMVER_VERSION .;
+        docker push $CI_REGISTRY/quantum-notification-user-server:$SEMVER_VERSION;
+      else
+        echo "Docker build skipped because this is not the 'develop' branch.";
+      fi
+
+# only:
+#   - develop
