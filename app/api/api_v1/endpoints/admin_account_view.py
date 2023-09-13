@@ -25,7 +25,7 @@ from app.services import KeycloakAuthService, RedisService
 from app.utils import KeycloakJwtAuthentication, Page, Params, query_responses
 
 admin_router = APIRouter()
-admin_base_url = "/api/v1/admins"
+admin_base_url = "/user/api/v1/admins"
 
 obj_graph = pinject.new_object_graph(
     modules=None,

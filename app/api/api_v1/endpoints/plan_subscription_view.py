@@ -10,7 +10,7 @@ from app.schema import CreatePlanSubscriptionSchema, PlanSubscriptionSchema
 from app.utils import KeycloakJwtAuthentication, Page, Params
 
 plan_subscription_router = APIRouter()
-plan_subscription_base_url = "/api/v1/user/plan/subscription"
+plan_subscription_base_url = "/user/api/v1/users/plan/subscription"
 
 obj_graph = pinject.new_object_graph(
     modules=None,

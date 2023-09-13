@@ -20,9 +20,10 @@ APP_ROOT = Path(__file__).parent.parent
 
 def create_app():
     app = FastAPI(
-        title="Arch Notification User Service",
-        description="User Service for Arch Notification Server",
-        version="0.0.1",
+        title="Quantum Notification User Service",
+        description="provides identity and authentication",
+        version="1.0.0",
+        docs_url="/user/",
     )
     register_api_routers(app)
     register_middlewares(app)
@@ -35,7 +36,7 @@ def register_api_routers(app: FastAPI):
 
     @app.get("/", include_in_schema=False)
     def index():
-        return RedirectResponse("/docs")
+        return RedirectResponse("/user/")
 
     return None
 

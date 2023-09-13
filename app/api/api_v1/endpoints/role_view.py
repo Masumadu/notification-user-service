@@ -11,7 +11,7 @@ from app.schema import AccountRoleSchema, CreateRoleSchema, RoleSchema
 from app.utils import KeycloakJwtAuthentication
 
 role_router = APIRouter()
-role_base_url = "/api/v1/roles"
+role_base_url = "/user/api/v1/roles"
 
 obj_graph = pinject.new_object_graph(
     modules=None,

@@ -41,7 +41,7 @@ from app.services import KeycloakAuthService, ObjectStorageService, RedisService
 from app.utils import KeycloakJwtAuthentication, Page, Params, query_responses
 
 account_router = APIRouter()
-account_base_url = "/api/v1/users"
+account_base_url = "/user/api/v1/users"
 
 obj_graph = pinject.new_object_graph(
     modules=None,
