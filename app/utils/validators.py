@@ -29,5 +29,5 @@ def validate_password(password):
 
 
 def remove_none_fields(data: dict):
-    data = {key: value for key, value in data.items() if value is not None}
+    data = {key: value for key, value in data.items() if value}
     return data

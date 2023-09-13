@@ -19,17 +19,20 @@ from app.repositories import (
 from app.schema.user_account_schema import (
     AccountDetailSchema,
     AccountLoginSchema,
-    AccountRegistrationSchema,
     ApiKeySchema,
     ApiKeyStatusSchema,
     AuthTokenSchema,
     BusinessAccountSchema,
     BusinessProfileSchema,
+    BusinessProfileUpdateSchema,
+    BusinessRegistrationSchema,
     ChangePasswordSchema,
     ConfirmOtpResponseSchema,
     ConfirmOtpSchema,
     IndividualAccountSchema,
     IndividualProfileSchema,
+    IndividualProfileUpdateSchema,
+    IndividualRegistrationSchema,
     RefreshTokenSchema,
     ResetPasswordRequestSchema,
     ResetPasswordSchema,
@@ -114,12 +117,12 @@ def get_user_account(
 
 
 @account_router.post(
-    "/register",
+    "/individual",
     response_model=UserAccountSchema,
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
 )
-def register_user(payload: AccountRegistrationSchema, request: Request):
+def register_individual(payload: IndividualRegistrationSchema, request: Request):
     """
     Register a new user account.
 
@@ -134,7 +137,34 @@ def register_user(payload: AccountRegistrationSchema, request: Request):
     host_uri = os.getenv(
         "HOST_URI", f"{request.url.scheme}://{request.client.host}:{request.url.port}"
     )
-    result = user_account_controller.register_user(
+    result = user_account_controller.register_individual(
+        obj_data=payload.dict(), verification_url=f"{host_uri}/api/v1/users/verify"
+    )
+    return result
+
+
+@account_router.post(
+    "/business",
+    response_model=UserAccountSchema,
+    status_code=status.HTTP_201_CREATED,
+    responses=query_responses,
+)
+def register_business(payload: BusinessRegistrationSchema, request: Request):
+    """
+    Register a new user account.
+
+    :param payload: The registration data for the new user account.
+    :type payload: AccountRegistrationSchema
+    :param request: The incoming request.
+    :type request: Request
+
+    :return: The created user account information.
+    :rtype: UserAccountSchema
+    """
+    host_uri = os.getenv(
+        "HOST_URI", f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    )
+    result = user_account_controller.register_business(
         obj_data=payload.dict(), verification_url=f"{host_uri}/api/v1/users/verify"
     )
     return result
@@ -175,11 +205,13 @@ def send_verification_link(
     return result
 
 
-@account_router.post(
-    "/profile/individual", response_model=UserAccountIdSchema, responses=query_responses
+@account_router.patch(
+    "/profile/individual",
+    response_model=IndividualProfileSchema,
+    responses=query_responses,
 )
-def setup_individual_profile(
-    payload: IndividualProfileSchema,
+def update_individual_profile(
+    payload: IndividualProfileUpdateSchema,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
     ),
@@ -193,17 +225,17 @@ def setup_individual_profile(
     :return: A dictionary containing the ID of the created individual profile.
     :rtype: dict
     """
-    result = user_account_controller.setup_individual_profile(
+    result = user_account_controller.update_individual_profile(
         auth_user=current_user, obj_data=payload.dict()
     )
     return result
 
 
-@account_router.post(
-    "/profile/business", response_model=UserAccountIdSchema, responses=query_responses
+@account_router.patch(
+    "/profile/business", response_model=BusinessProfileSchema, responses=query_responses
 )
-def setup_business_profile(
-    payload: BusinessProfileSchema,
+def update_business_profile(
+    payload: BusinessProfileUpdateSchema,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
     ),
@@ -217,7 +249,7 @@ def setup_business_profile(
     :return: A dictionary containing the ID of the created business profile.
     :rtype: dict
     """
-    result = user_account_controller.setup_business_profile(
+    result = user_account_controller.update_business_profile(
         auth_user=current_user, obj_data=payload.dict()
     )
     return result
@@ -271,7 +303,7 @@ def refresh_access_token(payload: RefreshTokenSchema) -> dict:
 
 
 @account_router.get(
-    "/profile/individual",
+    "/individual/account",
     response_model=IndividualAccountSchema,
     responses=query_responses,
 )
@@ -291,7 +323,7 @@ def individual_account(
 
 
 @account_router.get(
-    "/profile/business", response_model=BusinessAccountSchema, responses=query_responses
+    "/business/account", response_model=BusinessAccountSchema, responses=query_responses
 )
 def business_account(
     current_user=Depends(  # noqa

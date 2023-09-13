@@ -7,7 +7,7 @@ from fastapi_pagination import Page
 from app import constants
 from app.core.exceptions import AppException
 from app.enums import AccountStatusEnum
-from app.models import UserAccountModel
+from app.models import BusinessAccountModel, IndividualAccountModel, UserAccountModel
 from app.utils import Params
 from tests.base_test_case import BaseTestCase
 
@@ -38,9 +38,17 @@ class TestUserAccountController(BaseTestCase):
         assert "not found" in not_found.value.error_message
 
     @pytest.mark.controller
-    def test_register_user(self, test_app, caplog):
-        result = self.user_account_controller.register_user(
-            obj_data=self.user_account_test_data.register_user, verification_url=""
+    def test_register_individual(self, test_app, caplog):
+        result = self.user_account_controller.register_individual(
+            obj_data=self.user_account_test_data.register_individual, verification_url=""
+        )
+        assert result
+        assert isinstance(result, UserAccountModel)
+
+    @pytest.mark.controller
+    def test_register_business(self, test_app, caplog):
+        result = self.user_account_controller.register_business(
+            obj_data=self.user_account_test_data.register_business, verification_url=""
         )
         assert result
         assert isinstance(result, UserAccountModel)
@@ -81,23 +89,41 @@ class TestUserAccountController(BaseTestCase):
         assert not_found.value.status_code == 404
 
     @pytest.mark.controller
-    def test_setup_individual_profile(self, test_app, caplog):
-        result = self.user_account_controller.setup_individual_profile(
-            auth_user=self.mock_decode_token(self.individual_account_model.id),
-            obj_data=self.user_account_test_data.setup_individual_profile,
+    def test_update_individual_profile(self, test_app, caplog):
+        result = self.user_account_controller.update_individual_profile(
+            auth_user=self.mock_decode_token(self.individual_profile_model.user_id),
+            obj_data=self.user_account_test_data.update_individual_profile,
         )
         assert result
-        assert isinstance(result, dict)
+        assert isinstance(result, IndividualAccountModel)
 
     @pytest.mark.controller
-    def test_setup_business_profile(self, test_app, caplog):
-        result = self.user_account_controller.setup_business_profile(
-            auth_user=self.mock_decode_token(self.business_account_model.id),
-            obj_data=self.user_account_test_data.setup_business_profile,
+    def test_update_individual_profile_notfound_exc(self, test_app):
+        with pytest.raises(AppException.NotFoundException) as not_found:
+            self.user_account_controller.update_individual_profile(
+                auth_user=self.mock_decode_token(self.individual_profile_model.id),
+                obj_data=self.user_account_test_data.update_individual_profile,
+            )
+        assert not_found.value.status_code == 404
+
+    @pytest.mark.controller
+    def test_update_business_profile(self, test_app, caplog):
+        result = self.user_account_controller.update_business_profile(
+            auth_user=self.mock_decode_token(self.business_profile_model.user_id),
+            obj_data=self.user_account_test_data.update_business_profile,
         )
 
         assert result
-        assert isinstance(result, dict)
+        assert isinstance(result, BusinessAccountModel)
+
+    @pytest.mark.controller
+    def test_update_business_profile_notfound_exc(self, test_app):
+        with pytest.raises(AppException.NotFoundException) as not_found:
+            self.user_account_controller.update_business_profile(
+                auth_user=self.mock_decode_token(self.individual_profile_model.id),
+                obj_data=self.user_account_test_data.update_business_profile,
+            )
+        assert not_found.value.status_code == 404
 
     @pytest.mark.controller
     def test_setup_profile_avatar(self, test_app):

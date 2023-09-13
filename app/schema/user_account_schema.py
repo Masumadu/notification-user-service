@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import List, Optional, Union
 
 from pydantic import BaseModel, EmailStr, root_validator, validator
@@ -66,25 +66,41 @@ class AuthTokenSchema(BaseModel):
 class IndividualProfileSchema(BaseModel):
     first_name: str
     last_name: str
-    date_of_birth: Optional[datetime]
-    address: Optional[dict]
+    date_of_birth: date = None
+    address: dict = None
 
     class Config:
         orm_mode = True
+
+
+class IndividualProfileUpdateSchema(BaseModel):
+    first_name: str = None
+    last_name: str = None
+    date_of_birth: date = None
+    address: dict = None
+
+
+class IndividualRegistrationSchema(AccountRegistrationSchema, IndividualProfileSchema):
+    ...
 
 
 class BusinessProfileSchema(BaseModel):
     bus_name: str
-    bus_phone: str
-    bus_email: EmailStr
-    bus_category: Optional[str]
-    bus_address: Optional[dict]
-    bus_cert: Optional[str]
-
-    _phone_validator = validator("bus_phone", allow_reuse=True)(validate_phone_number)
+    bus_category: str = None
+    bus_address: str = None
 
     class Config:
         orm_mode = True
+
+
+class BusinessRegistrationSchema(AccountRegistrationSchema, BusinessProfileSchema):
+    ...
+
+
+class BusinessProfileUpdateSchema(BaseModel):
+    bus_name: str = None
+    bus_category: str = None
+    bus_address: str = None
 
 
 class RefreshTokenSchema(BaseModel):
