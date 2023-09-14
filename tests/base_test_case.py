@@ -14,6 +14,8 @@ from app.controllers import (
 from app.core.database import Base, engine, get_db_session
 from app.models import (
     AccountRoleModel,
+    BusinessAccountModel,
+    IndividualAccountModel,
     PlanSubscriptionModel,
     RoleModel,
     UserAccountModel,
@@ -68,8 +70,14 @@ class BaseTestCase(MockSideEffects):
         self.individual_account_model = UserAccountModel(
             **self.user_account_test_data.existing_individual
         )
+        self.individual_profile_model = IndividualAccountModel(
+            **self.user_account_test_data.existing_individual_profile
+        )
         self.business_account_model = UserAccountModel(
             **self.user_account_test_data.existing_business
+        )
+        self.business_profile_model = BusinessAccountModel(
+            **self.user_account_test_data.existing_business_profile
         )
         self.admin_account_model = UserAccountModel(
             **self.user_account_test_data.existing_admin
@@ -93,6 +101,8 @@ class BaseTestCase(MockSideEffects):
 
         self.commit_data_model(self.business_account_model)
         self.commit_data_model(self.individual_account_model)
+        self.commit_data_model(self.individual_profile_model)
+        self.commit_data_model(self.business_profile_model)
         self.commit_data_model(self.account_without_role)
         self.commit_data_model(self.role_model)
         self.commit_data_model(self.admin_account_model)

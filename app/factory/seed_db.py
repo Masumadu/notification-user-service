@@ -28,6 +28,7 @@ def super_admin_account(db_session):
         ),
         password=os.getenv("SUPER_ADMIN_PASSWORD", "Super@dm1n"),
         temporal_password=True,
+        is_verified=True,
         type=AccountTypeEnum.admin,
     )
     db_session.add(model_obj)

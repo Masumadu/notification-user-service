@@ -21,11 +21,8 @@ class BusinessAccountModel(Base):
         GUID, sa.ForeignKey("user_accounts.id"), nullable=False, unique=True, index=True
     )
     bus_name = sa.Column(sa.String, nullable=False, unique=True, index=True)
-    bus_email = sa.Column(sa.String, nullable=False, unique=True, index=True)
-    bus_phone = sa.Column(sa.String, nullable=False, unique=True)
     bus_category = sa.Column(sa.String)
     bus_address = sa.Column(JSONB)
-    bus_cert = sa.Column(sa.String)
     created_by = sa.Column(GUID, nullable=False)
     created_at = sa.Column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()

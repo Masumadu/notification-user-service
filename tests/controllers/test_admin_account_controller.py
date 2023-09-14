@@ -20,7 +20,7 @@ class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_create_account(self, test_app, caplog):
         result = self.admin_account_controller.create_account(
-            obj_data=self.user_account_test_data.register_user
+            obj_data=self.user_account_test_data.register_admin
         )
         assert result
         assert isinstance(result, UserAccountModel)

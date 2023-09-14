@@ -27,7 +27,14 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService, ObjectStorageService
-from app.utils import Params, create_directory, decode_token, file_exist, generate_token
+from app.utils import (
+    Params,
+    create_directory,
+    decode_token,
+    file_exist,
+    generate_token,
+    remove_none_fields,
+)
 from config import settings
 
 EMAIL_TEMPLATE_DIR = "templates/email"
@@ -85,36 +92,79 @@ class UserAccountController(Notifier):
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
 
-    def register_user(self, obj_data: dict, verification_url: str) -> UserAccountModel:
-        """
-        Register a new user.
-
-        :param obj_data: The user data.
-        :type obj_data: dict
-
-        :param verification_url: The verification link to be sent to the user.
-        :type verification_url: str
-
-        :return: The created user account model.
-        :rtype: UserAccountModel
-        """
+    def register_individual(
+        self, obj_data: dict, verification_url: str
+    ) -> UserAccountModel:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
+        obj_data = remove_none_fields(data=obj_data)
         result = self.user_account_repository.create(
             obj_in={
-                "phone": obj_data.get("phone"),
-                "email": obj_data.get("email"),
+                "phone": obj_data.pop("phone"),
+                "email": obj_data.pop("email"),
                 "password": obj_data.get("password"),
+                "type": AccountTypeEnum.individual,
             }
         )
-        self.__assign_user_role(user_id=result.id)
         auth_user: dict = self.keycloak_auth_service.create_user(
-            obj_data={"username": str(result.id), "password": obj_data.get("password")}
+            obj_data={"username": str(result.id), "password": obj_data.pop("password")}
         )
         self.user_account_repository.update_by_id(
             obj_id=str(result.id), obj_in={"auth_provider_id": auth_user.get("id")}
         )
+        obj_data["user_id"] = result.id
+        obj_data["created_by"] = result.id
+        obj_data["updated_by"] = result.id
+        self.individual_account_repository.create(obj_in=obj_data)
+        self.__assign_user_role(user_id=result.id)
+        token = generate_token(
+            payload={
+                "id": str(result.id),
+                "exp": datetime.utcnow() + timedelta(minutes=5),
+            }
+        )
+        self.notify(
+            EmailNotificationHandler(
+                recipients=[result.email],
+                template_name="account_verification.html",
+                plain_text=None,
+                metadata={
+                    "user_id": str(result.id),
+                    "email": result.email,
+                    "verification_link": f"{verification_url}/{token}",
+                    "subject": "Verify Account",
+                },
+            )
+        )
+        return result
+
+    def register_business(
+        self, obj_data: dict, verification_url: str
+    ) -> UserAccountModel:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+
+        obj_data = remove_none_fields(data=obj_data)
+        result = self.user_account_repository.create(
+            obj_in={
+                "phone": obj_data.pop("phone"),
+                "email": obj_data.pop("email"),
+                "password": obj_data.get("password"),
+                "type": AccountTypeEnum.business,
+            }
+        )
+        auth_user: dict = self.keycloak_auth_service.create_user(
+            obj_data={"username": str(result.id), "password": obj_data.pop("password")}
+        )
+        self.user_account_repository.update_by_id(
+            obj_id=str(result.id), obj_in={"auth_provider_id": auth_user.get("id")}
+        )
+        obj_data["user_id"] = result.id
+        obj_data["created_by"] = result.id
+        obj_data["updated_by"] = result.id
+        self.business_account_repository.create(obj_in=obj_data)
+        self.__assign_user_role(user_id=result.id)
         token = generate_token(
             payload={
                 "id": str(result.id),
@@ -221,7 +271,9 @@ class UserAccountController(Notifier):
                 error_message="account already verified"
             )
 
-    def setup_individual_profile(self, auth_user: dict, obj_data: dict) -> dict:
+    def update_individual_profile(
+        self, auth_user: dict, obj_data: dict
+    ) -> UserAccountModel:
         """
         Set up an individual profile for a user.
 
@@ -239,17 +291,17 @@ class UserAccountController(Notifier):
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
-        user_id: str = auth_user.get("preferred_username")
-        obj_data["user_id"] = user_id
-        obj_data["created_by"] = user_id
-        obj_data["updated_by"] = user_id
-        result = self.individual_account_repository.create(obj_in=obj_data)
-        self.user_account_repository.update_by_id(
-            obj_id=str(result.user_id), obj_in={"type": AccountTypeEnum.individual}
-        )
-        return {"id": result.user_id}
+        try:
+            obj_data = remove_none_fields(data=obj_data)
+            user_id: str = auth_user.get("preferred_username")
+            result = self.individual_account_repository.update(
+                filter_params={"user_id": user_id}, obj_in=obj_data
+            )
+            return result
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(error_message="account not found")
 
-    def setup_business_profile(self, auth_user: dict, obj_data: dict) -> dict:
+    def update_business_profile(self, auth_user: dict, obj_data: dict) -> dict:
         """
         Sets up a business profile.
 
@@ -265,16 +317,15 @@ class UserAccountController(Notifier):
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
-
-        user_id: str = auth_user.get("preferred_username")
-        obj_data["user_id"] = user_id
-        obj_data["created_by"] = user_id
-        obj_data["updated_by"] = user_id
-        result = self.business_account_repository.create(obj_in=obj_data)
-        self.user_account_repository.update_by_id(
-            obj_id=str(result.user_id), obj_in={"type": AccountTypeEnum.business}
-        )
-        return {"id": result.user_id}
+        try:
+            obj_data = remove_none_fields(data=obj_data)
+            user_id: str = auth_user.get("preferred_username")
+            result = self.business_account_repository.update(
+                filter_params={"user_id": user_id}, obj_in=obj_data
+            )
+            return result
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(error_message="account not found")
 
     def setup_profile_avatar(self, auth_user: dict, file: UploadFile) -> dict:
         assert file, constants.ASSERT_OBJECT_IS_NULL

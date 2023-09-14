@@ -35,6 +35,25 @@ class UserAccountTestData:
         }
 
     @property
+    def existing_individual_profile(self):
+        return {
+            "user_id": self.existing_individual.get("id"),
+            "first_name": "first name",
+            "last_name": "last name",
+            "created_by": self.existing_individual.get("id"),
+            "updated_by": self.existing_individual.get("id"),
+        }
+
+    @property
+    def existing_business_profile(self):
+        return {
+            "user_id": self.existing_business.get("id"),
+            "bus_name": "testing",
+            "created_by": self.existing_individual.get("id"),
+            "updated_by": self.existing_individual.get("id"),
+        }
+
+    @property
     def account_without_role(self):
         return {
             "id": "4fa85f64-5717-4562-b3fc-2c963f66afa3",
@@ -67,15 +86,33 @@ class UserAccountTestData:
         }
 
     @property
-    def register_user(self):
+    def register_individual(self):
         return {
-            "username": "string",
             "phone": "0500000000",
             "email": "usser@example.com",
             "password": "String@123",
             "first_name": "string",
             "last_name": "string",
-            "type": "user",
+        }
+
+    @property
+    def register_business(self):
+        return {
+            "phone": "0500000000",
+            "email": "usser@example.com",
+            "password": "String@123",
+            "bus_name": "string",
+        }
+
+    @property
+    def register_admin(self):
+        return {
+            "username": "admin",
+            "phone": "0500000000",
+            "email": "usser@example.com",
+            "password": "String@123",
+            "first_name": "string",
+            "last_name": "string",
         }
 
     @property
@@ -97,24 +134,12 @@ class UserAccountTestData:
         return {"phone": "string5363", "password": "123"}
 
     @property
-    def setup_individual_profile(self):
-        return {
-            "first_name": "string",
-            "last_name": "string",
-            "date_of_birth": "2023-07-05T14:45:40.121Z",
-            "address": {},
-        }
+    def update_individual_profile(self):
+        return {"first_name": "string", "last_name": "string"}
 
     @property
-    def setup_business_profile(self):
-        return {
-            "bus_name": "string",
-            "bus_phone": "0249000000",
-            "bus_email": "user1@example.com",
-            "bus_category": "string",
-            "bus_address": {},
-            "bus_cert": "string",
-        }
+    def update_business_profile(self):
+        return {"bus_name": "string", "bus_category": "string"}
 
     def profile_avatar(self, file, filename):
         return UploadFile(

@@ -45,7 +45,7 @@ class TestAdminAccountView(BaseTestCase):
         response = test_app.post(
             f"{admin_base_url}",
             headers=self.headers,
-            json=self.user_account_test_data.register_user,
+            json=self.user_account_test_data.register_admin,
         )
         response_data = response.json()
         assert response_data
