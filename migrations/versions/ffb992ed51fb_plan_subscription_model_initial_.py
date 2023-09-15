@@ -1,8 +1,8 @@
 """plan_subscription_model_initial_migration
 
-Revision ID: 8d8556ada0a1
-Revises: 5fe2d2dc007a
-Create Date: 2023-08-25 11:14:23.299557
+Revision ID: ffb992ed51fb
+Revises: 8fa7e4b1a31e
+Create Date: 2023-09-15 09:56:42.606370
 
 """
 import sqlalchemy as sa
@@ -11,8 +11,8 @@ from alembic import op
 import app
 
 # revision identifiers, used by Alembic.
-revision = "8d8556ada0a1"
-down_revision = "5fe2d2dc007a"
+revision = "ffb992ed51fb"
+down_revision = "8fa7e4b1a31e"
 branch_labels = None
 depends_on = None
 
@@ -44,7 +44,7 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
             nullable=False,
         ),
-        sa.Column("updated_by", app.utils.guid.GUID(), nullable=True),
+        sa.Column("updated_by", app.utils.guid.GUID(), nullable=False),
         sa.Column(
             "updated_at",
             sa.DateTime(timezone=True),
@@ -52,8 +52,7 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.ForeignKeyConstraint(
-            ["user_id"],
-            ["user_accounts.id"],
+            ["user_id"], ["user_accounts.id"], name="user_subscription_fkey"
         ),
         sa.PrimaryKeyConstraint("id"),
     )

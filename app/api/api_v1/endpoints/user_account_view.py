@@ -98,7 +98,6 @@ def get_user_account(
             roles=[
                 AccountRoleEnum.super_admin,
                 AccountRoleEnum.admin,
-                AccountRoleEnum.user,
             ]
         )
     ),

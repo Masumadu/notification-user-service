@@ -10,7 +10,11 @@ class PlanSubscriptionModel(Base):
     __tablename__ = "plan_subscriptions"
     id = sa.Column(GUID, primary_key=True, default=uuid.uuid4, index=True)
     user_id = sa.Column(
-        GUID, sa.ForeignKey("user_accounts.id"), nullable=False, unique=True, index=True
+        GUID,
+        sa.ForeignKey("user_accounts.id", name="user_subscription_fkey"),
+        nullable=False,
+        unique=True,
+        index=True,
     )
     sms_plan_id = sa.Column(GUID, index=True)
     email_plan_id = sa.Column(GUID, index=True)
@@ -29,7 +33,7 @@ class PlanSubscriptionModel(Base):
     created_at = sa.Column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
-    updated_by = sa.Column(GUID)
+    updated_by = sa.Column(GUID, nullable=False)
     updated_at = sa.Column(
         sa.DateTime(timezone=True),
         nullable=False,

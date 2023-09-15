@@ -18,7 +18,11 @@ class IndividualAccountModel(Base):
     __tablename__ = "individual_accounts"
     id = sa.Column(GUID, primary_key=True, default=uuid.uuid4)
     user_id = sa.Column(
-        GUID, sa.ForeignKey("user_accounts.id"), nullable=False, unique=True, index=True
+        GUID,
+        sa.ForeignKey("user_accounts.id", name="individual_user_fkey"),
+        nullable=False,
+        unique=True,
+        index=True,
     )
     first_name = sa.Column(sa.String, nullable=False)
     last_name = sa.Column(sa.String, nullable=False)
@@ -28,7 +32,7 @@ class IndividualAccountModel(Base):
     created_at = sa.Column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
-    updated_by = sa.Column(GUID)
+    updated_by = sa.Column(GUID, nullable=False)
     updated_at = sa.Column(
         sa.DateTime(timezone=True),
         nullable=False,

@@ -14,11 +14,11 @@ class RoleModel(Base):
         sa.Enum(AccountRoleEnum, name="account_role"), nullable=False, unique=True
     )
     description = sa.Column(sa.String)
-    created_by = sa.Column(GUID)
+    created_by = sa.Column(GUID, nullable=False)
     created_at = sa.Column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
-    updated_by = sa.Column(GUID)
+    updated_by = sa.Column(GUID, nullable=False)
     updated_at = sa.Column(
         sa.DateTime(timezone=True),
         nullable=False,

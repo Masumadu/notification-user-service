@@ -59,6 +59,7 @@ class AdminAccountController(Notifier):
                 "user_id": result.id,
                 "first_name": obj_data.get("first_name"),
                 "last_name": obj_data.get("last_name"),
+                "updated_by": result.id,
             }
         )
         auth_user: dict = self.keycloak_auth_service.create_user(
@@ -89,6 +90,13 @@ class AdminAccountController(Notifier):
             self.__verify_account_status(account=user_account)
             result: dict = self.keycloak_auth_service.get_token(
                 obj_data={"username": user_account.id, "password": password}
+            )
+            self.user_account_repository.update_by_id(
+                obj_id=str(user_account.id),
+                obj_in={
+                    "last_active": datetime.now(),
+                    "status": AccountStatusEnum.active,
+                },
             )
             result["id"] = user_account.id
             return result
@@ -225,10 +233,11 @@ class AdminAccountController(Notifier):
         try:
             result: AdminAccountModel = self.admin_account_repository.update(
                 filter_params={"user_id": user_id},
-                obj_in=obj_data,
+                obj_in={**obj_data, "updated_by": user_id},
             )
         except AppException.NotFoundException:
             obj_data["user_id"] = user_id
+            obj_data["updated_by"] = user_id
             result = self.admin_account_repository.create(obj_in=obj_data)
         self.user_account_repository.redis_service.delete(user_id)
         self.user_account_repository.get_by_id(user_id)

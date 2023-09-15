@@ -18,7 +18,11 @@ class BusinessAccountModel(Base):
     __tablename__ = "business_accounts"
     id = sa.Column(GUID, primary_key=True, default=uuid.uuid4)
     user_id = sa.Column(
-        GUID, sa.ForeignKey("user_accounts.id"), nullable=False, unique=True, index=True
+        GUID,
+        sa.ForeignKey("user_accounts.id", name="business_user_fkey"),
+        nullable=False,
+        unique=True,
+        index=True,
     )
     bus_name = sa.Column(sa.String, nullable=False, unique=True, index=True)
     bus_category = sa.Column(sa.String)

@@ -1,8 +1,8 @@
 """user_account_model_initial_migration
 
-Revision ID: c013173fb439
+Revision ID: 09b51db821db
 Revises:
-Create Date: 2023-07-07 11:53:09.623404
+Create Date: 2023-09-15 09:18:31.556762
 
 """
 import sqlalchemy as sa
@@ -12,7 +12,7 @@ from sqlalchemy.dialects import postgresql
 import app
 
 # revision identifiers, used by Alembic.
-revision = "c013173fb439"
+revision = "09b51db821db"
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -23,17 +23,22 @@ def upgrade() -> None:
     op.create_table(
         "user_accounts",
         sa.Column("id", app.utils.guid.GUID(), nullable=False),
+        sa.Column("username", sa.String(), nullable=True),
         sa.Column("email", sa.String(), nullable=False),
         sa.Column("phone", sa.String(), nullable=False),
         sa.Column("password", sa.String(), nullable=False),
-        sa.Column("avatar", sa.String(), nullable=True),
+        sa.Column("password_expiry", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("temporal_password", sa.Boolean(), nullable=False),
+        sa.Column("avatar_id", sa.String(), nullable=True),
         sa.Column("auth_provider_id", app.utils.guid.GUID(), nullable=True),
         sa.Column("is_verified", sa.Boolean(), nullable=False),
         sa.Column("api_key", sa.String(), nullable=True),
-        sa.Column("api_key_enabled", sa.Boolean(), nullable=True),
+        sa.Column("api_key_enabled", sa.Boolean(), nullable=False),
         sa.Column("last_active", sa.DateTime(), nullable=True),
         sa.Column(
-            "type", sa.Enum("individual", "business", name="account_type"), nullable=True
+            "type",
+            sa.Enum("individual", "business", "admin", name="account_type"),
+            nullable=False,
         ),
         sa.Column("comment", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
         sa.Column("security_token", sa.String(), nullable=True),
@@ -70,6 +75,7 @@ def upgrade() -> None:
         sa.Column("deleted_at", sa.DateTime(), nullable=True),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("auth_provider_id"),
+        sa.UniqueConstraint("username"),
     )
     op.create_index(
         op.f("ix_user_accounts_email"), "user_accounts", ["email"], unique=True
@@ -85,6 +91,4 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_user_accounts_phone"), table_name="user_accounts")
     op.drop_index(op.f("ix_user_accounts_email"), table_name="user_accounts")
     op.drop_table("user_accounts")
-    op.execute("DROP TYPE account_type;")
-    op.execute("DROP TYPE account_status;")
     # ### end Alembic commands ###
