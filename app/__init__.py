@@ -24,6 +24,7 @@ def create_app():
         description="provides identity and authentication",
         version="1.0.0",
         docs_url="/user/",
+        openapi_url="/user/openapi.json",
     )
     register_api_routers(app)
     register_middlewares(app)
