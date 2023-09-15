@@ -1,8 +1,8 @@
 """account_role_model_initial_migration
 
-Revision ID: 26efedd892cb
-Revises: c6b8516034f8
-Create Date: 2023-07-18 08:42:36.550985
+Revision ID: 8fa7e4b1a31e
+Revises: f0fbd6f6b6d0
+Create Date: 2023-09-15 09:56:15.181020
 
 """
 import sqlalchemy as sa
@@ -11,8 +11,8 @@ from alembic import op
 import app
 
 # revision identifiers, used by Alembic.
-revision = "26efedd892cb"
-down_revision = "c6b8516034f8"
+revision = "8fa7e4b1a31e"
+down_revision = "f0fbd6f6b6d0"
 branch_labels = None
 depends_on = None
 
@@ -24,27 +24,23 @@ def upgrade() -> None:
         sa.Column("id", app.utils.guid.GUID(), nullable=False),
         sa.Column("user_id", app.utils.guid.GUID(), nullable=False),
         sa.Column("role_id", app.utils.guid.GUID(), nullable=False),
-        sa.Column("created_by", app.utils.guid.GUID(), nullable=True),
+        sa.Column("created_by", app.utils.guid.GUID(), nullable=False),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
             server_default=sa.text("now()"),
             nullable=False,
         ),
-        sa.Column("updated_by", sa.String(), nullable=True),
+        sa.Column("updated_by", app.utils.guid.GUID(), nullable=False),
         sa.Column(
             "updated_at",
             sa.DateTime(timezone=True),
             server_default=sa.text("now()"),
             nullable=False,
         ),
+        sa.ForeignKeyConstraint(["role_id"], ["roles.id"], name="account_role_fkey"),
         sa.ForeignKeyConstraint(
-            ["role_id"],
-            ["roles.id"],
-        ),
-        sa.ForeignKeyConstraint(
-            ["user_id"],
-            ["user_accounts.id"],
+            ["user_id"], ["user_accounts.id"], name="account_user_fkey"
         ),
         sa.PrimaryKeyConstraint("id"),
     )

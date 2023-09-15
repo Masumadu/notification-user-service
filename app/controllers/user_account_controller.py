@@ -895,7 +895,12 @@ class UserAccountController(Notifier):
         try:
             role = self.role_repository.find(filter_param={"name": AccountRoleEnum.user})
             self.account_role_repository.create(
-                obj_in={"user_id": user_id, "role_id": role.id}
+                obj_in={
+                    "user_id": user_id,
+                    "role_id": role.id,
+                    "created_by": user_id,
+                    "updated_by": user_id,
+                }
             )
         except AppException.NotFoundException:
             raise AppException.BadRequestException(error_message="user role not found")

@@ -96,7 +96,7 @@ def refresh_access_token(payload: RefreshTokenSchema) -> dict:
     return result
 
 
-@admin_router.put("", response_model=AdminProfileSchema, responses=query_responses)
+@admin_router.patch("", response_model=AdminProfileSchema, responses=query_responses)
 def update_account_profile(
     payload: AdminProfileUpdateSchema,
     current_user=Depends(  # noqa

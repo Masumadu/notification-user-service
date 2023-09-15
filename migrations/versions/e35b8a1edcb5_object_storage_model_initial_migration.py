@@ -1,8 +1,8 @@
-"""object_storage_log_model_initial_migration
+"""object_storage_model_initial_migration
 
-Revision ID: e1e40e8786a3
-Revises: 8d8556ada0a1
-Create Date: 2023-09-12 10:43:17.671282
+Revision ID: e35b8a1edcb5
+Revises: ffb992ed51fb
+Create Date: 2023-09-15 09:57:14.422105
 
 """
 import sqlalchemy as sa
@@ -12,8 +12,8 @@ from sqlalchemy.dialects import postgresql
 import app
 
 # revision identifiers, used by Alembic.
-revision = "e1e40e8786a3"
-down_revision = "8d8556ada0a1"
+revision = "e35b8a1edcb5"
+down_revision = "ffb992ed51fb"
 branch_labels = None
 depends_on = None
 

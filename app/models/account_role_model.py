@@ -3,27 +3,31 @@ import uuid
 import sqlalchemy as sa
 
 from app.core.database import Base, get_db_session
-
-# from app.enums import AccountRoleEnum
 from app.utils import GUID
 
 from .role_model import RoleModel
-
-# from .user_account_model import UserAccountModel
 
 
 class AccountRoleModel(Base):
     __tablename__ = "account_roles"
     id = sa.Column(GUID, primary_key=True, default=uuid.uuid4)
     user_id = sa.Column(
-        GUID, sa.ForeignKey("user_accounts.id"), nullable=False, index=True
+        GUID,
+        sa.ForeignKey("user_accounts.id", name="account_user_fkey"),
+        nullable=False,
+        index=True,
     )
-    role_id = sa.Column(GUID, sa.ForeignKey("roles.id"), nullable=False, index=True)
-    created_by = sa.Column(GUID)
+    role_id = sa.Column(
+        GUID,
+        sa.ForeignKey("roles.id", name="account_role_fkey"),
+        nullable=False,
+        index=True,
+    )
+    created_by = sa.Column(GUID, nullable=False)
     created_at = sa.Column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
-    updated_by = sa.Column(sa.String)
+    updated_by = sa.Column(GUID, nullable=False)
     updated_at = sa.Column(
         sa.DateTime(timezone=True),
         nullable=False,

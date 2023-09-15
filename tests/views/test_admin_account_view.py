@@ -87,7 +87,7 @@ class TestAdminAccountView(BaseTestCase):
             "app.utils.auth.jwt.decode",
             return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
-        response = test_app.put(
+        response = test_app.patch(
             f"{admin_base_url}",
             headers=self.headers,
             json={
