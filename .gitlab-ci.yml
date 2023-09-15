@@ -56,12 +56,13 @@ build:
 
 deploy:
   stage: deploy
+  image: bitnami/kubectl:latest
   script:
     - echo "$KUBE_CONFIG" | base64 -d > kubeconfig.yml  # Decode and create kubeconfig file
     - export KUBECONFIG=$(pwd)/kubeconfig.yml  # Set KUBECONFIG environment variable
     - kubectl config use-context your-context-name  # Set the desired context in your kubeconfig
     - if [[ "$CI_COMMIT_REF_NAME" == "develop" ]]; then
-        kubectl delete pod -n notification-server -l app=quantum-notification-user-server --force
+        kubectl delete pod -n notification-server -l app=quantum-notification-user-server --force;
       else
         echo "Deploy skipped because this is not the 'develop' branch.";
       fi
