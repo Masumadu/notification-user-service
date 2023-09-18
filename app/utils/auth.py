@@ -23,13 +23,13 @@ class KeycloakJwtAuthentication(HTTPBearer):
                 raise AppException.UnauthorizedException(
                     error_message="invalid authentication scheme"
                 )
-            payload = self.decode_token(token=credentials.credentials)
+            payload = self.decode_jwt(token=credentials.credentials)
             self.validate_role_access(user_id=payload.get("preferred_username"))
             return payload
         raise AppException.UnauthorizedException(error_message="authentication required")
 
     # noinspection PyMethodMayBeStatic
-    def decode_token(self, token: str):
+    def decode_jwt(self, token: str):
         public_key = f"-----BEGIN PUBLIC KEY-----\n{''.join(settings.jwt_public_key.split())}\n-----END PUBLIC KEY-----"  # noqa
         try:
             payload: dict = jwt.decode(
