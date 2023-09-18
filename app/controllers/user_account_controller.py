@@ -238,7 +238,7 @@ class UserAccountController(Notifier):
 
         try:
             user_account: UserAccountModel = self.user_account_repository.find_by_id(
-                obj_id=auth_user.get("id")
+                obj_id=auth_user.get("preferred_username")
             )
             self._is_account_verified(user_account)
             token = generate_token(
