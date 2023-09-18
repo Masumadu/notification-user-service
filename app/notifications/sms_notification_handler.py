@@ -49,6 +49,6 @@ class SMSNotificationHandler(NotificationHandler):
             template = self.jinja2_environment.get_template(self.template)
             return template.render(**self.metadata)
         except jinja2.exceptions.TemplateNotFound:
-            raise AppException.OperationError(
+            raise AppException.InternalServerException(
                 error_message=f"template {self.template} not found"
             )
