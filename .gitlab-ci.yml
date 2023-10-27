@@ -1,10 +1,9 @@
-
 stages:
   - test
-  - build
-  - deploy
   - sonarqube-check
   - sonarqube-vulnerability-report
+  - build
+  - deploy
 
 test:
   stage: test
