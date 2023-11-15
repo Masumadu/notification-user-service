@@ -45,7 +45,7 @@ class BaseConfig(BaseSettings):
     kafka_bootstrap_servers: str = ""
     kafka_server_username: str = ""
     kafka_server_password: str = ""
-    # OBJECT STORAGE (CEPH)
+    # OBJECT STORAGE CONFIGURATION(CEPH)
     object_storage_url = ""
     object_storage_access_key = ""
     object_storage_secret_key = ""

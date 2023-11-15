@@ -25,7 +25,7 @@ plan_subscription_controller: PlanSubscriptionController = obj_graph.provide(
 def get_all_plan_subscriptions(
     pagination: Params = Depends(),  # noqa
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ):
     result = plan_subscription_controller.get_all_plan_subscriptions(
@@ -38,7 +38,7 @@ def get_all_plan_subscriptions(
 def get_plan_subscription(
     id: uuid.UUID,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ):
     result = plan_subscription_controller.get_plan_subscription(
@@ -55,7 +55,7 @@ def get_plan_subscription(
 def activate_plan_subscription(
     payload: CreatePlanSubscriptionSchema,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ):
     result = plan_subscription_controller.activate_plan_subscription(
