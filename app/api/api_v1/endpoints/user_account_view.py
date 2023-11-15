@@ -71,7 +71,7 @@ def get_all_accounts(
     pagination: Params = Depends(),  # noqa
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(
-            roles=[AccountRoleEnum.super_admin, AccountRoleEnum.admin]
+            roles=[AccountRoleEnum.super_admin.value, AccountRoleEnum.admin.value]
         )
     ),
 ):
@@ -96,8 +96,9 @@ def get_user_account(
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(
             roles=[
-                AccountRoleEnum.super_admin,
-                AccountRoleEnum.admin,
+                AccountRoleEnum.super_admin.value,
+                AccountRoleEnum.admin.value,
+                AccountRoleEnum.user.value,
             ]
         )
     ),
@@ -192,7 +193,7 @@ def verify_account(token: str) -> HTMLResponse:
 def send_verification_link(
     request: Request,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> dict:
     host_uri = os.getenv(
@@ -212,7 +213,7 @@ def send_verification_link(
 def update_individual_profile(
     payload: IndividualProfileUpdateSchema,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> dict:
     """
@@ -236,7 +237,7 @@ def update_individual_profile(
 def update_business_profile(
     payload: BusinessProfileUpdateSchema,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> dict:
     """
@@ -260,7 +261,7 @@ def update_business_profile(
 def setup_profile_avatar(
     file: UploadFile,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> dict:
     result = user_account_controller.setup_profile_avatar(
@@ -308,7 +309,7 @@ def refresh_access_token(payload: RefreshTokenSchema) -> dict:
 )
 def individual_account(
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> IndividualProfileSchema:
     """
@@ -326,7 +327,7 @@ def individual_account(
 )
 def business_account(
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> BusinessProfileSchema:
     """
@@ -344,7 +345,7 @@ def business_account(
 )
 def generate_api_key(
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> dict:
     result = user_account_controller.generate_api_key(auth_user=current_user)
@@ -368,7 +369,7 @@ def get_account_by_apikey(api_key):  # noqa
 )
 def toggle_api_key_status(
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> dict:
     """
@@ -424,7 +425,7 @@ def reset_password(payload: ResetPasswordSchema) -> dict:
 )
 def change_password_request(
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> dict:
     """
@@ -444,7 +445,7 @@ def change_password_request(
 def change_password(
     payload: ChangePasswordSchema,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.user.value])
     ),
 ) -> Dict:
     """
@@ -469,9 +470,9 @@ def deactivate_account(
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(
             roles=[
-                AccountRoleEnum.user,
-                AccountRoleEnum.admin,
-                AccountRoleEnum.super_admin,
+                AccountRoleEnum.user.value,
+                AccountRoleEnum.admin.value,
+                AccountRoleEnum.super_admin.value,
             ]
         )
     ),  # noqa

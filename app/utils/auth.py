@@ -7,12 +7,11 @@ from jwt.exceptions import PyJWTError
 
 from app import constants
 from app.core.exceptions import AppException
-from app.enums import AccountRoleEnum
 from config import settings
 
 
 class KeycloakJwtAuthentication(HTTPBearer):
-    def __init__(self, auto_error: bool = False, roles: List[AccountRoleEnum] = None):
+    def __init__(self, auto_error: bool = False, roles: List[str] = None):
         super().__init__(auto_error=auto_error)
         self.roles = roles
 
@@ -47,7 +46,7 @@ class KeycloakJwtAuthentication(HTTPBearer):
         from app.models import AccountRoleModel
 
         role_objects = AccountRoleModel.get_account_roles(user_id=user_id)
-        user_roles = [role.name for role in role_objects]
+        user_roles = [role.name.value for role in role_objects]
         if self.roles and not set(user_roles).intersection(set(self.roles)):
             raise AppException.PermissionException(error_message="permission denied")
         return user_roles

@@ -25,7 +25,7 @@ role_controller: RoleController = obj_graph.provide(RoleController)
 def add_role(
     payload: CreateRoleSchema,
     auth_user: dict = Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])  # noqa
     ),
 ):
     result = role_controller.add_role(auth_user=auth_user, obj_data=payload.dict())
@@ -35,7 +35,7 @@ def add_role(
 @role_router.get("", response_model=List[RoleSchema])
 def view_all_roles(
     auth_user: dict = Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ):
     result = role_controller.view_all_roles()
@@ -46,7 +46,7 @@ def view_all_roles(
 def view_role(
     id: uuid.UUID,  # noqa
     auth_user: dict = Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ):
     result = role_controller.view_role(auth_user=auth_user, obj_id=str(id))
@@ -57,7 +57,7 @@ def view_role(
 def assign_user_role(
     payload: AccountRoleSchema,
     auth_user: dict = Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ):
     result = role_controller.assign_user_role(

@@ -162,7 +162,7 @@ class TestAdminAccountView(BaseTestCase):
     @pytest.mark.view
     @mock.patch("app.services.keycloak_service.KeycloakAuthService.get_token")
     @mock.patch("app.services.keycloak_service.KeycloakAuthService.change_password")
-    def test_reset_change_password(
+    def test_change_password(
         self, mock_get_token, mock_change_password, test_app, mocker
     ):
         self.jwt_decode = mocker.patch(

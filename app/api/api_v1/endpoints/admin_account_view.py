@@ -46,7 +46,7 @@ admin_account_controller: AdminAccountController = obj_graph.provide(
 def get_all_accounts(
     pagination: Params = Depends(),  # noqa
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ):
     result = admin_account_controller.get_all_accounts(page_params=pagination)
@@ -59,7 +59,7 @@ def get_all_accounts(
 def get_account(
     user_id: uuid.UUID,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ):
     result = admin_account_controller.get_account(obj_id=str(user_id))
@@ -75,7 +75,7 @@ def get_account(
 def create_account(
     payload: AdminRegistrationSchema,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ):
     result = admin_account_controller.create_account(obj_data=payload.dict())
@@ -101,7 +101,7 @@ def update_account_profile(
     payload: AdminProfileUpdateSchema,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(
-            roles=[AccountRoleEnum.super_admin, AccountRoleEnum.admin]
+            roles=[AccountRoleEnum.super_admin.value, AccountRoleEnum.admin.value]
         )
     ),
 ):
@@ -119,7 +119,7 @@ def update_account_profile(
 def reset_password_request(
     payload: AdminPasswordRequestSchema,
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])  # noqa
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])  # noqa
     ),
 ) -> dict:
     result = admin_account_controller.reset_password_request(obj_data=payload.dict())
@@ -141,7 +141,7 @@ def change_account_password(
     payload: AdminChangePasswordSchema,
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(
-            roles=[AccountRoleEnum.super_admin, AccountRoleEnum.admin]
+            roles=[AccountRoleEnum.super_admin.value, AccountRoleEnum.admin.value]
         )
     ),
 ) -> Dict:
@@ -156,7 +156,7 @@ def change_account_password(
 )
 def deactivate_account(
     current_user=Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin])
+        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ) -> None:
     admin_account_controller.deactivate_account(auth_user=current_user)
