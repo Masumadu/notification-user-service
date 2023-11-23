@@ -8,6 +8,7 @@ from string import digits
 from typing import List
 
 from fastapi import UploadFile
+from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
 from jinja2 import Environment as Jinja2Environment
 from jinja2 import FileSystemLoader
@@ -28,7 +29,6 @@ from app.repositories import (
 )
 from app.services import KeycloakAuthService, ObjectStorageService
 from app.utils import (
-    Params,
     create_directory,
     decode_token,
     file_exist,
@@ -69,16 +69,9 @@ class UserAccountController(Notifier):
         )
 
     def get_all_accounts(self, page_params: Params) -> paginate:
-        """
-        Get all user accounts with pagination.
-
-        :param page_params: The pagination parameters.
-        :type page_params: Params
-
-        :return: The paginated result.
-        :rtype: Paginate
-        """
-        result = self.user_account_repository.pagination(page_params=page_params)
+        result = self.user_account_repository.index(
+            page_params=page_params, paginate_data=True
+        )
         return result
 
     def get_account(self, obj_id: str) -> UserAccountModel:

@@ -6,21 +6,6 @@ from tests.base_test_case import BaseTestCase
 
 class TestRoleView(BaseTestCase):
     @pytest.mark.view
-    def test_add_role(self, test_app, mocker):
-        self.jwt_decode = mocker.patch(
-            "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(self.admin_account_model.id),
-        )
-        response = test_app.post(
-            f"{role_base_url}",
-            headers=self.headers,
-            json={"name": "admin", "description": "user1"},
-        )
-        response_data = response.json()
-        assert response_data
-        assert response.status_code == 201
-
-    @pytest.mark.view
     def test_view_role(self, test_app, mocker):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",

@@ -13,19 +13,11 @@ class PlanSubscriptionModel(Base):
         GUID,
         sa.ForeignKey("user_accounts.id", name="user_subscription_fkey"),
         nullable=False,
-        unique=True,
         index=True,
     )
-    sms_plan_id = sa.Column(GUID, index=True)
-    email_plan_id = sa.Column(GUID, index=True)
-    push_plan_id = sa.Column(GUID, index=True)
-    is_daily = sa.Column(
-        sa.Boolean,
-        nullable=False,
-        default=False,
-    )
-    is_monthly = sa.Column(sa.Boolean, default=False, nullable=False)
-    is_yearly = sa.Column(sa.Boolean, default=False, nullable=False)
+    plan_id = sa.Column(GUID, nullable=True, index=True)
+    plan_type = sa.Column(sa.String, nullable=False)
+    service = sa.Column(sa.String, nullable=False)
     is_active = sa.Column(sa.Boolean, default=False, nullable=False)
     effective_date = sa.Column(sa.DateTime(timezone=True), server_default=sa.func.now())
     expiration_date = sa.Column(sa.DateTime(timezone=True))

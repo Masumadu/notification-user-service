@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
 
 from app import constants
@@ -10,7 +11,6 @@ from app.models import AdminAccountModel, UserAccountModel
 from app.notifications import EmailNotificationHandler
 from app.repositories import AdminAccountRepository, UserAccountRepository
 from app.services import KeycloakAuthService
-from app.utils import Params
 
 
 class AdminAccountController(Notifier):
@@ -25,8 +25,10 @@ class AdminAccountController(Notifier):
         self.keycloak_auth_service = keycloak_auth_service
 
     def get_all_accounts(self, page_params: Params) -> paginate:
-        result: paginate = self.user_account_repository.filter_pagination(
-            filter_params={"type": AccountTypeEnum.admin}, page_params=page_params
+        result: paginate = self.user_account_repository.find_all(
+            filter_param={"type": AccountTypeEnum.admin},
+            paginate_data=True,
+            page_params=page_params,
         )
         return result
 

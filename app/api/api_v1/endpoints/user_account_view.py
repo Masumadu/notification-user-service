@@ -5,6 +5,7 @@ from typing import Dict
 import pinject
 from fastapi import APIRouter, Depends, Request, UploadFile, status
 from fastapi.responses import HTMLResponse
+from fastapi_pagination import Page, Params
 
 from app.controllers import UserAccountController
 from app.enums import AccountRoleEnum
@@ -41,7 +42,7 @@ from app.schema.user_account_schema import (
     UserAccountSchema,
 )
 from app.services import KeycloakAuthService, ObjectStorageService, RedisService
-from app.utils import KeycloakJwtAuthentication, Page, Params, query_responses
+from app.utils import KeycloakJwtAuthentication, query_responses
 
 account_router = APIRouter()
 account_base_url = "/user/api/v1/users"

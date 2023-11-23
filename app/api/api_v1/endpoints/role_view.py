@@ -2,12 +2,12 @@ import uuid
 from typing import List, Union
 
 import pinject
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends
 
 from app.controllers import RoleController
 from app.enums import AccountRoleEnum
 from app.repositories import AccountRoleRepository, RoleRepository
-from app.schema import AccountRoleSchema, CreateRoleSchema, RoleSchema
+from app.schema import AccountRoleSchema, RoleSchema
 from app.utils import KeycloakJwtAuthentication
 
 role_router = APIRouter()
@@ -19,17 +19,6 @@ obj_graph = pinject.new_object_graph(
 )
 
 role_controller: RoleController = obj_graph.provide(RoleController)
-
-
-@role_router.post("", response_model=RoleSchema, status_code=status.HTTP_201_CREATED)
-def add_role(
-    payload: CreateRoleSchema,
-    auth_user: dict = Depends(  # noqa
-        KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])  # noqa
-    ),
-):
-    result = role_controller.add_role(auth_user=auth_user, obj_data=payload.dict())
-    return result
 
 
 @role_router.get("", response_model=List[RoleSchema])

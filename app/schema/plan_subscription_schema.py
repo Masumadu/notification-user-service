@@ -1,22 +1,22 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Union
 
+from fastapi import Query
 from pydantic import BaseModel
+
+from app.enums import PlanTypeEnum, ServiceTypeEnum, SortOrderEnum
 
 
 class PlanSubscriptionSchema(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
-    sms_plan_id: Optional[uuid.UUID]
-    email_plan_id: Optional[uuid.UUID]
-    push_plan_id: Optional[uuid.UUID]
-    is_daily: bool
-    is_monthly: bool
-    is_yearly: bool
+    plan_id: uuid.UUID
+    plan_type: str
+    service: str
     is_active: bool
-    effective_date: Optional[datetime]
-    expiration_date: Optional[datetime]
+    effective_date: Union[datetime, None]
+    expiration_date: Union[datetime, None]
     created_by: uuid.UUID
     created_at: datetime
     updated_by: uuid.UUID
@@ -27,6 +27,16 @@ class PlanSubscriptionSchema(BaseModel):
 
 
 class CreatePlanSubscriptionSchema(BaseModel):
-    sms_plan_id: Optional[uuid.UUID]
-    email_plan_id: Optional[uuid.UUID]
-    push_plan_id: Optional[uuid.UUID]
+    plan_id: uuid.UUID
+    plan_type: PlanTypeEnum
+    service: ServiceTypeEnum
+
+    class Config:
+        use_enum_values = True
+
+
+class PlanSubscriptionQuerySchema(BaseModel):
+    search: Union[str, None] = Query(None)
+    sort_order: Union[SortOrderEnum, None] = Query(None)
+    order_by: Union[str, None] = Query(None)
+    is_active: Union[bool, None] = Query(True)

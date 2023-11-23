@@ -3,6 +3,7 @@ from typing import Dict
 
 import pinject
 from fastapi import APIRouter, Depends, status
+from fastapi_pagination import Page, Params
 
 from app.controllers import AdminAccountController
 from app.enums import AccountRoleEnum
@@ -22,7 +23,7 @@ from app.schema import (
     UserAccountSchema,
 )
 from app.services import KeycloakAuthService, RedisService
-from app.utils import KeycloakJwtAuthentication, Page, Params, query_responses
+from app.utils import KeycloakJwtAuthentication, query_responses
 
 admin_router = APIRouter()
 admin_base_url = "/user/api/v1/admins"

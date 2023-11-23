@@ -81,3 +81,21 @@ class AccountRoleEnum(enum.Enum):
     super_admin = "super_admin"
     admin = "admin"
     user = "user"
+
+
+class ServiceTypeEnum(enum.Enum):
+    sms = "sms"
+    email = "email"
+    push = "push"
+    whatsapp = "whatsapp"
+
+
+class PlanTypeEnum(enum.Enum):
+    daily = "daily"
+    monthly = "monthly"
+    yearly = "yearly"
+
+
+class SortOrderEnum(enum.Enum):
+    asc = "asc"
+    desc = "desc"

@@ -1,10 +1,10 @@
 import uuid
 
 import pytest
+from fastapi_pagination import Params
 
 from app.core.exceptions import AppException
 from app.models import AdminAccountModel, UserAccountModel
-from app.utils import Params
 from tests.base_test_case import BaseTestCase
 
 
