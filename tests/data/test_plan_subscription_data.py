@@ -23,6 +23,6 @@ class PlanSubscriptionTestData(UserAccountTestData):
     def create_plan_subscription_test_data(self):
         return {
             "plan_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-            "plan_type": "daily",
+            "plan_type": "monthly",
             "service": "sms",
         }
