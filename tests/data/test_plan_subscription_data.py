@@ -3,7 +3,7 @@ from tests.data.test_user_account_data import UserAccountTestData
 
 class PlanSubscriptionTestData(UserAccountTestData):
     @property
-    def existing_plan_subscription_test_data(self):
+    def existing_plan(self):
         return {
             "id": "3fa85f64-5717-4562-b3fc-2c963f66afa1",
             "user_id": self.existing_individual.get("id"),
@@ -20,7 +20,7 @@ class PlanSubscriptionTestData(UserAccountTestData):
         }
 
     @property
-    def create_plan_subscription_test_data(self):
+    def create_plan(self):
         return {
             "plan_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "plan_type": "monthly",

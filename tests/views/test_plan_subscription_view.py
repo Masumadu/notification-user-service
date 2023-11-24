@@ -33,7 +33,7 @@ class TestPlanSubscriptionView(BaseTestCase):
         response = test_app.post(
             f"{plan_subscription_base_url}/subscribe",
             headers=self.headers,
-            json=self.plan_subscription_test_data.create_plan_subscription_test_data,
+            json=self.plan_subscription_test_data.create_plan,
         )
         response_data = response.json()
         assert response_data

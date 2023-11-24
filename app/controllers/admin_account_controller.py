@@ -36,7 +36,7 @@ class AdminAccountController(Notifier):
         assert obj_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            result: UserAccountModel = self.user_account_repository.get_by_id(obj_id)
+            result: UserAccountModel = self.user_account_repository.find_by_id(obj_id)
             return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -113,7 +113,7 @@ class AdminAccountController(Notifier):
 
         user_id: str = obj_data.get("id")
         try:
-            self.user_account_repository.get_by_id(user_id)
+            self.user_account_repository.find_by_id(user_id)
             result: dict = self.keycloak_auth_service.refresh_token(
                 refresh_token=obj_data.get("refresh_token")
             )
@@ -242,7 +242,7 @@ class AdminAccountController(Notifier):
             obj_data["updated_by"] = user_id
             result = self.admin_account_repository.create(obj_in=obj_data)
         self.user_account_repository.redis_service.delete(user_id)
-        self.user_account_repository.get_by_id(user_id)
+        self.user_account_repository.find_by_id(user_id)
         return result
 
     def deactivate_account(self, auth_user: dict) -> None:

@@ -71,7 +71,7 @@ services:
       keycloak_db:
         condition: service_healthy
 
-  keycloak_db: # database to be use by keycloak
+  keycloak_db: # database to be used by keycloak
     image: postgres:12
     container_name: "keycloak_db"
     restart: always
@@ -111,6 +111,31 @@ services:
     networks:
       - arch_service
 
+  celery_beat:
+    image: arch-notification-user-service:latest
+    restart: unless-stopped
+    container_name: "user-celery-beat"
+    env_file:
+      - .env
+    command: celery -A app.celery_app:celery beat
+    networks:
+      - arch_service
+    depends_on:
+      backend_db:
+        condition: service_healthy
+
+  celery_worker:
+    image: arch-notification-user-service:latest
+    restart: unless-stopped
+    container_name: "user-celery-worker"
+    env_file:
+      - .env
+    command: celery -A app.celery_app:celery worker -l info
+    networks:
+      - arch_service
+    depends_on:
+      backend_db:
+        condition: service_healthy
 networks:
   arch_service:
     name: arch_network

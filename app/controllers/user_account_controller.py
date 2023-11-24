@@ -78,7 +78,7 @@ class UserAccountController(Notifier):
         assert obj_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            result: UserAccountModel = self.user_account_repository.get_by_id(obj_id)
+            result: UserAccountModel = self.user_account_repository.find_by_id(obj_id)
             return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -437,7 +437,7 @@ class UserAccountController(Notifier):
 
         user_id: str = obj_data.get("id")
         try:
-            self.user_account_repository.get_by_id(user_id)
+            self.user_account_repository.find_by_id(user_id)
             result: dict = self.keycloak_auth_service.refresh_token(
                 refresh_token=obj_data.get("refresh_token")
             )
@@ -518,15 +518,13 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         key = secrets.token_urlsafe(32)
-        result: UserAccountModel = self.user_account_repository.update_by_id(
+        self.user_account_repository.update_by_id(
             obj_id=auth_user.get("preferred_username"),
             obj_in={
                 "api_key": UserAccountModel.hash_apikey(value=key),
                 "api_key_enabled": False,
             },
         )
-        self.__delete_old_api_keys(obj_id=str(result.auth_provider_id))
-        self.__encrypt_and_save_api_key(obj_data=result, api_key=key)
         return {"key": key}
 
     def get_account_by_api_key(self, api_key: str) -> UserAccountModel:
@@ -545,8 +543,6 @@ class UserAccountController(Notifier):
             result: UserAccountModel = self.user_account_repository.find(
                 filter_param={"api_key": UserAccountModel.hash_apikey(value=api_key)}
             )
-            self.__encrypt_and_save_api_key(obj_data=result, api_key=api_key)
-            self.user_account_repository.cache_object(obj_in=result, key=str(result.id))
             return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -631,7 +627,7 @@ class UserAccountController(Notifier):
         new_password: str = obj_data.get("new_password")
         sec_code: str = obj_data.get("sec_code")
         try:
-            user_account: UserAccountModel = self.user_account_repository.get_by_id(
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
                 obj_id=user_id
             )
             self.__confirm_sec_code(user_id=user_id, sec_code=sec_code)
@@ -675,7 +671,7 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            user_account: UserAccountModel = self.user_account_repository.get_by_id(
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
                 obj_id=auth_user.get("preferred_username")
             )
         except AppException.NotFoundException:
@@ -1029,32 +1025,3 @@ class UserAccountController(Notifier):
         assert length, constants.ASSERT_OBJECT_IS_NULL
 
         return secrets.token_urlsafe(length)
-
-    def __encrypt_and_save_api_key(self, obj_data: UserAccountModel, api_key: str):
-        # reminder: encrypt new key
-        _, _, encrypted_key = obj_data.encrypt_string(plaintext=api_key)
-        # reminder: set encrypted key on redis
-        try:
-            data_in_cache: str = self.user_account_repository.redis_service.get(
-                name=encrypted_key
-            )
-            if not data_in_cache:
-                self.user_account_repository.redis_service.set(
-                    name=encrypted_key, value=str(obj_data.id)
-                )
-                self.user_account_repository.redis_service.set(
-                    name=str(obj_data.auth_provider_id), value=encrypted_key
-                )
-        except HTTPException:
-            pass
-        return api_key
-
-    def __delete_old_api_keys(self, obj_id: str):
-        # reminder: delete old key on redis
-        try:
-            old_key = self.user_account_repository.redis_service.get(name=obj_id)
-            if old_key:
-                self.user_account_repository.redis_service.delete(name=old_key)
-        except HTTPException:
-            pass
-        return obj_id

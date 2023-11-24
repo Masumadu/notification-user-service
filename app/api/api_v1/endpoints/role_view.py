@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from app.controllers import RoleController
 from app.enums import AccountRoleEnum
 from app.repositories import AccountRoleRepository, RoleRepository
-from app.schema import AccountRoleSchema, RoleSchema
+from app.schema import AssignAccountRoleSchema, RoleSchema
 from app.utils import KeycloakJwtAuthentication
 
 role_router = APIRouter()
@@ -44,7 +44,7 @@ def view_role(
 
 @role_router.post("/users", response_model=RoleSchema)
 def assign_user_role(
-    payload: AccountRoleSchema,
+    payload: AssignAccountRoleSchema,
     auth_user: dict = Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),

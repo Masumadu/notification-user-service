@@ -1,8 +1,9 @@
 import uuid
+from datetime import datetime
 
 import sqlalchemy as sa
 
-from app.core.database import Base
+from app.core.database import Base, get_db_session
 from app.utils import GUID
 
 
@@ -32,3 +33,14 @@ class PlanSubscriptionModel(Base):
         server_default=sa.func.now(),
         onupdate=sa.func.now(),
     )
+
+    @classmethod
+    def disable_expired_plan(cls):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(cls)
+                .filter(cls.expiration_date < datetime.utcnow())
+                .update({"is_active": False})
+            )
+            db_session.commit()
+        return result

@@ -47,12 +47,18 @@ class RoleController:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
+        user_id: str = auth_user.get("id")
         try:
-            user_id: str = auth_user.get("id")
-            obj_data["created_by"] = user_id
-            obj_data["updated_by"] = user_id
             role = self.role_repository.find_by_id(obj_id=obj_data.get("role_id"))
-            self.account_role_repository.create(obj_in=obj_data)
+            try:
+                self.account_role_repository.update(
+                    filter_params={"user_id": obj_data.get("user_id")},
+                    obj_in={"role_id": obj_data.get("role_id"), "updated_by": user_id},
+                )
+            except AppException.NotFoundException:
+                obj_data["created_by"] = user_id
+                obj_data["updated_by"] = user_id
+                self.account_role_repository.create(obj_in=obj_data)
             return role
         except AppException.NotFoundException:
             raise AppException.NotFoundException(error_message="role not found")
