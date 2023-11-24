@@ -152,8 +152,8 @@ class AccountDetailSchema(UserAccountSchema):
     profile: Union[
         IndividualProfileSchema, BusinessProfileSchema, AdminProfileSchema, None
     ]
-    role: List[RoleSchema]
-    subscription: Optional[PlanSubscriptionSchema]
+    role: RoleSchema
+    subscription: List[PlanSubscriptionSchema]
 
     @root_validator(pre=True)
     def additional_fields(cls, values):  # noqa
@@ -161,7 +161,7 @@ class AccountDetailSchema(UserAccountSchema):
             orm_object=values,
             field_attr=[
                 FieldAttribute(fields=["profile"], method="get_profile"),
-                FieldAttribute(fields=["role"], method="get_account_roles"),
+                FieldAttribute(fields=["role"], method="get_account_role"),
                 FieldAttribute(fields=["subscription"], method="get_subscription"),
             ],
         )

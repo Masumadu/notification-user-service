@@ -28,6 +28,6 @@ class CreateRoleSchema(BaseModel):
     description: Union[str, None]
 
 
-class AccountRoleSchema(BaseModel):
-    user_id: str
-    role_id: str
+class AssignAccountRoleSchema(BaseModel):
+    user_id: uuid.UUID
+    role_id: uuid.UUID

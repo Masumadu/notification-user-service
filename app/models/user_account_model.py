@@ -24,13 +24,6 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class UserAccountModel(Base):
-    """
-    Model representing a user account.
-
-    :param Base: The base class for SQLAlchemy models.
-    :type Base: sqlalchemy.ext.declarative.api.Base
-    """
-
     __tablename__ = "user_accounts"
     id = sa.Column(GUID, primary_key=True, default=uuid.uuid4)
     username = sa.Column(sa.String, unique=True)
@@ -167,13 +160,13 @@ class UserAccountModel(Base):
         return result
 
     # noinspection PyMethodMayBeStatic
-    def get_account_roles(self):
+    def get_account_role(self):
         with get_db_session() as db_session:
             result = (
                 db_session.query(RoleModel)
                 .join(AccountRoleModel, RoleModel.id == AccountRoleModel.role_id)
                 .filter(AccountRoleModel.user_id == self.id)
-                .all()
+                .first()
             )
         return result
 
@@ -187,6 +180,6 @@ class UserAccountModel(Base):
                         PlanSubscriptionModel.is_active == True,  # noqa
                     )
                 )
-                .first()
+                .all()
             )
         return result

@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app import api
 from app.core.exceptions import AppException, AppExceptionCase, app_exception_handler
+from app.core.extensions import celery
 from app.core.log import log_config
 from config import settings
 
@@ -73,3 +74,12 @@ def register_extensions(app: FastAPI):
         return app_exception_handler.validation_exception_handler(exc)
 
     return None
+
+
+def init_celery():
+    class ContextTask(celery.Task):
+        def __call__(self, *args, **kwargs):
+            return self.run(*args, **kwargs)
+
+    celery.Task = ContextTask
+    return celery

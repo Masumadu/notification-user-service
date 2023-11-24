@@ -96,7 +96,7 @@ class BaseTestCase(MockSideEffects):
             **self.account_role_test_data.existing_admin_role
         )
         self.plan_subscription_model = PlanSubscriptionModel(
-            **self.plan_subscription_test_data.existing_plan_subscription_test_data
+            **self.plan_subscription_test_data.existing_plan
         )
 
         self.commit_data_model(self.business_account_model)

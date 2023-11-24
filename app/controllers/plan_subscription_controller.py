@@ -4,6 +4,7 @@ from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
 
 from app import constants
+from app.core.exceptions import AppException
 from app.enums import PlanTypeEnum
 from app.repositories import PlanSubscriptionRepository
 
@@ -44,21 +45,33 @@ class PlanSubscriptionController:
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         user_id: str = auth_user.get("id")
-        result = self.plan_subscription_repository.create(
-            obj_in={
-                "user_id": user_id,
-                "plan_id": obj_data.get("plan_id"),
-                "plan_type": obj_data.get("plan_type"),
-                "service": obj_data.get("service"),
-                "is_active": True,
-                "expiration_date": self._plan_expiration(
-                    plan_type=obj_data.get("plan_type")
-                ),
-                "created_by": user_id,
-                "updated_by": user_id,
-            }
-        )
-        return result
+        try:
+            self.plan_subscription_repository.find(
+                filter_param={
+                    "user_id": user_id,
+                    "plan_type": obj_data.get("plan_type"),
+                    "service": obj_data.get("service"),
+                    "is_active": True,
+                }
+            )
+            raise AppException.BadRequestException(
+                error_message="plan subscription exists"
+            )
+        except AppException.NotFoundException:
+            return self.plan_subscription_repository.create(
+                obj_in={
+                    "user_id": user_id,
+                    "plan_id": obj_data.get("plan_id"),
+                    "plan_type": obj_data.get("plan_type"),
+                    "service": obj_data.get("service"),
+                    "is_active": True,
+                    "expiration_date": self._plan_expiration(
+                        plan_type=obj_data.get("plan_type")
+                    ),
+                    "created_by": user_id,
+                    "updated_by": user_id,
+                }
+            )
 
     # noinspection PyMethodMayBeStatic
     def _plan_expiration(self, plan_type: str):

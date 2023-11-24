@@ -12,7 +12,7 @@ from .plan_subscription_schema import (
     PlanSubscriptionQuerySchema,
     PlanSubscriptionSchema,
 )
-from .role_schema import AccountRoleSchema, CreateRoleSchema, RoleSchema
+from .role_schema import AssignAccountRoleSchema, CreateRoleSchema, RoleSchema
 from .user_account_schema import (
     AccountDetailSchema,
     AccountLoginSchema,
