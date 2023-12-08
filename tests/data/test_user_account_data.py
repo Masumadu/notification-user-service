@@ -54,16 +54,6 @@ class UserAccountTestData:
         }
 
     @property
-    def account_without_role(self):
-        return {
-            "id": "4fa85f64-5717-4562-b3fc-2c963f66afa3",
-            "phone": "0249000400",
-            "email": "user2@example.com",
-            "password": "String@123",
-            "type": AccountTypeEnum.individual,
-        }
-
-    @property
     def admin_account(self):
         return {
             "id": "3fa85f64-5717-4562-b3fc-2c963f66afa3",

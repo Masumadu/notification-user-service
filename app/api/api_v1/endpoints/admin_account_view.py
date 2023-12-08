@@ -7,7 +7,12 @@ from fastapi_pagination import Page, Params
 
 from app.controllers import AdminAccountController
 from app.enums import AccountRoleEnum
-from app.repositories import AdminAccountRepository, UserAccountRepository
+from app.repositories import (
+    AccountRoleRepository,
+    AdminAccountRepository,
+    RoleRepository,
+    UserAccountRepository,
+)
 from app.schema import (
     AdminAccountSchema,
     AdminChangePasswordSchema,
@@ -34,6 +39,8 @@ obj_graph = pinject.new_object_graph(
         AdminAccountController,
         UserAccountRepository,
         AdminAccountRepository,
+        RoleRepository,
+        AccountRoleRepository,
         RedisService,
         KeycloakAuthService,
     ],
@@ -43,15 +50,14 @@ admin_account_controller: AdminAccountController = obj_graph.provide(
 )
 
 
-@admin_router.get("", response_model=Page[UserAccountSchema], responses=query_responses)
+@admin_router.get("", response_model=Page[AdminAccountSchema], responses=query_responses)
 def get_all_accounts(
     pagination: Params = Depends(),  # noqa
     current_user=Depends(  # noqa
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ):
-    result = admin_account_controller.get_all_accounts(page_params=pagination)
-    return result
+    return admin_account_controller.get_all_accounts(page_params=pagination)
 
 
 @admin_router.get(
@@ -63,8 +69,7 @@ def get_account(
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ):
-    result = admin_account_controller.get_account(obj_id=str(user_id))
-    return result
+    return admin_account_controller.get_account(obj_id=str(user_id))
 
 
 @admin_router.post(
@@ -79,22 +84,19 @@ def create_account(
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ):
-    result = admin_account_controller.create_account(obj_data=payload.dict())
-    return result
+    return admin_account_controller.create_account(obj_data=payload.dict())
 
 
 @admin_router.post("/login", response_model=AuthTokenSchema, responses=query_responses)
 def login_account(payload: AdminLoginSchema) -> dict:
-    result = admin_account_controller.login_account(obj_data=payload.dict())
-    return result
+    return admin_account_controller.login_account(obj_data=payload.dict())
 
 
 @admin_router.post(
     "/refresh-token", response_model=AuthTokenSchema, responses=query_responses
 )
 def refresh_access_token(payload: RefreshTokenSchema) -> dict:
-    result = admin_account_controller.refresh_access_token(obj_data=payload.dict())
-    return result
+    return admin_account_controller.refresh_access_token(obj_data=payload.dict())
 
 
 @admin_router.patch("", response_model=AdminProfileSchema, responses=query_responses)
@@ -106,10 +108,9 @@ def update_account_profile(
         )
     ),
 ):
-    result = admin_account_controller.update_account(
+    return admin_account_controller.update_account(
         auth_user=current_user, obj_data=payload.dict()
     )
-    return result
 
 
 @admin_router.post(
@@ -123,16 +124,14 @@ def reset_password_request(
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])  # noqa
     ),
 ) -> dict:
-    result = admin_account_controller.reset_password_request(obj_data=payload.dict())
-    return result
+    return admin_account_controller.reset_password_request(obj_data=payload.dict())
 
 
 @admin_router.post(
     "/password/reset", response_model=UserAccountIdSchema, responses=query_responses
 )
 def reset_account_password(payload: AdminPasswordResetSchema) -> dict:
-    result = admin_account_controller.reset_account_password(obj_data=payload.dict())
-    return result
+    return admin_account_controller.reset_account_password(obj_data=payload.dict())
 
 
 @admin_router.post(
@@ -146,10 +145,9 @@ def change_account_password(
         )
     ),
 ) -> Dict:
-    result = admin_account_controller.change_account_password(
+    return admin_account_controller.change_account_password(
         auth_user=current_user, obj_data=payload.dict()
     )
-    return result
 
 
 @admin_router.delete(
@@ -160,5 +158,4 @@ def deactivate_account(
         KeycloakJwtAuthentication(roles=[AccountRoleEnum.super_admin.value])
     ),
 ) -> None:
-    admin_account_controller.deactivate_account(auth_user=current_user)
-    return None
+    return admin_account_controller.deactivate_account(auth_user=current_user)

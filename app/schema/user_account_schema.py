@@ -1,16 +1,33 @@
 import uuid
 from datetime import date, datetime
-from typing import List, Optional, Union
+from typing import Optional, Union
 
-from pydantic import BaseModel, EmailStr, root_validator, validator
+from pydantic import BaseModel, EmailStr, validator
 
 from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.utils import validate_password, validate_phone_number
 
 from .admin_account_schema import AdminProfileSchema
-from .dynamic_schema import FieldAttribute, inject_new_fields, new_fields
-from .plan_subscription_schema import PlanSubscriptionSchema
-from .role_schema import RoleSchema
+from .role_schema import AccountRoleSchema
+
+
+class IndividualProfileSchema(BaseModel):
+    first_name: str
+    last_name: str
+    date_of_birth: date = None
+    address: dict = None
+
+    class Config:
+        orm_mode = True
+
+
+class BusinessProfileSchema(BaseModel):
+    bus_name: str
+    bus_category: str = None
+    bus_address: str = None
+
+    class Config:
+        orm_mode = True
 
 
 class UserAccountSchema(BaseModel):
@@ -31,6 +48,9 @@ class UserAccountSchema(BaseModel):
     is_deleted: bool
     deleted_by: Optional[uuid.UUID]
     deleted_at: Optional[datetime]
+    profile_individual: Union[IndividualProfileSchema, None]
+    profile_business: Union[BusinessProfileSchema, None]
+    account_role: Union[AccountRoleSchema, None]
 
     class Config:
         orm_mode = True
@@ -63,16 +83,6 @@ class AuthTokenSchema(BaseModel):
     refresh_token: str
 
 
-class IndividualProfileSchema(BaseModel):
-    first_name: str
-    last_name: str
-    date_of_birth: date = None
-    address: dict = None
-
-    class Config:
-        orm_mode = True
-
-
 class IndividualProfileUpdateSchema(BaseModel):
     first_name: str = None
     last_name: str = None
@@ -81,20 +91,11 @@ class IndividualProfileUpdateSchema(BaseModel):
 
 
 class IndividualRegistrationSchema(AccountRegistrationSchema, IndividualProfileSchema):
-    ...
-
-
-class BusinessProfileSchema(BaseModel):
-    bus_name: str
-    bus_category: str = None
-    bus_address: str = None
-
-    class Config:
-        orm_mode = True
+    pass
 
 
 class BusinessRegistrationSchema(AccountRegistrationSchema, BusinessProfileSchema):
-    ...
+    pass
 
 
 class BusinessProfileUpdateSchema(BaseModel):
@@ -108,64 +109,14 @@ class RefreshTokenSchema(BaseModel):
     id: str
 
 
-class IndividualAccountSchema(UserAccountSchema):
-    profile: Optional[IndividualProfileSchema]
-
-    @root_validator(pre=True)
-    def additional_fields(cls, values):  # noqa
-        fields = new_fields(
-            orm_object=values,
-            field_attr=[
-                FieldAttribute(fields=["profile"], method="get_profile"),
-            ],
-        )
-        return inject_new_fields(fields=fields, orm_object=values)
-
-
-class BusinessAccountSchema(UserAccountSchema):
-    profile: Optional[BusinessProfileSchema]
-
-    @root_validator(pre=True)
-    def additional_fields(cls, values):  # noqa
-        fields = new_fields(
-            orm_object=values,
-            field_attr=[
-                FieldAttribute(fields=["profile"], method="get_profile"),
-            ],
-        )
-        return inject_new_fields(fields=fields, orm_object=values)
-
-
 class AdminAccountSchema(UserAccountSchema):
-    profile: Optional[AdminProfileSchema]
+    profile_admin: Union[AdminProfileSchema, None]
 
-    @root_validator(pre=True)
-    def additional_fields(cls, values):  # noqa
-        fields = new_fields(
-            orm_object=values,
-            field_attr=[FieldAttribute(fields=["profile"], method="get_profile")],
-        )
-        return inject_new_fields(fields=fields, orm_object=values)
-
-
-class AccountDetailSchema(UserAccountSchema):
-    profile: Union[
-        IndividualProfileSchema, BusinessProfileSchema, AdminProfileSchema, None
-    ]
-    role: RoleSchema
-    subscription: List[PlanSubscriptionSchema]
-
-    @root_validator(pre=True)
-    def additional_fields(cls, values):  # noqa
-        fields = new_fields(
-            orm_object=values,
-            field_attr=[
-                FieldAttribute(fields=["profile"], method="get_profile"),
-                FieldAttribute(fields=["role"], method="get_account_role"),
-                FieldAttribute(fields=["subscription"], method="get_subscription"),
-            ],
-        )
-        return inject_new_fields(fields=fields, orm_object=values)
+    class Config:
+        fields = {
+            field: {"exclude": True}
+            for field in ["profile_individual", "profile_business"]
+        }
 
 
 class ApiKeySchema(BaseModel):

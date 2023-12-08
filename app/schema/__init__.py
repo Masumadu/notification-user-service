@@ -13,22 +13,19 @@ from .plan_subscription_schema import (
     PlanSubscriptionSchema,
 )
 from .role_schema import AssignAccountRoleSchema, CreateRoleSchema, RoleSchema
-from .user_account_schema import (
-    AccountDetailSchema,
+from .user_account_schema import (  # AccountDetailSchema,; BusinessAccountSchema,; IndividualAccountSchema,
     AccountLoginSchema,
     AccountRegistrationSchema,
     AdminAccountSchema,
     ApiKeySchema,
     ApiKeyStatusSchema,
     AuthTokenSchema,
-    BusinessAccountSchema,
     BusinessProfileSchema,
     BusinessProfileUpdateSchema,
     BusinessRegistrationSchema,
     ChangePasswordSchema,
     ConfirmOtpResponseSchema,
     ConfirmOtpSchema,
-    IndividualAccountSchema,
     IndividualProfileSchema,
     IndividualProfileUpdateSchema,
     IndividualRegistrationSchema,

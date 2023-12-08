@@ -1,12 +1,13 @@
 import base64
 import hashlib
 import uuid
-from typing import Tuple, Union
+from typing import Tuple
 
 import sqlalchemy as sa
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from passlib.context import CryptContext
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import relationship
 
 from app.core.database import Base, get_db_session
 from app.core.exceptions import AppException
@@ -14,10 +15,6 @@ from app.enums import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
 from app.utils import GUID
 
 from .account_role_model import AccountRoleModel
-from .admin_account_model import AdminAccountModel
-from .business_account_model import BusinessAccountModel
-from .individual_account_model import IndividualAccountModel
-from .plan_subscription_model import PlanSubscriptionModel
 from .role_model import RoleModel
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -60,6 +57,18 @@ class UserAccountModel(Base):
     is_deleted = sa.Column(sa.Boolean, nullable=False, default=False)
     deleted_by = sa.Column(GUID)
     deleted_at = sa.Column(sa.DateTime)
+    profile_individual = relationship(
+        "IndividualAccountModel", backref="account", lazy="joined", uselist=False
+    )
+    profile_business = relationship(
+        "BusinessAccountModel", backref="account", lazy="joined", uselist=False
+    )
+    profile_admin = relationship(
+        "AdminAccountModel", backref="account", lazy="joined", uselist=False
+    )
+    account_role = relationship(
+        "AccountRoleModel", backref="account", lazy="joined", uselist=False
+    )
 
     @property
     def password(self):
@@ -110,43 +119,6 @@ class UserAccountModel(Base):
         # Take the first n bytes of the SHA-256 hash as the IV
         return sha256_hash[:size]
 
-    def get_profile(
-        self,
-    ) -> Union[IndividualAccountModel, BusinessAccountModel, AdminAccountModel]:
-        if self.type == AccountTypeEnum.individual:
-            return self.individual_profile()
-        elif self.type == AccountTypeEnum.business:
-            return self.business_profile()
-        else:
-            return self.admin_profile()
-
-    def individual_profile(self) -> IndividualAccountModel:
-        with get_db_session() as db_session:
-            result = (
-                db_session.query(IndividualAccountModel)
-                .filter(IndividualAccountModel.user_id == self.id)
-                .first()
-            )
-        return result
-
-    def business_profile(self) -> BusinessAccountModel:
-        with get_db_session() as db_session:
-            result = (
-                db_session.query(BusinessAccountModel)
-                .filter(BusinessAccountModel.user_id == self.id)
-                .first()
-            )
-        return result
-
-    def admin_profile(self) -> AdminAccountModel:
-        with get_db_session() as db_session:
-            result = (
-                db_session.query(AdminAccountModel)
-                .filter(AdminAccountModel.user_id == self.id)
-                .first()
-            )
-        return result
-
     @classmethod
     def get_super_admin_account(cls):
         with get_db_session() as db_session:
@@ -167,19 +139,5 @@ class UserAccountModel(Base):
                 .join(AccountRoleModel, RoleModel.id == AccountRoleModel.role_id)
                 .filter(AccountRoleModel.user_id == self.id)
                 .first()
-            )
-        return result
-
-    def get_subscription(self) -> PlanSubscriptionModel:
-        with get_db_session() as db_session:
-            result = (
-                db_session.query(PlanSubscriptionModel)
-                .filter(
-                    sa.and_(
-                        PlanSubscriptionModel.user_id == self.id,
-                        PlanSubscriptionModel.is_active == True,  # noqa
-                    )
-                )
-                .all()
             )
         return result

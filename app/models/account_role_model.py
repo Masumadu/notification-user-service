@@ -1,6 +1,7 @@
 import uuid
 
 import sqlalchemy as sa
+from sqlalchemy.orm import relationship
 
 from app.core.database import Base, get_db_session
 from app.utils import GUID
@@ -34,6 +35,7 @@ class AccountRoleModel(Base):
         server_default=sa.func.now(),
         onupdate=sa.func.now(),
     )
+    role = relationship("RoleModel", backref="accounts", lazy="joined")
     __table_args__ = (sa.Index("account_role_index", "user_id", "role_id", unique=True),)
 
     @classmethod

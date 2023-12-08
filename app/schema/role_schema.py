@@ -31,3 +31,10 @@ class CreateRoleSchema(BaseModel):
 class AssignAccountRoleSchema(BaseModel):
     user_id: uuid.UUID
     role_id: uuid.UUID
+
+
+class AccountRoleSchema(BaseModel):
+    role: RoleSchema
+
+    class Config:
+        orm_mode = True

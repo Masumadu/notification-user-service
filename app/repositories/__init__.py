@@ -3,6 +3,5 @@ from .admin_account_repository import AdminAccountRepository
 from .business_account_repository import BusinessAccountRepository
 from .individual_account_repository import IndividualAccountRepository
 from .object_storage_log_repository import ObjectStorageLogRepository
-from .plan_subscription_repository import PlanSubscriptionRepository
 from .role_repository import RoleRepository
 from .user_account_repository import UserAccountRepository

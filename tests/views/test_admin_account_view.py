@@ -42,6 +42,9 @@ class TestAdminAccountView(BaseTestCase):
             return_value=self.mock_decode_token(str(self.admin_account_model.id)),
         )
         mock_create_user.return_value = self.mock_keycloak_auth.create_user()
+        self.role_repository.update_by_id(
+            obj_id=self.role_model.id, obj_in={"name": "admin"}
+        )
         response = test_app.post(
             f"{admin_base_url}",
             headers=self.headers,

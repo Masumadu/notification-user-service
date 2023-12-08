@@ -81,7 +81,7 @@ class TestUserView(BaseTestCase):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
             return_value=self.mock_decode_token(
-                id=self.individual_profile_model.user_id
+                id=str(self.individual_profile_model.user_id)
             ),
         )
         response = test_app.patch(
@@ -98,7 +98,9 @@ class TestUserView(BaseTestCase):
     def test_update_business_profile(self, mocker, test_app):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(id=self.business_profile_model.user_id),
+            return_value=self.mock_decode_token(
+                str(self.business_profile_model.user_id)
+            ),
         )
 
         response = test_app.patch(

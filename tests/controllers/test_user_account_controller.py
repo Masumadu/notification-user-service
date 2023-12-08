@@ -70,7 +70,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_send_verification_link(self, test_app):
         result = self.user_account_controller.send_verification_link(
-            auth_user=self.mock_decode_token(self.individual_account_model.id),
+            auth_user=self.mock_decode_token(str(self.individual_account_model.id)),
             verification_url="link",
         )
         assert result
@@ -88,7 +88,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_update_individual_profile(self, test_app):
         result = self.user_account_controller.update_individual_profile(
-            auth_user=self.mock_decode_token(self.individual_profile_model.user_id),
+            auth_user=self.mock_decode_token(str(self.individual_profile_model.user_id)),
             obj_data=self.user_account_test_data.update_individual_profile,
         )
         assert result
@@ -98,7 +98,7 @@ class TestUserAccountController(BaseTestCase):
     def test_update_individual_profile_notfound_exc(self, test_app):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.user_account_controller.update_individual_profile(
-                auth_user=self.mock_decode_token(self.individual_profile_model.id),
+                auth_user=self.mock_decode_token(str(self.individual_profile_model.id)),
                 obj_data=self.user_account_test_data.update_individual_profile,
             )
         assert not_found.value.status_code == 404
@@ -106,7 +106,7 @@ class TestUserAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_update_business_profile(self, test_app):
         result = self.user_account_controller.update_business_profile(
-            auth_user=self.mock_decode_token(self.business_profile_model.user_id),
+            auth_user=self.mock_decode_token(str(self.business_profile_model.user_id)),
             obj_data=self.user_account_test_data.update_business_profile,
         )
 
@@ -117,7 +117,7 @@ class TestUserAccountController(BaseTestCase):
     def test_update_business_profile_notfound_exc(self, test_app):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.user_account_controller.update_business_profile(
-                auth_user=self.mock_decode_token(self.individual_profile_model.id),
+                auth_user=self.mock_decode_token(str(self.individual_profile_model.id)),
                 obj_data=self.user_account_test_data.update_business_profile,
             )
         assert not_found.value.status_code == 404

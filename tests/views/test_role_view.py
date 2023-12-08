@@ -29,8 +29,8 @@ class TestRoleView(BaseTestCase):
             f"{role_base_url}/users",
             headers=self.headers,
             json={
-                "user_id": "4fa85f64-5717-4562-b3fc-2c963f66afa3",
-                "role_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                "user_id": str(self.individual_account_model.id),
+                "role_id": str(self.role_admin_model.id),
             },
         )
         response_data = response.json()
