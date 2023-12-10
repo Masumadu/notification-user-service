@@ -2226,15 +2226,15 @@ files = [
 ]
 
 [[package]]
-name = "quantum-notify-auth"
-version = "1.3.3"
+name = "quantum-notification-auth"
+version = "1.0.0"
 description = "Middleware package that will be utilized by the services, making up the integral components of the notification project, to authenticate requests."
 category = "main"
 optional = false
 python-versions = ">=3.10,<4.0"
 files = [
-    {file = "quantum_notify_auth-1.3.3-py3-none-any.whl", hash = "sha256:5ed31436a0a1035404171c814b8fc0a93879a9ead1d661722f676a11fb21895b"},
-    {file = "quantum_notify_auth-1.3.3.tar.gz", hash = "sha256:5d94d6ceaddf5c672f948bea2b926ac12847098055da414d7825043a98412dee"},
+    {file = "quantum_notification_auth-1.0.0-py3-none-any.whl", hash = "sha256:e8dc961ab2c7fc652e347c2e3cfb3eb4cd8c0ea524b3313bbfdf7d62a26a0a9d"},
+    {file = "quantum_notification_auth-1.0.0.tar.gz", hash = "sha256:4f2b5470458e20d07c2e0bf2bc38600dadeff5c81120a4ddbb70c25bfc6c26b9"},
 ]
 
 [package.dependencies]
@@ -2871,4 +2871,4 @@ testing = ["big-O", "jaraco.functools", "jaraco.itertools", "more-itertools", "p
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "f613d6c2cf0e167ea9b7c44c3da465d2b0857e6523e24c9f84eb0992676f2323"
+content-hash = "a26fd16e9d24befd2ad5f6234b04a5002a353ec9ac8ea5ed718da73848d8c759"

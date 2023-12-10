@@ -33,7 +33,7 @@ pydantic = {extras = ["email"], version = "^2.5.2"}
 python-multipart = "^0.0.6"
 httpx = "^0.25.2"
 uvicorn = "^0.24.0.post1"
-quantum-notify-auth = {version = "^1.3.3", source = "masumadu"}
+quantum-notification-auth = {version = "^1.0.0", source = "masumadu"}
 
 [tool.poetry.group.dev.dependencies]
 flake8 = "^6.0.0"

@@ -444,9 +444,9 @@ class UserAccountController(Notifier):
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
         key = secrets.token_urlsafe(32)
+        _, _, encrypted_string = encrypt_string(key)
         user_id = auth_user.get("preferred_username")
         account = self.user_account_repository.find_by_id(user_id)
-        self.user_account_repository.redis_service.delete(account.api_key or "")
         result: UserAccountModel = self.user_account_repository.update_by_id(
             obj_id=str(account.id),
             obj_in={
@@ -454,7 +454,6 @@ class UserAccountController(Notifier):
                 "api_key_enabled": False,
             },
         )
-        _, _, encrypted_string = encrypt_string(key)
         self.user_account_repository.cache_object(obj_in=result, key=encrypted_string)
         return {"key": key}
 
