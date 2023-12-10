@@ -12,6 +12,7 @@ from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
 from jinja2 import Environment as Jinja2Environment
 from jinja2 import FileSystemLoader
+from quantum_notify_auth.util import encrypt_string
 
 from app import constants
 from app.core.exceptions import AppException, HTTPException
@@ -453,7 +454,8 @@ class UserAccountController(Notifier):
                 "api_key_enabled": False,
             },
         )
-        self.user_account_repository.cache_object(obj_in=result, key=result.api_key)
+        _, _, encrypted_string = encrypt_string(key)
+        self.user_account_repository.cache_object(obj_in=result, key=encrypted_string)
         return {"key": key}
 
     def get_account_by_api_key(self, api_key: str) -> UserAccountModel:

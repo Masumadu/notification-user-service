@@ -16,6 +16,7 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService
+from app.utils import remove_none_fields
 
 
 class AdminAccountController(Notifier):
@@ -258,7 +259,7 @@ class AdminAccountController(Notifier):
         try:
             result: AdminAccountModel = self.admin_account_repository.update(
                 filter_params={"user_id": user_id},
-                obj_in={**obj_data, "updated_by": user_id},
+                obj_in={**remove_none_fields(obj_data), "updated_by": user_id},
             )
         except AppException.NotFoundException:
             obj_data["user_id"] = user_id

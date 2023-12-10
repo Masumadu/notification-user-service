@@ -1,9 +1,11 @@
 import uuid
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, root_validator, validator
+from pydantic import BaseModel, EmailStr
+from pydantic.functional_validators import BeforeValidator
+from typing_extensions import Annotated
 
-from app.utils import remove_none_fields, validate_password, validate_phone_number
+from app.utils import validate_password, validate_phone_number
 
 
 class AdminProfileSchema(BaseModel):
@@ -13,65 +15,41 @@ class AdminProfileSchema(BaseModel):
     other_phone: Optional[str]
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class AdminRegistrationSchema(BaseModel):
     username: str
     email: EmailStr
-    phone: str
-    password: str
+    phone: Annotated[str, BeforeValidator(validate_phone_number)]
+    password: Annotated[str, BeforeValidator(validate_password)]
     first_name: str
     last_name: str
-
-    _phone_validator = validator("phone", allow_reuse=True)(validate_phone_number)
-    _password_validator = validator("password", allow_reuse=True)(validate_password)
 
 
 class AdminLoginSchema(BaseModel):
     username: str
-    password: str
-
-    _password_validator = validator("password", allow_reuse=True)(validate_password)
+    password: Annotated[str, BeforeValidator(validate_password)]
 
 
 class AdminProfileUpdateSchema(BaseModel):
     first_name: Optional[str]
     last_name: Optional[str]
     other_email: Optional[EmailStr]
-    other_phone: Optional[str]
-
-    _phone_validator = validator("other_phone", allow_reuse=True)(validate_phone_number)
-
-    @root_validator
-    def validate_fields(cls, values):  # noqa
-        return remove_none_fields(values)
+    other_phone: Optional[Annotated[str, BeforeValidator(validate_phone_number)]]
 
 
 class AdminPasswordRequestSchema(BaseModel):
     id: uuid.UUID
-    temporal_password: str
-
-    _password_validator = validator("temporal_password", allow_reuse=True)(
-        validate_password
-    )
+    temporal_password: Annotated[str, BeforeValidator(validate_password)]
 
 
 class AdminPasswordResetSchema(BaseModel):
     username: str
-    temporal_password: str
-    new_password: str
-
-    _temporal_password_validator = validator("temporal_password", allow_reuse=True)(
-        validate_password
-    )
-    _new_password_validator = validator("new_password", allow_reuse=True)(
-        validate_password
-    )
+    temporal_password: Annotated[str, BeforeValidator(validate_password)]
+    new_password: Annotated[str, BeforeValidator(validate_password)]
 
 
 class AdminChangePasswordSchema(BaseModel):
     old_password: str
-    new_password: str
-
-    _password_validator = validator("new_password", allow_reuse=True)(validate_password)
+    new_password: Annotated[str, BeforeValidator(validate_password)]

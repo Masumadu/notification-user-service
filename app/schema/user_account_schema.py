@@ -2,7 +2,9 @@ import uuid
 from datetime import date, datetime
 from typing import Optional, Union
 
-from pydantic import BaseModel, EmailStr, validator
+from pydantic import BaseModel, EmailStr
+from pydantic.functional_validators import BeforeValidator
+from typing_extensions import Annotated
 
 from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.utils import validate_password, validate_phone_number
@@ -14,20 +16,20 @@ from .role_schema import AccountRoleSchema
 class IndividualProfileSchema(BaseModel):
     first_name: str
     last_name: str
-    date_of_birth: date = None
-    address: dict = None
+    date_of_birth: Union[date, None] = None
+    address: Union[dict, None] = None
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class BusinessProfileSchema(BaseModel):
     bus_name: str
-    bus_category: str = None
-    bus_address: str = None
+    bus_category: Union[str, None] = None
+    bus_address: Union[str, None] = None
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class UserAccountSchema(BaseModel):
@@ -53,16 +55,13 @@ class UserAccountSchema(BaseModel):
     account_role: Union[AccountRoleSchema, None]
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class AccountRegistrationSchema(BaseModel):
     phone: str
     email: EmailStr
-    password: str
-
-    _phone_validator = validator("phone", allow_reuse=True)(validate_phone_number)
-    _password_validator = validator("password", allow_reuse=True)(validate_password)
+    password: Annotated[str, BeforeValidator(validate_password)]
 
 
 class UserAccountIdSchema(BaseModel):
@@ -70,11 +69,8 @@ class UserAccountIdSchema(BaseModel):
 
 
 class AccountLoginSchema(BaseModel):
-    phone: str
-    password: str
-
-    _phone_validator = validator("phone", allow_reuse=True)(validate_phone_number)
-    _password_validator = validator("password", allow_reuse=True)(validate_password)
+    phone: Annotated[str, BeforeValidator(validate_phone_number)]
+    password: Annotated[str, BeforeValidator(validate_password)]
 
 
 class AuthTokenSchema(BaseModel):
@@ -128,32 +124,24 @@ class ApiKeyStatusSchema(BaseModel):
 
 
 class ResetPasswordRequestSchema(BaseModel):
-    phone: str
-
-    _phone_validator = validator("phone", allow_reuse=True)(validate_phone_number)
+    phone: Annotated[str, BeforeValidator(validate_phone_number)]
 
 
 class ResetPasswordSchema(BaseModel):
     id: str
-    new_password: str
+    new_password: Annotated[str, BeforeValidator(validate_password)]
     sec_code: str
-
-    _password_validator = validator("new_password", allow_reuse=True)(validate_password)
 
 
 class ChangePasswordSchema(BaseModel):
     old_password: str
-    new_password: str
+    new_password: Annotated[str, BeforeValidator(validate_password)]
     sec_code: str
-
-    _password_validator = validator("new_password", allow_reuse=True)(validate_password)
 
 
 class SendOtpSchema(BaseModel):
-    phone: Optional[str]
-    email: Optional[EmailStr]
-
-    _phone_validator = validator("phone", allow_reuse=True)(validate_phone_number)
+    phone: Annotated[str, BeforeValidator(validate_phone_number)] = None
+    email: EmailStr = None
 
 
 class ConfirmOtpSchema(BaseModel):

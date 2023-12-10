@@ -20,7 +20,7 @@ class RoleSchema(BaseModel):
     deleted_at: Optional[datetime]
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class CreateRoleSchema(BaseModel):
@@ -37,4 +37,4 @@ class AccountRoleSchema(BaseModel):
     role: RoleSchema
 
     class Config:
-        orm_mode = True
+        from_attributes = True

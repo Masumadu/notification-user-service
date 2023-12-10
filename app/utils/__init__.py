@@ -1,4 +1,4 @@
-from .auth import KeycloakJwtAuthentication, decode_token, generate_token
+from .auth import AuthorizeRequest, decode_token, generate_token
 from .encoders import JSONEncoder
 from .guid import GUID
 from .swagger_responses import data_responses, query_responses

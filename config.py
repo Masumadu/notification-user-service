@@ -2,7 +2,9 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from pydantic import BaseSettings
+
+# from pydantic import BaseSettings
+from pydantic_settings import BaseSettings
 
 from app import constants
 
@@ -26,7 +28,7 @@ class BaseConfig(BaseSettings):
     redis_port: str = ""
     redis_password: str = ""
     # reminder: jwt config
-    jwt_algorithms = ["HS256", "RS256"]
+    jwt_algorithms: list = ["HS256", "RS256"]
     jwt_public_key: str = ""
     # reminder: mail server config
     mail_server: str = ""
@@ -46,10 +48,10 @@ class BaseConfig(BaseSettings):
     kafka_server_username: str = ""
     kafka_server_password: str = ""
     # OBJECT STORAGE CONFIGURATION(CEPH)
-    object_storage_url = ""
-    object_storage_access_key = ""
-    object_storage_secret_key = ""
-    object_storage_bucket = ""
+    object_storage_url: str = ""
+    object_storage_access_key: str = ""
+    object_storage_secret_key: str = ""
+    object_storage_bucket: str = ""
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa
@@ -63,6 +65,7 @@ class BaseConfig(BaseSettings):
 
     class Config:
         env_file = ".env"
+        extra = "allow"
 
 
 class DevelopmentConfig(BaseConfig):
@@ -79,7 +82,7 @@ class TestingConfig(BaseConfig):
     test_db_password: str = ""
     test_db_name: str = ""
     test_db_port: str = ""
-    object_storage_url = "http://localhost"
+    object_storage_url: str = "http://localhost"
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa
