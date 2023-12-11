@@ -1220,7 +1220,7 @@ trio = ["async_generator", "trio"]
 name = "jinja2"
 version = "3.1.2"
 description = "A very fast and expressive template engine."
-category = "dev"
+category = "main"
 optional = false
 python-versions = ">=3.7"
 files = [
@@ -2871,4 +2871,4 @@ testing = ["big-O", "jaraco.functools", "jaraco.itertools", "more-itertools", "p
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "a26fd16e9d24befd2ad5f6234b04a5002a353ec9ac8ea5ed718da73848d8c759"
+content-hash = "7e87ae29673dae613f0e1adc1a66be2b8ea987d7f3f2cea9b21fbcf69f606ff5"
