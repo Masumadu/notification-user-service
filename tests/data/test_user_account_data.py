@@ -15,16 +15,6 @@ class UserAccountTestData:
         }
 
     @property
-    def admin_acc(self):
-        return {
-            "id": "2fa85f64-5717-4562-b3fc-2c963f66afa6",
-            "phone": "+233570001000",
-            "email": "admin1@example.com",
-            "password": "String@123",
-            "type": AccountTypeEnum.admin,
-        }
-
-    @property
     def existing_business(self):
         return {
             "id": "80930778-fa3f-45d9-843e-222786455291",
@@ -51,16 +41,6 @@ class UserAccountTestData:
             "bus_name": "testing",
             "created_by": self.existing_individual.get("id"),
             "updated_by": self.existing_individual.get("id"),
-        }
-
-    @property
-    def account_without_role(self):
-        return {
-            "id": "4fa85f64-5717-4562-b3fc-2c963f66afa3",
-            "phone": "0249000400",
-            "email": "user2@example.com",
-            "password": "String@123",
-            "type": AccountTypeEnum.individual,
         }
 
     @property

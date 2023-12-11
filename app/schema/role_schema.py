@@ -20,7 +20,7 @@ class RoleSchema(BaseModel):
     deleted_at: Optional[datetime]
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class CreateRoleSchema(BaseModel):
@@ -31,3 +31,10 @@ class CreateRoleSchema(BaseModel):
 class AssignAccountRoleSchema(BaseModel):
     user_id: uuid.UUID
     role_id: uuid.UUID
+
+
+class AccountRoleSchema(BaseModel):
+    role: RoleSchema
+
+    class Config:
+        from_attributes = True

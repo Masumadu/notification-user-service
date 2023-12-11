@@ -5,18 +5,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import constants
-from app.controllers import (
-    AdminAccountController,
-    PlanSubscriptionController,
-    RoleController,
-    UserAccountController,
-)
+from app.controllers import AdminAccountController, RoleController, UserAccountController
 from app.core.database import Base, engine, get_db_session
 from app.models import (
     AccountRoleModel,
     BusinessAccountModel,
     IndividualAccountModel,
-    PlanSubscriptionModel,
     RoleModel,
     UserAccountModel,
 )
@@ -26,16 +20,10 @@ from app.repositories import (
     BusinessAccountRepository,
     IndividualAccountRepository,
     ObjectStorageLogRepository,
-    PlanSubscriptionRepository,
     RoleRepository,
     UserAccountRepository,
 )
-from tests.data import (
-    AccountRoleTestData,
-    PlanSubscriptionTestData,
-    RoleTestData,
-    UserAccountTestData,
-)
+from tests.data import AccountRoleTestData, RoleTestData, UserAccountTestData
 from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffects
 
 
@@ -63,8 +51,6 @@ class BaseTestCase(MockSideEffects):
         self.role_data = RoleTestData()
         self.user_account_test_data = UserAccountTestData()
         self.account_role_test_data = AccountRoleTestData()
-        self.plan_subscription_test_data = PlanSubscriptionTestData()
-
         self.role_model = RoleModel(**self.role_data.existing_role)
         self.role_admin_model = RoleModel(**self.role_data.existing_role_admin)
         self.individual_account_model = UserAccountModel(
@@ -82,10 +68,6 @@ class BaseTestCase(MockSideEffects):
         self.admin_account_model = UserAccountModel(
             **self.user_account_test_data.existing_admin
         )
-        self.account_without_role = UserAccountModel(
-            **self.user_account_test_data.account_without_role
-        )
-
         self.account_role_model = AccountRoleModel(
             **self.account_role_test_data.existing_account_role
         )
@@ -95,22 +77,16 @@ class BaseTestCase(MockSideEffects):
         self.admin_account_role_model = AccountRoleModel(
             **self.account_role_test_data.existing_admin_role
         )
-        self.plan_subscription_model = PlanSubscriptionModel(
-            **self.plan_subscription_test_data.existing_plan
-        )
-
         self.commit_data_model(self.business_account_model)
         self.commit_data_model(self.individual_account_model)
         self.commit_data_model(self.individual_profile_model)
         self.commit_data_model(self.business_profile_model)
-        self.commit_data_model(self.account_without_role)
         self.commit_data_model(self.role_model)
         self.commit_data_model(self.admin_account_model)
         self.commit_data_model(self.role_admin_model)
         self.commit_data_model(self.super_admin_account_role_model)
         self.commit_data_model(self.account_role_model)
         self.commit_data_model(self.admin_account_role_model)
-        self.commit_data_model(self.plan_subscription_model)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -126,7 +102,6 @@ class BaseTestCase(MockSideEffects):
 
         self.account_role_repository = AccountRoleRepository()
         self.role_repository = RoleRepository()
-        self.plan_subscription_repository = PlanSubscriptionRepository()
         self.individual_account_repository = IndividualAccountRepository()
         self.business_account_repository = BusinessAccountRepository()
         self.mock_keycloak_auth = MockKeycloakAuthService()
@@ -146,14 +121,13 @@ class BaseTestCase(MockSideEffects):
             user_account_repository=self.user_account_repository,
             admin_account_repository=self.admin_account_repository,
             keycloak_auth_service=self.mock_keycloak_auth,
+            role_repository=self.role_repository,
+            account_role_repository=self.account_role_repository,
         )
-        self.plan_subscription_controller = PlanSubscriptionController(
-            plan_subscription_repository=self.plan_subscription_repository
-        )
-
         self.role_controller = RoleController(
             role_repository=self.role_repository,
             account_role_repository=self.account_role_repository,
+            user_account_repository=self.user_account_repository,
         )
 
     def setup_patches(self, mocker, **kwargs):

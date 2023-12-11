@@ -6,12 +6,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi_pagination import add_pagination
+from quantum_notify_auth import QuantumNotifyAuth
 from sqlalchemy.exc import DBAPIError
 
 from app import api
 from app.core.exceptions import AppException, AppExceptionCase, app_exception_handler
 from app.core.extensions import celery
 from app.core.log import log_config
+from app.services import RedisService
 from config import settings
 
 dictConfig(log_config())
@@ -56,6 +58,7 @@ def register_middlewares(app: FastAPI):
 
 def register_extensions(app: FastAPI):
     add_pagination(app)
+    QuantumNotifyAuth.init(app, settings, RedisService)
 
     @app.exception_handler(HTTPException)
     def handle_http_exception(request, exc):

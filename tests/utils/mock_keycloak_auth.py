@@ -21,8 +21,5 @@ class MockKeycloakAuthService(KeycloakAuthService):
     def create_user(self, *args, **kwargs):
         return self.user_data
 
-    def update_user(self, *args, **kwargs):
-        return self.user_data
-
     def change_password(self, *args, **kwargs):
         return True

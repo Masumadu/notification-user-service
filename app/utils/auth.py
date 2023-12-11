@@ -2,7 +2,6 @@ from typing import List
 
 import jwt
 from fastapi import Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import PyJWTError
 
 from app import constants
@@ -10,46 +9,18 @@ from app.core.exceptions import AppException
 from config import settings
 
 
-class KeycloakJwtAuthentication(HTTPBearer):
-    def __init__(self, auto_error: bool = False, roles: List[str] = None):
-        super().__init__(auto_error=auto_error)
-        self.roles = roles
+class AuthorizeRequest:
+    def __init__(self, allowed_roles: List[str] = None):
+        self.allowed_roles = allowed_roles
 
     async def __call__(self, request: Request):
-        credentials: HTTPAuthorizationCredentials = await super().__call__(request)
-        if credentials:
-            if not credentials.scheme == "Bearer":
-                raise AppException.UnauthorizedException(
-                    error_message="invalid authentication scheme"
-                )
-            payload = self.decode_jwt(token=credentials.credentials)
-            self.validate_role_access(user_id=payload.get("preferred_username"))
-            return payload
-        raise AppException.UnauthorizedException(error_message="authentication required")
-
-    # noinspection PyMethodMayBeStatic
-    def decode_jwt(self, token: str):
-        public_key = f"-----BEGIN PUBLIC KEY-----\n{''.join(settings.jwt_public_key.split())}\n-----END PUBLIC KEY-----"  # noqa
-        try:
-            payload: dict = jwt.decode(
-                jwt=token,
-                key=public_key,
-                algorithms=settings.jwt_algorithms,
-                audience="account",
-                issuer=f"{settings.keycloak_uri}/realms/{settings.keycloak_realm}",
-            )
-            return payload
-        except PyJWTError as exc:
-            raise AppException.BadRequestException(error_message=exc.args)
-
-    def validate_role_access(self, user_id: str):
         from app.models import AccountRoleModel
 
-        role_objects = AccountRoleModel.get_account_roles(user_id=user_id)
-        user_roles = [role.name.value for role in role_objects]
-        if self.roles and not set(user_roles).intersection(set(self.roles)):
+        user_id = request.state.jwt_payload.get("id")
+        user_role: AccountRoleModel = AccountRoleModel.get_account_role(user_id=user_id)
+        if self.allowed_roles and user_role.role.name.value not in self.allowed_roles:
             raise AppException.PermissionException(error_message="permission denied")
-        return user_roles
+        return user_role
 
 
 def generate_token(payload: dict) -> str:

@@ -1,9 +1,10 @@
-from typing import Dict, List
+from typing import Dict, List, Union
 
 import sqlalchemy as sa
 from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
 from sqlalchemy import inspect
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Query
 
 from app.core.database import Base, get_db_session
@@ -25,23 +26,13 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         """
         self.table = inspect(self.model)
 
-    def index(
-        self,
-        columns: List[str] = None,
-        paginate_data: bool = False,
-        page_params: Params = None,
-    ) -> [Base]:
+    def index(self, paginate_data: bool = False, page_params: Params = None) -> [Base]:
         """
 
         :return: {list} returns a list of objects of type model
         """
         with get_db_session() as db_session:
-            if not columns:
-                query = db_session.query(self.model)
-            else:
-                query = db_session.query(self.model).with_entities(
-                    *self._query_columns(columns)
-                )
+            query = db_session.query(self.model)
             return self._result(
                 query=query, paginated=paginate_data, page_params=page_params
             )
@@ -109,7 +100,7 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         with get_db_session() as db_session:
             db_session.delete(db_obj)
             db_session.commit()
-        return None
+        return True
 
     def delete(self, filter_params: dict):
         """
@@ -121,7 +112,7 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         with get_db_session() as db_session:
             db_session.delete(db_obj)
             db_session.commit()
-        return None
+        return True
 
     def find_by_id(self, obj_id) -> Base:
         """
@@ -137,36 +128,24 @@ class SQLBaseRepository(CRUDRepositoryInterface):
                 raise AppException.NotFoundException(error_message=None)
         return db_obj
 
-    def find(self, filter_param: dict, columns: List[str] = None) -> Base:
+    def find(self, filter_param: dict) -> Base:
         """
         This method returns the first object that matches the query parameters specified
         :param filter_param {dict}. Parameters to be filtered by
-        :param columns {dict}. Columns to be returned
         """
         assert filter_param, "Missing filter parameters"
         assert isinstance(
             filter_param, dict
         ), "Filter parameters should be of type dictionary"
+
         with get_db_session() as db_session:
-            if not columns:
-                db_obj = db_session.query(self.model).filter_by(**filter_param).first()
-            else:
-                db_obj = (
-                    db_session.query(self.model)
-                    .with_entities(*self._query_columns(columns))
-                    .filter_by(**filter_param)
-                    .first()
-                )
+            db_obj = db_session.query(self.model).filter_by(**filter_param).first()
             if not db_obj:
                 raise AppException.NotFoundException(error_message=None)
         return db_obj
 
     def find_all(
-        self,
-        filter_param: dict,
-        columns: List[str] = None,
-        paginate_data: bool = False,
-        page_params: Params = None,
+        self, filter_param: dict, paginate_data: bool = False, page_params: Params = None
     ) -> Base:
         """
         This method returns all objects that matches the query
@@ -177,110 +156,140 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         ), "Filter parameters should be of type dictionary"
 
         with get_db_session() as db_session:
-            if not columns:
-                db_obj = db_session.query(self.model).filter_by(**filter_param)
-            else:
-                db_obj = (
-                    db_session.query(self.model)
-                    .with_entities(*self._query_columns(columns))
-                    .filter_by(**filter_param)
-                )
+            filter_query = db_session.query(self.model).filter_by(**filter_param)
             return self._result(
-                query=db_obj, paginated=paginate_data, page_params=page_params
+                query=filter_query, paginated=paginate_data, page_params=page_params
             )
 
-    def find_in(
+    def advance_query(
         self,
-        contains: Dict[str, List[str]],
-        columns: List[str] = None,
-        search: str = None,
+        keyword: str = None,
+        date_filter: dict = None,
+        sort_param: dict = None,
         filter_params: dict = None,
-        sort_column: str = None,
-        sort_order: SortOrderEnum = None,
-        paginate_data: bool = False,
-        page_params: Params = None,
-    ) -> Base:
-        _in_clause = set()
-        for col, value in contains.items():
-            _in_clause.add(getattr(self.model, col).in_(value))
-        with get_db_session() as db_session:
-            if not columns:
-                db_obj = db_session.query(self.model).filter(*_in_clause)
-            else:
-                db_obj = (
-                    db_session.query(self.model)
-                    .with_entities(*self._query_columns(columns))
-                    .filter(*_in_clause)
-                )
-            if not db_obj:
-                raise AppException.NotFoundException(error_message=None)
-        return self._result(
-            query=db_obj, paginated=paginate_data, page_params=page_params
-        )
-
-    def search(
-        self,
-        keyword: str,
+        contains: Dict[str, List[str]] = None,
         columns: List[str] = None,
         paginate_data: bool = False,
         page_params: Params = None,
+        many: bool = True,
     ):
         with get_db_session() as db_session:
-            if not columns:
-                search_query = db_session.query(self.model).filter(
-                    sa.or_(*self._build_search_query(keyword))
+            if columns:
+                result = (
+                    db_session.query(self.model)
+                    .with_entities(*self._query_columns(attrs=columns))
+                    .filter(*self._in_columns(contains))
+                    .filter(
+                        sa.or_(*self._build_keyword_query(keyword=keyword)),
+                        sa.or_(*self._build_date_query(date_filter=date_filter or {})),
+                    )
+                    .filter_by(**filter_params or {})
+                    .order_by(self._get_sort_order(sort_param=sort_param or {}))
                 )
             else:
-                search_query = (
+                result = (
                     db_session.query(self.model)
-                    .with_entities(*self._query_columns(columns))
-                    .filter(sa.or_(*self._build_search_query(keyword)))
+                    .filter(
+                        sa.or_(*self._build_keyword_query(keyword=keyword)),
+                        sa.or_(*self._build_date_query(date_filter=date_filter or {})),
+                    )
+                    .filter(*self._in_columns(contains))
+                    .filter_by(**filter_params or {})
+                    .order_by(self._get_sort_order(sort_param=sort_param or {}))
                 )
             return self._result(
-                query=search_query, paginated=paginate_data, page_params=page_params
+                query=result, paginated=paginate_data, page_params=page_params, many=many
             )
 
-    def _build_search_query(self, keyword: str):
-        search_query = []
+    def _build_keyword_query(self, keyword: str) -> set:
+        search_query = set()
         for column in self.table.columns:
-            if self._is_string_column(column) and keyword:
-                search_query.append(
-                    getattr(self.model, column.name).ilike(f"%{keyword}%")
-                )
+            try:
+                if self._is_string_column(column) and keyword:
+                    search_query.add(
+                        getattr(self.model, column.name).ilike(f"%{keyword}%")
+                    )
+                elif self._is_enum_column(column) and keyword:
+                    search_query.add(
+                        getattr(self.model, column.name)
+                        .cast(sa.String)
+                        .ilike(f"%{keyword}%")
+                    )
+                elif self._is_jsonb_column(column) and keyword:
+                    search_query.add(
+                        getattr(self.model, column.name)
+                        .cast(sa.String)
+                        .ilike(f"%{keyword}%")
+                    )
+            except AttributeError:
+                continue
         return search_query
 
     # noinspection PyMethodMayBeStatic
     def _is_string_column(self, column):
         return type(column.type) in [sa.String, sa.Text, sa.Column]
 
-    def sort(
-        self,
-        column_name: str = None,
-        sort_order: SortOrderEnum = None,
-        paginate_data: bool = False,
-        page_params: Params = None,
-    ):
-        with get_db_session() as db_session:
-            sort_query = db_session.query(self.model).order_by(
-                self._get_sort_order(sort_order=sort_order, sort_column=column_name)
-            )
-            return self._result(
-                query=sort_query, paginated=paginate_data, page_params=page_params
-            )
+    # noinspection PyMethodMayBeStatic
+    def _is_enum_column(self, column):
+        return type(column.type) in [sa.Enum]
 
-    def _get_sort_order(self, sort_order: SortOrderEnum, sort_column: str):
-        if sort_order == SortOrderEnum.asc and sort_column:
+    # noinspection PyMethodMayBeStatic
+    def _is_jsonb_column(self, column):
+        return type(column.type) in [JSONB]
+
+    def _build_date_query(self, date_filter: dict) -> set:
+        query = set()
+        if date_filter.get("column"):
+            column = self._is_column_available(
+                column_name=date_filter.get("column").strip()
+            )
+            if self._is_date_column(self.table.columns[column]):
+                if date_filter.get("min_date") and date_filter.get("max_date"):
+                    query.add(
+                        getattr(self.model, column).between(
+                            date_filter.get("min_date"), date_filter.get("max_date")
+                        )
+                    )
+                    return query
+                elif date_filter.get("min_date"):
+                    query.add(getattr(self.model, column) >= date_filter.get("min_date"))
+                    return query
+                elif date_filter.get("max_date"):
+                    query.add(getattr(self.model, column) <= date_filter.get("max_date"))
+                    return query
+                elif date_filter.get("date"):
+                    query.add(
+                        sa.cast(getattr(self.model, column), sa.Date)
+                        == date_filter.get("date")
+                    )
+                    return query
+            else:
+                raise AppException.BadRequestException(
+                    error_message=f"column {column} not of type date"
+                )
+        return query
+
+    # noinspection PyMethodMayBeStatic
+    def _is_date_column(self, column):
+        return type(column.type) in [sa.DateTime, sa.Date]
+
+    def _get_sort_order(self, sort_param: dict):
+        if sort_param.get("column") and sort_param.get("order") == SortOrderEnum.asc:
             return sa.asc(
                 getattr(
                     self.model,
-                    self._is_column_available(column_name=sort_column.strip()),
+                    self._is_column_available(
+                        column_name=sort_param.get("column").strip()
+                    ),
                 )
             )
-        elif sort_order == SortOrderEnum.desc and sort_column:
+        elif sort_param.get("column") and sort_param.get("order") == SortOrderEnum.desc:
             return sa.desc(
                 getattr(
                     self.model,
-                    self._is_column_available(column_name=sort_column.strip()),
+                    self._is_column_available(
+                        column_name=sort_param.get("column").strip()
+                    ),
                 )
             )
         return None
@@ -292,55 +301,14 @@ class SQLBaseRepository(CRUDRepositoryInterface):
             error_message=f"column {column_name} does not exist"
         )
 
-    def search_filter_sort(
-        self,
-        search: str = None,
-        filter_params: dict = None,
-        contains: Dict[str, List[str]] = None,
-        columns: List[str] = None,
-        sort_column: str = None,
-        sort_order: SortOrderEnum = None,
-        paginate_data: bool = False,
-        page_params: Params = None,
-    ):
-        with get_db_session() as db_session:
-            if columns:
-                result = (
-                    db_session.query(self.model)
-                    .with_entities(*self._query_columns(attrs=columns))
-                    .filter(*self._in_columns(contains))
-                    .filter(sa.or_(*self._build_search_query(keyword=search)))
-                    .filter_by(**filter_params)
-                    .order_by(
-                        self._get_sort_order(
-                            sort_order=sort_order, sort_column=sort_column
-                        )
-                    )
-                )
-            else:
-                result = (
-                    db_session.query(self.model)
-                    .filter(*self._in_columns(contains))
-                    .filter(sa.or_(*self._build_search_query(keyword=search)))
-                    .filter_by(**filter_params)
-                    .order_by(
-                        self._get_sort_order(
-                            sort_order=sort_order, sort_column=sort_column
-                        )
-                    )
-                )
-            return self._result(
-                query=result, paginated=paginate_data, page_params=page_params
-            )
-
-    def _in_columns(self, contains: Dict[str, List[str]]) -> Base:
+    def _in_columns(self, contains: Union[Dict[str, List[str]], None]) -> Base:
         in_clause = set()
         contains = contains or {}
         for col, value in contains.items():
             in_clause.add(getattr(self.model, col).in_(value))
         return in_clause
 
-    def _query_columns(self, attrs: List[str]):
+    def _query_columns(self, attrs: Union[List[str], None]):
         columns = set()
         attrs = attrs or []
         for attr in attrs:
@@ -349,7 +317,18 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         return columns
 
     # noinspection PyMethodMayBeStatic
-    def _result(self, query: Query, paginated: bool = False, page_params: Params = None):
+    def _result(
+        self,
+        query: Query,
+        paginated: bool = False,
+        page_params: Params = None,
+        many: bool = True,
+    ):
         if paginated and page_params:
             return paginate(query, params=page_params)
+        if not many:
+            db_obj = query.first()
+            if not db_obj:
+                raise AppException.NotFoundException(error_message=None)
+            return db_obj
         return query.all()
