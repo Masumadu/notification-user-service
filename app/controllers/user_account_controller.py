@@ -461,9 +461,14 @@ class UserAccountController(Notifier):
         assert api_key, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            return self.user_account_repository.find(
+            _, _, encrypted_string = encrypt_string(api_key)
+            result = self.user_account_repository.find(
                 filter_param={"api_key": UserAccountModel.hash_apikey(value=api_key)}
             )
+            self.user_account_repository.cache_object(
+                obj_in=result, key=encrypted_string
+            )
+            return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(error_message="account does not exist")
 
