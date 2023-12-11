@@ -85,7 +85,7 @@ class UserAccountController(Notifier):
         assert obj_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            return self.user_account_repository.find_by_id(obj_id)
+            return self.user_account_repository.get_by_id(obj_id)
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
