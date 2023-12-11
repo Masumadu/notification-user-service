@@ -23,9 +23,8 @@ class UserAccountRepository(SQLBaseRepository):
         try:
             data_in_cache: str = self.redis_service.get(obj_id)
             if data_in_cache:
-                print("this is the cache ", data_in_cache)
                 return UserAccountModel(
-                    **UserAccountSchema.parse_raw(data_in_cache).dict()
+                    **UserAccountSchema.model_validate_json(data_in_cache).model_dump()
                 )
             return self.cache_object(obj_in=super().find_by_id(obj_id), key=obj_id)
         except HTTPException:
@@ -43,5 +42,7 @@ class UserAccountRepository(SQLBaseRepository):
             return server_data
 
     def cache_object(self, obj_in: UserAccountModel, key: str) -> UserAccountModel:
-        self.redis_service.set(name=key, value=UserAccountSchema.from_orm(obj_in).json())
+        self.redis_service.set(
+            name=key, value=UserAccountSchema.model_validate(obj_in).model_dump_json()
+        )
         return obj_in

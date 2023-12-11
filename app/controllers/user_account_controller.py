@@ -85,7 +85,7 @@ class UserAccountController(Notifier):
         assert obj_id, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            return self.user_account_repository.get_by_id(obj_id)
+            return self.user_account_repository.find_by_id(obj_id)
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
                 error_message=constants.EXC_NOT_FOUND.format("user account")
@@ -224,7 +224,7 @@ class UserAccountController(Notifier):
         assert verification_url, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            user_account: UserAccountModel = self.user_account_repository.get_by_id(
+            user_account: UserAccountModel = self.user_account_repository.find_by_id(
                 obj_id=auth_user.get("preferred_username")
             )
             self._is_account_verified(user_account)
@@ -273,7 +273,7 @@ class UserAccountController(Notifier):
             result = self.individual_account_repository.update(
                 filter_params={"user_id": user_id}, obj_in=obj_data
             )
-            self.user_account_repository.get_by_id(user_id)
+            self.user_account_repository.find_by_id(user_id)
             return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(error_message="account not found")
@@ -290,7 +290,7 @@ class UserAccountController(Notifier):
             result = self.business_account_repository.update(
                 filter_params={"user_id": user_id}, obj_in=obj_data
             )
-            self.user_account_repository.get_by_id(user_id)
+            self.user_account_repository.find_by_id(user_id)
             return result
         except AppException.NotFoundException:
             raise AppException.NotFoundException(error_message="account not found")
@@ -396,7 +396,7 @@ class UserAccountController(Notifier):
 
         user_id: str = obj_data.get("id")
         try:
-            self.user_account_repository.get_by_id(user_id)
+            self.user_account_repository.find_by_id(user_id)
             result: dict = self.keycloak_auth_service.refresh_token(
                 refresh_token=obj_data.get("refresh_token")
             )
