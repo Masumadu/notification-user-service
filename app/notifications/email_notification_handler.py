@@ -39,8 +39,7 @@ class EmailNotificationHandler(NotificationHandler):
         data = {
             "service_id": settings.app_id,
             "user_id": str(UserAccountModel.get_super_admin_account().id),
-            "name": "Notification Server",
-            "sender": "apps@newgas.online",
+            "sender": settings.default_mail_sender_address,
             "subject": self.metadata.get("subject"),
             "recipients": self.recipients,
             "html_body": self.html_text(),
