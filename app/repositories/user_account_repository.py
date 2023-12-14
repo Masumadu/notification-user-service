@@ -20,15 +20,14 @@ class UserAccountRepository(SQLBaseRepository):
             return server_data
 
     def get_by_id(self, obj_id: str):
+        server_data: UserAccountModel = super().find_by_id(obj_id)
         try:
             data_in_cache: str = self.redis_service.get(obj_id)
-            if data_in_cache:
-                return UserAccountModel(
-                    **UserAccountSchema.model_validate_json(data_in_cache).model_dump()
-                )
-            return self.cache_object(obj_in=super().find_by_id(obj_id), key=obj_id)
+            if not data_in_cache:
+                return self.cache_object(obj_in=server_data, key=obj_id)
+            return server_data
         except HTTPException:
-            return super().find_by_id(obj_id)
+            return server_data
 
     def update_by_id(self, obj_id: str, obj_in: dict):
         server_data: UserAccountModel = super().update_by_id(obj_id, obj_in)
