@@ -26,7 +26,8 @@ def super_admin_account(db_session):
         phone=validate_phone_number(phone_number=settings.super_admin_phone),
         password=settings.super_admin_password,
         temporal_password=True,
-        is_verified=True,
+        is_email_verified=True,
+        is_phone_verified=True,
         type=AccountTypeEnum.admin,
     )
     db_session.add(model_obj)

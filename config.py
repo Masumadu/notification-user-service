@@ -35,12 +35,14 @@ class BaseConfig(BaseSettings):
     # reminder: jwt config
     jwt_algorithms: list = ["HS256", "RS256"]
     jwt_public_key: str = ""
-    # reminder: mail server config
+    # MAIL SERVER CONFIGURATION
     mail_server: str = ""
     mail_server_port: str = ""
     default_mail_sender_address: str = ""
     default_mail_sender_password: str = ""
     admin_mail_addresses: str = ""
+    # SMS SERVER CONFIGURATION
+    default_sms_sender: str = ""
     # KEYCLOAK CONFIGURATION
     keycloak_client_id: str = ""
     keycloak_client_secret: str = ""

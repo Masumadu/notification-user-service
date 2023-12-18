@@ -22,7 +22,7 @@ redis_conn = redis.Redis(
 class RedisService(CacheServiceInterface):
     def set(self, name: str, value: str, ex: int = None):
         try:
-            redis_conn.set(name=name, value=value, ex=ex)
+            redis_conn.set(name=self.stringify(name), value=value, ex=ex)
         except RedisError as exc:
             logger.critical(
                 msg=exception_message(
@@ -33,7 +33,7 @@ class RedisService(CacheServiceInterface):
 
     def get(self, name: str):
         try:
-            data = redis_conn.get(name)
+            data = redis_conn.get(self.stringify(name))
             return data if data else None
         except RedisError as exc:
             logger.critical(
@@ -45,7 +45,7 @@ class RedisService(CacheServiceInterface):
 
     def delete(self, name: str):
         try:
-            redis_conn.delete(name)
+            redis_conn.delete(self.stringify(name))
         except RedisError as exc:
             logger.critical(
                 msg=exception_message(
@@ -53,3 +53,9 @@ class RedisService(CacheServiceInterface):
                 )
             )
             raise HTTPException(status_code=500, description=exc)
+
+    # noinspection PyMethodMayBeStatic
+    def stringify(self, key: str):
+        if not isinstance(key, str):
+            return str(key)
+        return key

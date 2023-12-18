@@ -52,19 +52,41 @@ class TestUserAccountController(BaseTestCase):
         assert isinstance(result, UserAccountModel)
 
     @pytest.mark.controller
-    def test_verify_account(self, test_app):
-        result = self.user_account_controller.verify_account(token=self.access_token)
+    def test_verify_email(self, test_app):
+        result = self.user_account_controller.verify_email(token=self.access_token)
         assert result
         assert isinstance(result, str)
 
     @pytest.mark.controller
-    def test_verify_account_notfound_exc(self, test_app, mocker):
+    def test_verify_email_account_notfound_exc(self, test_app, mocker):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.jwt_decode = mocker.patch(
                 "app.utils.auth.jwt.decode",
                 return_value=self.mock_decode_token(id=str(uuid.uuid4())),
             )
-            self.user_account_controller.verify_account(token=self.access_token)
+            self.user_account_controller.verify_email(token=self.access_token)
+        assert not_found.value.status_code == 404
+
+    @pytest.mark.controller
+    def test_verify_phone(self, test_app):
+        self.user_account_controller.send_one_time_password(
+            obj_data={"phone": self.individual_account_model.phone}
+        )
+        result = self.user_account_controller.verify_phone(
+            phone=self.individual_account_model.phone, otp=constants.MASTER_OTP_CODE[0]
+        )
+        assert result
+        assert isinstance(result, dict)
+
+    @pytest.mark.controller
+    def test_verify_phone_account_not_found(self, test_app):
+        with pytest.raises(AppException.NotFoundException) as not_found:
+            self.user_account_controller.send_one_time_password(
+                obj_data={"phone": self.individual_account_model.phone}
+            )
+            self.user_account_controller.verify_phone(
+                phone="0200909090", otp=constants.MASTER_OTP_CODE[0]
+            )
         assert not_found.value.status_code == 404
 
     @pytest.mark.controller
@@ -227,7 +249,7 @@ class TestUserAccountController(BaseTestCase):
         assert not_found.value.status_code == 404
 
     @pytest.mark.controller
-    def test_indvidual_account_profile(self, test_app):
+    def test_individual_account_profile(self, test_app):
         result = self.user_account_controller.individual_account_profile(
             auth_user=self.mock_decode_token(self.individual_account_model.id)
         )
@@ -235,7 +257,7 @@ class TestUserAccountController(BaseTestCase):
         assert isinstance(result, UserAccountModel)
 
     @pytest.mark.controller
-    def test_indvidual_account_profile_notfound_exc(self, test_app):
+    def test_individual_account_profile_notfound_exc(self, test_app):
         with pytest.raises(AppException.NotFoundException) as not_found:
             self.user_account_controller.individual_account_profile(
                 auth_user=self.mock_decode_token(str(uuid.uuid4()))

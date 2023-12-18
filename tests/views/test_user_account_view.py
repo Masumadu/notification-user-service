@@ -66,9 +66,28 @@ class TestUserView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
-    def test_verify_account(self, test_app):
+    def test_verify_email(self, test_app):
         with test_app as test_client:
-            response = test_client.get(f"{account_base_url}/verify/{self.access_token}")
+            response = test_client.get(
+                f"{account_base_url}/verify/email", params={"token": self.access_token}
+            )
+        assert response.status_code == 200
+
+    @pytest.mark.view
+    def test_verify_phone(self, test_app):
+        with test_app as test_client:
+            test_client.post(
+                f"{account_base_url}/otp",
+                headers=self.headers,
+                json={"phone": self.individual_account_model.phone},
+            )
+            response = test_client.get(
+                f"{account_base_url}/verify/phone",
+                params={
+                    "phone": self.individual_account_model.phone,
+                    "otp": constants.MASTER_OTP_CODE[0],
+                },
+            )
         assert response.status_code == 200
 
     @pytest.mark.view

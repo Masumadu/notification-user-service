@@ -114,7 +114,8 @@ def register_individual(payload: IndividualRegistrationSchema, request: Request)
         "HOST_URI", f"{request.url.scheme}://{request.client.host}:{request.url.port}"
     )
     return user_account_controller.register_individual(
-        obj_data=payload.model_dump(), verification_url=f"{host_uri}/api/v1/users/verify"
+        obj_data=payload.model_dump(),
+        verification_url=f"{host_uri}/user/api/v1/users/verify/email",
     )
 
 
@@ -129,14 +130,22 @@ def register_business(payload: BusinessRegistrationSchema, request: Request):
         "HOST_URI", f"{request.url.scheme}://{request.client.host}:{request.url.port}"
     )
     return user_account_controller.register_business(
-        obj_data=payload.model_dump(), verification_url=f"{host_uri}/api/v1/users/verify"
+        obj_data=payload.model_dump(),
+        verification_url=f"{host_uri}/user/api/v1/users/verify/email",
     )
 
 
-@account_router.get("/verify/{token}", responses=query_responses)
-def verify_account(token: str) -> HTMLResponse:
-    result = user_account_controller.verify_account(token=token)
+@account_router.get("/verify/email", responses=query_responses)
+def verify_email(token: str) -> HTMLResponse:
+    result = user_account_controller.verify_email(token=token)
     return HTMLResponse(content=result, status_code=200)
+
+
+@account_router.get(
+    "/verify/phone", response_model=UserAccountIdSchema, responses=query_responses
+)
+def verify_phone(phone: str, otp: str):
+    return user_account_controller.verify_phone(phone=phone, otp=otp)
 
 
 @account_router.get(
@@ -154,7 +163,7 @@ def send_verification_link(request: Request):
     )
     return user_account_controller.send_verification_link(
         auth_user=request.state.jwt_payload,
-        verification_url=f"{host_uri}/api/v1/users/verify",
+        verification_url=f"{host_uri}/user/api/v1/users/verify",
     )
 
 

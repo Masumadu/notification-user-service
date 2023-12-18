@@ -38,7 +38,8 @@ class UserAccountSchema(BaseModel):
     phone: str
     avatar_id: Optional[str]
     auth_provider_id: Optional[uuid.UUID]
-    is_verified: bool
+    is_email_verified: bool
+    is_phone_verified: bool
     api_key_enabled: bool
     last_active: Optional[datetime]
     type: Optional[AccountTypeEnum]

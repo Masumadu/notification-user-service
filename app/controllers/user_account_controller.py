@@ -120,18 +120,18 @@ class UserAccountController(Notifier):
                 "exp": datetime.utcnow() + timedelta(minutes=5),
             }
         )
-        self.notify(
-            EmailNotificationHandler(
-                recipients=[result.email],
-                template_name="account_verification.html",
-                plain_text=None,
-                metadata={
+        self.send_one_time_password(obj_data={"phone": result.phone})
+        self._send_email(
+            obj_data={
+                "email": result.email,
+                "template_name": "account_verification.html",
+                "metadata": {
                     "user_id": str(result.id),
                     "email": result.email,
-                    "verification_link": f"{verification_url}/{token}",
+                    "verification_link": f"{verification_url}?token={token}",
                     "subject": "Verify Account",
                 },
-            )
+            }
         )
         return self.user_account_repository.update_by_id(
             obj_id=str(result.id), obj_in={"auth_provider_id": auth_user.get("id")}
@@ -166,42 +166,35 @@ class UserAccountController(Notifier):
                 "exp": datetime.utcnow() + timedelta(minutes=5),
             }
         )
-        self.notify(
-            EmailNotificationHandler(
-                recipients=[result.email],
-                template_name="account_verification.html",
-                plain_text=None,
-                metadata={
+        self.send_one_time_password(obj_data={"phone": result.phone})
+        self._send_email(
+            obj_data={
+                "email": result.email,
+                "template_name": "account_verification.html",
+                "metadata": {
                     "user_id": str(result.id),
                     "email": result.email,
-                    "verification_link": f"{verification_url}/{token}",
+                    "verification_link": f"{verification_url}?token={token}",
                     "subject": "Verify Account",
                 },
-            )
+            }
         )
         return self.user_account_repository.update_by_id(
             obj_id=str(result.id), obj_in={"auth_provider_id": auth_user.get("id")}
         )
 
-    def verify_account(self, token: str) -> str:
+    def verify_email(self, token: str) -> str:
         assert token, constants.ASSERT_OBJECT_IS_NULL
 
         try:
             payload: dict = decode_token(token)
             user_account: UserAccountModel = self.user_account_repository.update_by_id(
-                obj_id=payload.get("id"), obj_in={"is_verified": True}
+                obj_id=payload.get("id"), obj_in={"is_email_verified": True}
             )
             response_template = file_exist(
                 path=f"{settings.upload_directory}/{EMAIL_TEMPLATE_DIR}",
                 file_name="verified_account.html",
             )
-            if not response_template:
-                return """
-                    <html>
-                        <head><title>Account Verification</title></head>
-                        <body><p>account successfully verified</p></body>
-                    </html>
-                """
             template = self.jinja2_environment.get_template(name=response_template)
             return template.render(email=user_account.email)
         except AppException.NotFoundException:
@@ -209,12 +202,35 @@ class UserAccountController(Notifier):
                 error_message=constants.EXC_NOT_FOUND.format("user account")
             )
         except AppException.BadRequestException:
-            return """
-                <html>
-                    <head><title>Account Verification</title></head>
-                    <body><p>verification link has expired</p></body>
-                </html>
-            """
+            response_template = file_exist(
+                path=f"{settings.upload_directory}/{EMAIL_TEMPLATE_DIR}",
+                file_name="expired_verification.html",
+            )
+            template = self.jinja2_environment.get_template(name=response_template)
+            return template.render()
+
+    def verify_phone(self, phone: str, otp: str) -> dict:
+        assert otp, constants.ASSERT_OBJECT_IS_NULL
+        assert phone, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            user_account: UserAccountModel = self.user_account_repository.find(
+                filter_param={"phone": phone}
+            )
+            result = self.confirm_one_time_password(
+                obj_data={"id": user_account.id, "otp_code": otp}
+            )
+            self._confirm_sec_code(
+                user_id=result.get("id"), sec_code=result.get("sec_code")
+            )
+            self.user_account_repository.update_by_id(
+                obj_id=str(user_account.id), obj_in={"is_phone_verified": True}
+            )
+            return {"id": user_account.id}
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(
+                error_message=constants.EXC_NOT_FOUND.format("user account")
+            )
 
     def send_verification_link(
         self, auth_user: dict, verification_url: str
@@ -227,36 +243,32 @@ class UserAccountController(Notifier):
             user_account: UserAccountModel = self.user_account_repository.find_by_id(
                 obj_id=auth_user.get("preferred_username")
             )
-            self._is_account_verified(user_account)
+            if user_account.is_email_verified:
+                raise AppException.BadRequestException(
+                    error_message="email already verified"
+                )
+            # self._is_account_verified(user_account)
             token = generate_token(
                 payload={
                     "id": str(user_account.id),
                     "exp": datetime.utcnow() + timedelta(minutes=5),
                 }
             )
-            self.notify(
-                EmailNotificationHandler(
-                    recipients=[user_account.email],
-                    template_name="account_verification.html",
-                    plain_text=None,
-                    metadata={
+            self._send_email(
+                obj_data={
+                    "email": user_account.email,
+                    "template_name": "account_verification.html",
+                    "metadata": {
                         "user_id": str(user_account.id),
                         "email": user_account.email,
                         "verification_link": f"{verification_url}/{token}",
                         "subject": "Verify Account",
                     },
-                )
+                }
             )
             return user_account
         except AppException.NotFoundException:
             raise AppException.NotFoundException(error_message="account not found")
-
-    # noinspection PyMethodMayBeStatic
-    def _is_account_verified(self, account: UserAccountModel):
-        if account.is_verified:
-            raise AppException.BadRequestException(
-                error_message="account already verified"
-            )
 
     def update_individual_profile(
         self, auth_user: dict, obj_data: dict
@@ -523,17 +535,16 @@ class UserAccountController(Notifier):
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
             )
-            self.notify(
-                EmailNotificationHandler(
-                    recipients=[user_account.email],
-                    template_name="account_password_reset.html",
-                    plain_text=None,
-                    metadata={
+            self._send_email(
+                obj_data={
+                    "email": user_account.email,
+                    "template_name": "account_password_reset.html",
+                    "metadata": {
                         "user_id": str(user_account.id),
                         "email": user_account.email,
                         "subject": "Reset Account Password",
                     },
-                )
+                }
             )
             return {"id": user_account.id}
         except AppException.NotFoundException:
@@ -577,17 +588,16 @@ class UserAccountController(Notifier):
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
             )
-            self.notify(
-                EmailNotificationHandler(
-                    recipients=[user_account.email],
-                    template_name="account_password_reset.html",
-                    plain_text=None,
-                    metadata={
+            self._send_email(
+                obj_data={
+                    "email": user_account.email,
+                    "template_name": "account_password_reset.html",
+                    "metadata": {
                         "user_id": str(user_account.id),
                         "email": user_account.email,
                         "subject": "Change Account Password",
                     },
-                )
+                }
             )
             return {"id": user_account.id}
         except AppException.NotFoundException:
@@ -607,17 +617,16 @@ class UserAccountController(Notifier):
                     "deleted_at": datetime.now(),
                 },
             )
-            self.notify(
-                EmailNotificationHandler(
-                    recipients=[user_account.email],
-                    template_name="account_deactivation.html",
-                    plain_text=None,
-                    metadata={
+            self._send_email(
+                obj_data={
+                    "email": user_account.email,
+                    "template_name": "account_deactivation.html",
+                    "metadata": {
                         "user_id": str(user_account.id),
                         "email": user_account.email,
                         "subject": "Account Deactivation",
                     },
-                )
+                }
             )
             return None
         except AppException.NotFoundException:
@@ -641,30 +650,29 @@ class UserAccountController(Notifier):
                 user_id=str(user_account.id), otp_code=otp_code, code_expiration=5
             )
             if filter_param.get("phone"):
-                self.notify(
-                    SMSNotificationHandler(
-                        recipients=[user_account.phone],
-                        template_name="account_otp.txt",
-                        metadata={
+                self._send_sms(
+                    obj_data={
+                        "phone": filter_param.get("phone"),
+                        "template_name": "account_otp.txt",
+                        "metadata": {
                             "user_id": str(user_account.id),
                             "email": user_account.email,
                             "otp": otp_code,
                         },
-                    )
+                    }
                 )
             if filter_param.get("email"):
-                self.notify(
-                    EmailNotificationHandler(
-                        recipients=[user_account.email],
-                        template_name="account_otp.html",
-                        plain_text=None,
-                        metadata={
+                self._send_email(
+                    obj_data={
+                        "email": filter_param.get("email"),
+                        "template_name": "account_otp.html",
+                        "metadata": {
                             "user_id": str(user_account.id),
                             "email": user_account.email,
                             "otp": otp_code,
                             "subject": "One-Time Password (OTP) Verification",
                         },
-                    )
+                    }
                 )
             return {"id": user_account.id}
         except AppException.NotFoundException:
@@ -773,3 +781,29 @@ class UserAccountController(Notifier):
         assert length, constants.ASSERT_OBJECT_IS_NULL
 
         return secrets.token_urlsafe(length)
+
+    def _send_sms(self, obj_data: dict):
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        self.notify(
+            SMSNotificationHandler(
+                recipients=[obj_data.get("phone")],
+                template_name=obj_data.get("template_name"),
+                metadata=obj_data.get("metadata"),
+            )
+        )
+        return None
+
+    def _send_email(self, obj_data: dict):
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+
+        self.notify(
+            EmailNotificationHandler(
+                recipients=[obj_data.get("email")],
+                template_name=obj_data.get("template_name"),
+                plain_text=None,
+                metadata=obj_data.get("metadata"),
+            )
+        )
+        return None
