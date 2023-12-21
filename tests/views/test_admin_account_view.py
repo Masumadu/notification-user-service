@@ -31,7 +31,7 @@ class TestAdminAccountView(BaseTestCase):
                 headers=self.headers,
             )
             response_data = response.json()
-
+        print(response_data)
         assert response_data
         assert response.status_code == 200
         assert isinstance(response_data, dict)

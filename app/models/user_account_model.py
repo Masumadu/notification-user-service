@@ -29,6 +29,7 @@ class UserAccountModel(Base):
     auth_provider_id = sa.Column(GUID, unique=True)
     is_email_verified = sa.Column(sa.Boolean, default=False)
     is_phone_verified = sa.Column(sa.Boolean, default=False)
+    is_default = sa.Column(sa.Boolean, default=False)
     api_key = sa.Column(sa.String)
     api_key_enabled = sa.Column(sa.Boolean, nullable=False, default=False)
     last_active = sa.Column(sa.DateTime)
@@ -54,18 +55,21 @@ class UserAccountModel(Base):
     is_deleted = sa.Column(sa.Boolean, nullable=False, default=False)
     deleted_by = sa.Column(GUID)
     deleted_at = sa.Column(sa.DateTime)
-    profile_individual = relationship(
+    personal_profile = relationship(
         "IndividualAccountModel", backref="account", lazy="joined", uselist=False
     )
-    profile_business = relationship(
-        "BusinessAccountModel", backref="account", lazy="joined", uselist=False
+    business_profile = relationship(
+        "BusinessAccountModel", backref="admin", lazy="joined", uselist=False
     )
-    profile_admin = relationship(
+    admin_profile = relationship(
         "AdminAccountModel", backref="account", lazy="joined", uselist=False
     )
     account_role = relationship(
         "AccountRoleModel", backref="account", lazy="joined", uselist=False
     )
+
+    def __repr__(self):
+        return f"UserAccount({self.email})"
 
     @property
     def password(self):
@@ -92,24 +96,34 @@ class UserAccountModel(Base):
         return f"{salt[-21:]}e"
 
     @classmethod
-    def get_super_admin_account(cls):
+    def get_default_super_admin_account(cls):
         with get_db_session() as db_session:
             result = (
                 db_session.query(cls)
-                .join(AccountRoleModel, cls.id == AccountRoleModel.user_id)
+                .join(AccountRoleModel, cls.id == AccountRoleModel.user_account_id)
                 .join(RoleModel, AccountRoleModel.role_id == RoleModel.id)
-                .filter(RoleModel.name == AccountRoleEnum.super_admin)
+                .filter(
+                    cls.is_default == True,  # noqa
+                    RoleModel.name == AccountRoleEnum.super_admin,  # noqa
+                )
                 .first()
             )
         return result
 
-    # noinspection PyMethodMayBeStatic
-    def get_account_role(self):
+    @classmethod
+    def get_super_admin_accounts(cls):
         with get_db_session() as db_session:
             result = (
-                db_session.query(RoleModel)
-                .join(AccountRoleModel, RoleModel.id == AccountRoleModel.role_id)
-                .filter(AccountRoleModel.user_id == self.id)
-                .first()
+                db_session.query(cls)
+                .join(AccountRoleModel, cls.id == AccountRoleModel.user_account_id)
+                .join(RoleModel, AccountRoleModel.role_id == RoleModel.id)
+                .filter(RoleModel.name == AccountRoleEnum.super_admin)
+                .all()
             )
         return result
+
+    # noinspection PyMethodMayBeStatic
+    @classmethod
+    def get_account(cls, account_id: str):
+        with get_db_session() as db_session:
+            return db_session.query(cls).filter(cls.id == account_id).first()

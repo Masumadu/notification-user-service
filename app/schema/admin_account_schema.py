@@ -1,11 +1,13 @@
 import uuid
-from typing import Optional
+from typing import Optional, Union
 
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
 from typing_extensions import Annotated
 
 from app.utils import validate_password, validate_phone_number
+
+from .user_account_schema import UserAccountSchema
 
 
 class AdminProfileSchema(BaseModel):
@@ -16,6 +18,10 @@ class AdminProfileSchema(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class AdminAccountSchema(UserAccountSchema):
+    admin_profile: Union[AdminProfileSchema, None]
 
 
 class AdminRegistrationSchema(BaseModel):

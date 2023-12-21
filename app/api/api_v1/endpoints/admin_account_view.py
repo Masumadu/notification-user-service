@@ -31,7 +31,7 @@ from app.services import KeycloakAuthService, RedisService
 from app.utils import AuthorizeRequest, query_responses
 
 admin_router = APIRouter()
-admin_base_url = "/user/api/v1/admins"
+admin_base_url = "/user/api/v1/account/admin"
 
 obj_graph = pinject.new_object_graph(
     modules=None,
@@ -64,7 +64,7 @@ def get_all_accounts(pagination: Params = Depends()):  # noqa
 
 
 @admin_router.get(
-    "/{user_id}",
+    "/{admin_id}",
     response_model=AdminAccountSchema,
     responses=query_responses,
     dependencies=[
@@ -72,8 +72,8 @@ def get_all_accounts(pagination: Params = Depends()):  # noqa
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.super_admin.value])),
     ],
 )
-def get_account(user_id: uuid.UUID):
-    return admin_account_controller.get_account(obj_id=str(user_id))
+def get_account(admin_id: uuid.UUID):
+    return admin_account_controller.get_account(obj_id=str(admin_id))
 
 
 @admin_router.post(

@@ -18,11 +18,12 @@ from app import constants
 from app.core.exceptions import AppException, HTTPException
 from app.core.notifications import Notifier
 from app.enums import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
-from app.models.user_account_model import UserAccountModel
+from app.models import BusinessUserModel, UserAccountModel
 from app.notifications import EmailNotificationHandler, SMSNotificationHandler
 from app.repositories import (
     AccountRoleRepository,
     BusinessAccountRepository,
+    BusinessUserRepository,
     IndividualAccountRepository,
     ObjectStorageLogRepository,
     RoleRepository,
@@ -35,6 +36,7 @@ from app.utils import (
     file_exist,
     generate_token,
     remove_none_fields,
+    validate_phone_number,
 )
 from config import settings
 
@@ -52,6 +54,7 @@ class UserAccountController(Notifier):
         keycloak_auth_service: KeycloakAuthService,
         object_storage_service: ObjectStorageService,
         object_storage_log_repository: ObjectStorageLogRepository,
+        business_user_repository: BusinessUserRepository,
     ):
         self.user_account_repository = user_account_repository
         self.individual_account_repository = individual_account_repository
@@ -61,6 +64,7 @@ class UserAccountController(Notifier):
         self.keycloak_auth_service = keycloak_auth_service
         self.object_storage_service = object_storage_service
         self.object_storage_log_repository = object_storage_log_repository
+        self.business_user_repository = business_user_repository
         self.jinja2_environment = Jinja2Environment(
             loader=FileSystemLoader(
                 searchpath=create_directory(
@@ -113,7 +117,7 @@ class UserAccountController(Notifier):
         obj_data["created_by"] = result.id
         obj_data["updated_by"] = result.id
         self.individual_account_repository.create(obj_in=obj_data)
-        self._assign_role(user_id=result.id)
+        self._assign_role(user_id=result.id, role=AccountRoleEnum.user)
         token = generate_token(
             payload={
                 "id": str(result.id),
@@ -138,50 +142,212 @@ class UserAccountController(Notifier):
         )
 
     def register_business(
-        self, obj_data: dict, verification_url: str
+        self, obj_data: dict, auth_user: dict = None
     ) -> UserAccountModel:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
         obj_data = remove_none_fields(data=obj_data)
-        result = self.user_account_repository.create(
-            obj_in={
-                "phone": obj_data.pop("phone"),
-                "email": obj_data.pop("email"),
-                "password": obj_data.get("password"),
-                "type": AccountTypeEnum.business,
-            }
-        )
-        auth_user: dict = self.keycloak_auth_service.create_user(
-            obj_data={"username": str(result.id), "password": obj_data.pop("password")}
-        )
-        obj_data["user_id"] = result.id
-        obj_data["created_by"] = result.id
-        obj_data["updated_by"] = result.id
-        self.business_account_repository.create(obj_in=obj_data)
-        self._assign_role(user_id=result.id)
-        token = generate_token(
-            payload={
-                "id": str(result.id),
-                "exp": datetime.utcnow() + timedelta(minutes=5),
-            }
-        )
-        self.send_one_time_password(obj_data={"phone": result.phone})
-        self._send_email(
-            obj_data={
-                "email": result.email,
-                "template_name": "account_verification.html",
-                "metadata": {
-                    "user_id": str(result.id),
-                    "email": result.email,
-                    "verification_link": f"{verification_url}?token={token}",
-                    "subject": "Verify Account",
-                },
-            }
-        )
-        return self.user_account_repository.update_by_id(
-            obj_id=str(result.id), obj_in={"auth_provider_id": auth_user.get("id")}
-        )
+        auth_user = auth_user or {}
+        obj_data["approved"] = bool(auth_user)
+        obj_data["approved_by"] = auth_user.get("id")
+        obj_data["approved_at"] = datetime.utcnow() if auth_user else None
+        obj_data["created_by"] = auth_user.get("id")
+        obj_data["updated_by"] = auth_user.get("id")
+        return self.business_account_repository.create(obj_in=obj_data)
+
+    def business_registration_approval(
+        self, auth_user: dict, obj_data: dict
+    ) -> UserAccountModel:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+
+        approval_status = obj_data.get("approve")
+        request_time = datetime.utcnow()
+        user_id = auth_user.get("id")
+
+        if approval_status:
+            obj_data.update(
+                {
+                    "approved": True,
+                    "approved_by": user_id,
+                    "approved_at": request_time,
+                    "rejected": False,
+                    "rejected_by": None,
+                    "rejected_at": None,
+                    "updated_by": user_id,
+                }
+            )
+        else:
+            obj_data.update(
+                {
+                    "rejected": True,
+                    "rejected_by": user_id,
+                    "rejected_at": request_time,
+                    "approved": False,
+                    "approved_by": None,
+                    "approved_at": None,
+                    "updated_by": user_id,
+                }
+            )
+        try:
+            return self.business_account_repository.update_by_id(
+                obj_id=obj_data.get("business_id"), obj_in=obj_data
+            )
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(error_message="business does not exist")
+
+    def create_business_admin_account(
+        self, auth_user: dict, obj_data: dict, verification_url: str
+    ) -> UserAccountModel:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+        assert verification_url, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            business = self.business_account_repository.find_by_id(
+                obj_id=obj_data.get("business_id")
+            )
+            if business.user_id:
+                raise AppException.BadRequestException(
+                    error_message="admin account already exists"
+                )
+            if not business.approved:
+                raise AppException.BadRequestException(
+                    error_message="business awaiting approval"
+                )
+            account = self.user_account_repository.create(
+                obj_in={
+                    "phone": obj_data.get("phone"),
+                    "email": obj_data.get("email"),
+                    "password": obj_data.get("password"),
+                    "temporal_password": True,
+                    "type": AccountTypeEnum.business,
+                }
+            )
+            self._assign_role(user_id=account.id, role=AccountRoleEnum.admin)
+            auth_user: dict = self.keycloak_auth_service.create_user(
+                obj_data={
+                    "username": str(account.id),
+                    "password": obj_data.get("password"),
+                }
+            )
+            self.business_account_repository.update_by_id(
+                obj_id=obj_data.get("business_id"), obj_in={"user_id": account.id}
+            )
+            token = generate_token(
+                payload={
+                    "id": str(account.id),
+                    "exp": datetime.utcnow() + timedelta(minutes=5),
+                }
+            )
+            self.send_one_time_password(obj_data={"phone": account.phone})
+            self._send_email(
+                obj_data={
+                    "email": account.email,
+                    "template_name": "account_verification.html",
+                    "metadata": {
+                        "user_id": str(account.id),
+                        "email": account.email,
+                        "verification_link": f"{verification_url}?token={token}",
+                        "subject": "Verify Account",
+                    },
+                }
+            )
+            self._send_email(
+                obj_data={
+                    "email": account.email,
+                    "template_name": "account_temporal_password.html",
+                    "metadata": {
+                        "user_id": str(account.id),
+                        "username": account.email,
+                        "password": obj_data.get("password"),
+                        "subject": "Account Temporal Password",
+                    },
+                }
+            )
+            return self.user_account_repository.update_by_id(
+                obj_id=str(account.id), obj_in={"auth_provider_id": auth_user.get("id")}
+            )
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(error_message="business does not exist")
+
+    def create_business_user_account(
+        self, auth_user: dict, obj_data: dict, verification_url: str
+    ) -> UserAccountModel:
+        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
+        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
+        assert verification_url, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            self.business_account_repository.find_by_id(
+                obj_id=obj_data.get("business_id")
+            )
+            business_users = self.business_user_repository.find_all(
+                filter_param={"business_id": obj_data.get("business_id")}
+            )
+            if len(business_users) == 2:
+                raise AppException.BadRequestException(
+                    error_message="account limit reached"
+                )
+            account = self.business_user_repository.create(
+                obj_in={
+                    "phone": obj_data.get("phone"),
+                    "email": obj_data.get("email"),
+                    "password": obj_data.get("password"),
+                    "temporal_password": True,
+                    "type": AccountTypeEnum.business,
+                }
+            )
+            self._assign_role(user_id=account.id, role=AccountRoleEnum.user)
+            auth_user: dict = self.keycloak_auth_service.create_user(
+                obj_data={
+                    "username": str(account.id),
+                    "password": obj_data.get("password"),
+                }
+            )
+            token = generate_token(
+                payload={
+                    "id": str(account.id),
+                    "exp": datetime.utcnow() + timedelta(minutes=5),
+                }
+            )
+            self.send_one_time_password(obj_data={"phone": account.phone})
+            self._send_email(
+                obj_data={
+                    "email": account.email,
+                    "template_name": "account_verification.html",
+                    "metadata": {
+                        "user_id": str(account.id),
+                        "email": account.email,
+                        "verification_link": f"{verification_url}?token={token}",
+                        "subject": "Verify Account",
+                    },
+                }
+            )
+            self._send_email(
+                obj_data={
+                    "email": account.email,
+                    "template_name": "account_temporal_password.html",
+                    "metadata": {
+                        "user_id": str(account.id),
+                        "username": account.email,
+                        "password": obj_data.get("password"),
+                        "subject": "Account Temporal Password",
+                    },
+                }
+            )
+            return self.business_user_repository.update_by_id(
+                obj_id=str(account.id), obj_in={"auth_provider_id": auth_user.get("id")}
+            )
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(error_message="business does not exist")
 
     def verify_email(self, token: str) -> str:
         assert token, constants.ASSERT_OBJECT_IS_NULL
@@ -215,7 +381,7 @@ class UserAccountController(Notifier):
 
         try:
             user_account: UserAccountModel = self.user_account_repository.find(
-                filter_param={"phone": phone}
+                filter_param={"phone": validate_phone_number(phone)}
             )
             result = self.confirm_one_time_password(
                 obj_data={"id": user_account.id, "otp_code": otp}
@@ -381,25 +547,42 @@ class UserAccountController(Notifier):
                 },
                 many=False,
             )
-            if not user_account.verify_password(password):
-                raise AppException.BadRequestException(
-                    error_message=constants.EXC_INVALID_INPUT.format("credentials")
-                )
-            if user_account.status not in [
-                AccountStatusEnum.inactive,
-                AccountStatusEnum.active,
-            ]:
-                raise AppException.BadRequestException(
-                    error_message=f"account is {user_account.status.value}"
-                )
-            result: dict = self.keycloak_auth_service.get_token(
-                obj_data={"username": user_account.id, "password": password}
-            )
-            result["id"] = user_account.id
-            return result
         except AppException.NotFoundException:
+            try:
+                user_account: BusinessUserModel = (
+                    self.business_user_repository.advance_query(
+                        filter_params={"phone": phone},
+                        contains={"type": [AccountTypeEnum.business.value]},
+                        many=False,
+                    )
+                )
+            except AppException.NotFoundException:
+                raise AppException.BadRequestException(
+                    error_message="invalid credentials"
+                )
+        self._deny_temporal_password(account=user_account)
+        if not user_account.verify_password(password):
+            raise AppException.BadRequestException(error_message="invalid credentials")
+        self._deny_blocked_account(account=user_account)
+        result: dict = self.keycloak_auth_service.get_token(
+            obj_data={"username": user_account.id, "password": password}
+        )
+        result["id"] = user_account.id
+        return result
+
+    def _deny_temporal_password(self, account: UserAccountModel):
+        if account.temporal_password:
             raise AppException.BadRequestException(
-                error_message=constants.EXC_INVALID_INPUT.format("credentials")
+                error_message="can't login with temporal password"
+            )
+
+    def _deny_blocked_account(self, account: UserAccountModel):
+        if account.status not in [
+            AccountStatusEnum.inactive,
+            AccountStatusEnum.active,
+        ]:
+            raise AppException.BadRequestException(
+                error_message=f"account is {account.status.value}"
             )
 
     def refresh_access_token(self, obj_data: dict) -> dict:
@@ -701,9 +884,9 @@ class UserAccountController(Notifier):
         )
         return {"id": user_id, "sec_code": sec_code}
 
-    def _assign_role(self, user_id: str):
+    def _assign_role(self, user_id: str, role: AccountRoleEnum):
         try:
-            role = self.role_repository.find(filter_param={"name": AccountRoleEnum.user})
+            role = self.role_repository.find(filter_param={"name": role})
             self.account_role_repository.create(
                 obj_in={
                     "user_id": user_id,

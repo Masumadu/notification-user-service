@@ -26,6 +26,7 @@ def super_admin_account(db_session):
         phone=validate_phone_number(phone_number=settings.super_admin_phone),
         password=settings.super_admin_password,
         temporal_password=True,
+        is_default=True,
         is_email_verified=True,
         is_phone_verified=True,
         type=AccountTypeEnum.admin,
@@ -38,7 +39,7 @@ def super_admin_account(db_session):
 
 def assign_super_admin_role(user_id: uuid.UUID, role_id: uuid.UUID, db_session):
     model_obj = AccountRoleModel(
-        user_id=user_id, role_id=role_id, created_by=user_id, updated_by=user_id
+        user_account_id=user_id, role_id=role_id, created_by=user_id, updated_by=user_id
     )
     db_session.add(model_obj)
     db_session.commit()
@@ -48,7 +49,7 @@ def assign_super_admin_role(user_id: uuid.UUID, role_id: uuid.UUID, db_session):
 
 def run_seed():
     with get_db_session() as db_session:
-        if not UserAccountModel.get_super_admin_account():
+        if not UserAccountModel.get_default_super_admin_account():
             if db_session.query(RoleModel).count() == 0:
                 account = super_admin_account(db_session=db_session)
                 super_admin_role = seed_role(

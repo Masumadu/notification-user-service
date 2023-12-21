@@ -28,8 +28,8 @@ class TestRoleView(BaseTestCase):
                 "app.utils.auth.jwt.decode",
                 return_value=self.mock_decode_token(self.admin_account_model.id),
             )
-            response = test_client.post(
-                f"{role_base_url}/users",
+            response = test_client.patch(
+                f"{role_base_url}/user",
                 headers=self.headers,
                 json={
                     "user_id": str(self.individual_account_model.id),

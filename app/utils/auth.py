@@ -10,17 +10,30 @@ from config import settings
 
 
 class AuthorizeRequest:
-    def __init__(self, allowed_roles: List[str] = None):
+    def __init__(
+        self, allowed_roles: List[str] = None, allowed_accounts: List[str] = None
+    ):
         self.allowed_roles = allowed_roles
+        self.allowed_accounts = allowed_accounts
 
     async def __call__(self, request: Request):
-        from app.models import AccountRoleModel
+        from app.models import BusinessUserModel, UserAccountModel
 
-        user_id = request.state.jwt_payload.get("id")
-        user_role: AccountRoleModel = AccountRoleModel.get_account_role(user_id=user_id)
-        if self.allowed_roles and user_role.role.name.value not in self.allowed_roles:
+        user: UserAccountModel = UserAccountModel.get_account(
+            request.state.jwt_payload.get("id")
+        )
+        if not user:
+            user: UserAccountModel = BusinessUserModel.get_account(
+                request.state.jwt_payload.get("id")
+            )
+        if (
+            self.allowed_roles
+            and user.account_role.role.name.value not in self.allowed_roles
+        ):
             raise AppException.PermissionException(error_message="permission denied")
-        return user_role
+        if self.allowed_accounts and user.type.value not in self.allowed_accounts:
+            raise AppException.PermissionException(error_message="permission denied")
+        return user
 
 
 def generate_token(payload: dict) -> str:

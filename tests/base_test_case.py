@@ -3,7 +3,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import constants
-from app.controllers import AdminAccountController, RoleController, UserAccountController
+from app.controllers import (
+    AdminAccountController,
+    BusinessAccountController,
+    RoleController,
+)
 from app.core.database import Base, engine, get_db_session
 from app.models import (
     AccountRoleModel,
@@ -16,6 +20,7 @@ from app.repositories import (
     AccountRoleRepository,
     AdminAccountRepository,
     BusinessAccountRepository,
+    BusinessUserRepository,
     IndividualAccountRepository,
     ObjectStorageLogRepository,
     RoleRepository,
@@ -106,7 +111,18 @@ class BaseTestCase(MockSideEffects):
         self.mock_keycloak_auth = MockKeycloakAuthService()
         self.mock_object_storage = MockObjectStorage()
         self.object_storage_log_repository = ObjectStorageLogRepository()
-        self.user_account_controller = UserAccountController(
+        self.business_user_repository = BusinessUserRepository(redis_instance)
+        # self.user_account_controller = UserAccountController(
+        #     user_account_repository=self.user_account_repository,
+        #     individual_account_repository=self.individual_account_repository,
+        #     business_account_repository=self.business_account_repository,
+        #     keycloak_auth_service=self.mock_keycloak_auth,
+        #     role_repository=self.role_repository,
+        #     account_role_repository=self.account_role_repository,
+        #     object_storage_service=self.mock_object_storage,
+        #     object_storage_log_repository=self.object_storage_log_repository,
+        # )
+        self.business_account_controller = BusinessAccountController(
             user_account_repository=self.user_account_repository,
             individual_account_repository=self.individual_account_repository,
             business_account_repository=self.business_account_repository,
@@ -115,6 +131,7 @@ class BaseTestCase(MockSideEffects):
             account_role_repository=self.account_role_repository,
             object_storage_service=self.mock_object_storage,
             object_storage_log_repository=self.object_storage_log_repository,
+            business_user_repository=self.business_user_repository,
         )
         self.admin_account_controller = AdminAccountController(
             user_account_repository=self.user_account_repository,

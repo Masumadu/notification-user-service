@@ -90,7 +90,7 @@ class AdminAccountController(Notifier):
             )
             return self.account_role_repository.create(
                 obj_in={
-                    "user_id": user_id,
+                    "user_account_id": user_id,
                     "role_id": role.id,
                     "created_by": user_id,
                     "updated_by": user_id,

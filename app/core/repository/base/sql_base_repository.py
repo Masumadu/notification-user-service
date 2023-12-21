@@ -90,6 +90,12 @@ class SQLBaseRepository(CRUDRepositoryInterface):
             db_session.refresh(db_obj)
         return db_obj
 
+    def update_all(self, filter_params, obj_in):
+        with get_db_session() as db_session:
+            db_session.query(self.model).filter_by(**filter_params).update(obj_in)
+            db_session.commit()
+        return None
+
     def delete_by_id(self, obj_id):
         """
         :param obj_id:

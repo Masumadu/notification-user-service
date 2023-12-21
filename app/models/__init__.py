@@ -1,6 +1,7 @@
 from .account_role_model import AccountRoleModel
 from .admin_account_model import AdminAccountModel
 from .business_account_model import BusinessAccountModel
+from .business_user_model import BusinessUserModel
 from .individual_account_model import IndividualAccountModel
 from .object_storage_log_model import ObjectStorageLogModel
 from .role_model import RoleModel

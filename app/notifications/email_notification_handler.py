@@ -38,7 +38,7 @@ class EmailNotificationHandler(NotificationHandler):
         """
         data = {
             "service_id": settings.app_id,
-            "user_id": str(UserAccountModel.get_super_admin_account().id),
+            "user_id": str(UserAccountModel.get_default_super_admin_account().id),
             "sender": settings.default_mail_sender_address,
             "subject": self.metadata.get("subject"),
             "recipients": self.recipients,

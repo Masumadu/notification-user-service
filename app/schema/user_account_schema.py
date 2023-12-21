@@ -9,7 +9,6 @@ from typing_extensions import Annotated
 from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.utils import validate_password, validate_phone_number
 
-from .admin_account_schema import AdminProfileSchema
 from .role_schema import AccountRoleSchema
 
 
@@ -18,15 +17,6 @@ class IndividualProfileSchema(BaseModel):
     last_name: str
     date_of_birth: Union[date, None] = None
     address: Union[dict, None] = None
-
-    class Config:
-        from_attributes = True
-
-
-class BusinessProfileSchema(BaseModel):
-    bus_name: str
-    bus_category: Union[str, None] = None
-    bus_address: Union[str, None] = None
 
     class Config:
         from_attributes = True
@@ -51,27 +41,14 @@ class UserAccountSchema(BaseModel):
     is_deleted: bool
     deleted_by: Optional[uuid.UUID]
     deleted_at: Optional[datetime]
-    profile_individual: Union[IndividualProfileSchema, None]
-    profile_business: Union[BusinessProfileSchema, None]
     account_role: Union[AccountRoleSchema, None]
 
     class Config:
         from_attributes = True
 
 
-class AccountRegistrationSchema(BaseModel):
-    phone: Annotated[str, BeforeValidator(validate_phone_number)]
-    email: EmailStr
-    password: Annotated[str, BeforeValidator(validate_password)]
-
-
 class UserAccountIdSchema(BaseModel):
     id: uuid.UUID
-
-
-class AccountLoginSchema(BaseModel):
-    phone: Annotated[str, BeforeValidator(validate_phone_number)]
-    password: Annotated[str, BeforeValidator(validate_password)]
 
 
 class AuthTokenSchema(BaseModel):
@@ -80,40 +57,9 @@ class AuthTokenSchema(BaseModel):
     refresh_token: str
 
 
-class IndividualProfileUpdateSchema(BaseModel):
-    first_name: str = None
-    last_name: str = None
-    date_of_birth: date = None
-    address: dict = None
-
-
-class IndividualRegistrationSchema(AccountRegistrationSchema, IndividualProfileSchema):
-    pass
-
-
-class BusinessRegistrationSchema(AccountRegistrationSchema, BusinessProfileSchema):
-    pass
-
-
-class BusinessProfileUpdateSchema(BaseModel):
-    bus_name: str = None
-    bus_category: str = None
-    bus_address: str = None
-
-
 class RefreshTokenSchema(BaseModel):
     refresh_token: str
     id: str
-
-
-class AdminAccountSchema(UserAccountSchema):
-    profile_admin: Union[AdminProfileSchema, None]
-
-    class Config:
-        fields = {
-            field: {"exclude": True}
-            for field in ["profile_individual", "profile_business"]
-        }
 
 
 class ApiKeySchema(BaseModel):
@@ -122,10 +68,6 @@ class ApiKeySchema(BaseModel):
 
 class ApiKeyStatusSchema(BaseModel):
     enabled: bool
-
-
-class ResetPasswordRequestSchema(BaseModel):
-    phone: Annotated[str, BeforeValidator(validate_phone_number)]
 
 
 class ResetPasswordSchema(BaseModel):
