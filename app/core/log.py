@@ -97,7 +97,7 @@ def log_config():
                 "class": "logging.handlers.TimedRotatingFileHandler",
                 "formatter": "error_formatter",
                 "level": "ERROR",
-                "filename": "gunicorn.error.log",
+                "filename": "logs/gunicorn.error.log",
                 "when": "D",
                 "interval": 30,
                 "backupCount": 1,
@@ -105,7 +105,7 @@ def log_config():
             "access_file_handler": {
                 "class": "logging.handlers.TimedRotatingFileHandler",
                 "formatter": "access_formatter",
-                "filename": "gunicorn.access.log",
+                "filename": "logs/gunicorn.access.log",
                 "when": "D",
                 "interval": 30,
                 "backupCount": 1,
