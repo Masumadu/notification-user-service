@@ -59,7 +59,7 @@ class UserAccountSchema(BaseModel):
 
 
 class AccountRegistrationSchema(BaseModel):
-    phone: str
+    phone: Annotated[str, BeforeValidator(validate_phone_number)]
     email: EmailStr
     password: Annotated[str, BeforeValidator(validate_password)]
 
