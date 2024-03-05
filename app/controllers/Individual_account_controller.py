@@ -18,12 +18,10 @@ from app import constants
 from app.core.exceptions import AppException, HTTPException
 from app.core.notifications import Notifier
 from app.enums import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
-from app.models import BusinessUserModel, UserAccountModel
+from app.models import UserAccountModel
 from app.notifications import EmailNotificationHandler, SMSNotificationHandler
 from app.repositories import (
     AccountRoleRepository,
-    BusinessAccountRepository,
-    BusinessUserRepository,
     IndividualAccountRepository,
     ObjectStorageLogRepository,
     RoleRepository,
@@ -43,28 +41,24 @@ from config import settings
 EMAIL_TEMPLATE_DIR = "templates/email"
 
 
-class UserAccountController(Notifier):
+class IndividualAccountController(Notifier):
     def __init__(
         self,
         user_account_repository: UserAccountRepository,
         individual_account_repository: IndividualAccountRepository,
-        business_account_repository: BusinessAccountRepository,
         role_repository: RoleRepository,
         account_role_repository: AccountRoleRepository,
         keycloak_auth_service: KeycloakAuthService,
         object_storage_service: ObjectStorageService,
         object_storage_log_repository: ObjectStorageLogRepository,
-        business_user_repository: BusinessUserRepository,
     ):
         self.user_account_repository = user_account_repository
         self.individual_account_repository = individual_account_repository
-        self.business_account_repository = business_account_repository
         self.role_repository = role_repository
         self.account_role_repository = account_role_repository
         self.keycloak_auth_service = keycloak_auth_service
         self.object_storage_service = object_storage_service
         self.object_storage_log_repository = object_storage_log_repository
-        self.business_user_repository = business_user_repository
         self.jinja2_environment = Jinja2Environment(
             loader=FileSystemLoader(
                 searchpath=create_directory(
@@ -74,13 +68,8 @@ class UserAccountController(Notifier):
         )
 
     def get_all_accounts(self, page_params: Params) -> paginate:
-        return self.user_account_repository.advance_query(
-            contains={
-                "type": [
-                    AccountTypeEnum.business.value,
-                    AccountTypeEnum.individual.value,
-                ]
-            },
+        return self.user_account_repository.find_all(
+            filter_param={"type": AccountTypeEnum.individual.value},
             page_params=page_params,
             paginate_data=True,
         )
@@ -91,11 +80,9 @@ class UserAccountController(Notifier):
         try:
             return self.user_account_repository.get_by_id(obj_id)
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message=constants.EXC_NOT_FOUND.format("user account")
-            )
+            raise AppException.NotFoundException(error_message="account not found")
 
-    def register_individual(
+    def register_account(
         self, obj_data: dict, verification_url: str
     ) -> UserAccountModel:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -104,19 +91,24 @@ class UserAccountController(Notifier):
         obj_data = remove_none_fields(data=obj_data)
         result = self.user_account_repository.create(
             obj_in={
-                "phone": obj_data.pop("phone"),
-                "email": obj_data.pop("email"),
+                "phone": obj_data.get("phone"),
+                "email": obj_data.get("email"),
                 "password": obj_data.get("password"),
                 "type": AccountTypeEnum.individual,
             }
         )
         auth_user: dict = self.keycloak_auth_service.create_user(
-            obj_data={"username": str(result.id), "password": obj_data.pop("password")}
+            obj_data={"username": str(result.id), "password": obj_data.get("password")}
         )
-        obj_data["user_id"] = result.id
-        obj_data["created_by"] = result.id
-        obj_data["updated_by"] = result.id
-        self.individual_account_repository.create(obj_in=obj_data)
+        self.individual_account_repository.create(
+            obj_in={
+                "user_id": result.id,
+                "first_name": obj_data.get("first_name"),
+                "last_name": obj_data.get("last_name"),
+                "created_by": result.id,
+                "updated_by": result.id
+            }
+        )
         self._assign_role(user_id=result.id, role=AccountRoleEnum.user)
         token = generate_token(
             payload={
@@ -128,226 +120,18 @@ class UserAccountController(Notifier):
         self._send_email(
             obj_data={
                 "email": result.email,
-                "template_name": "account_verification.html",
+                "template_name": "email_verification.html",
                 "metadata": {
                     "user_id": str(result.id),
                     "email": result.email,
                     "verification_link": f"{verification_url}?token={token}",
-                    "subject": "Verify Account",
+                    "subject": "Verify Account Email",
                 },
             }
         )
         return self.user_account_repository.update_by_id(
             obj_id=str(result.id), obj_in={"auth_provider_id": auth_user.get("id")}
         )
-
-    def register_business(
-        self, obj_data: dict, auth_user: dict = None
-    ) -> UserAccountModel:
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
-
-        obj_data = remove_none_fields(data=obj_data)
-        auth_user = auth_user or {}
-        obj_data["approved"] = bool(auth_user)
-        obj_data["approved_by"] = auth_user.get("id")
-        obj_data["approved_at"] = datetime.utcnow() if auth_user else None
-        obj_data["created_by"] = auth_user.get("id")
-        obj_data["updated_by"] = auth_user.get("id")
-        return self.business_account_repository.create(obj_in=obj_data)
-
-    def business_registration_approval(
-        self, auth_user: dict, obj_data: dict
-    ) -> UserAccountModel:
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
-
-        approval_status = obj_data.get("approve")
-        request_time = datetime.utcnow()
-        user_id = auth_user.get("id")
-
-        if approval_status:
-            obj_data.update(
-                {
-                    "approved": True,
-                    "approved_by": user_id,
-                    "approved_at": request_time,
-                    "rejected": False,
-                    "rejected_by": None,
-                    "rejected_at": None,
-                    "updated_by": user_id,
-                }
-            )
-        else:
-            obj_data.update(
-                {
-                    "rejected": True,
-                    "rejected_by": user_id,
-                    "rejected_at": request_time,
-                    "approved": False,
-                    "approved_by": None,
-                    "approved_at": None,
-                    "updated_by": user_id,
-                }
-            )
-        try:
-            return self.business_account_repository.update_by_id(
-                obj_id=obj_data.get("business_id"), obj_in=obj_data
-            )
-        except AppException.NotFoundException:
-            raise AppException.NotFoundException(error_message="business does not exist")
-
-    def create_business_admin_account(
-        self, auth_user: dict, obj_data: dict, verification_url: str
-    ) -> UserAccountModel:
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
-        assert verification_url, constants.ASSERT_OBJECT_IS_NULL
-
-        try:
-            business = self.business_account_repository.find_by_id(
-                obj_id=obj_data.get("business_id")
-            )
-            if business.user_id:
-                raise AppException.BadRequestException(
-                    error_message="admin account already exists"
-                )
-            if not business.approved:
-                raise AppException.BadRequestException(
-                    error_message="business awaiting approval"
-                )
-            account = self.user_account_repository.create(
-                obj_in={
-                    "phone": obj_data.get("phone"),
-                    "email": obj_data.get("email"),
-                    "password": obj_data.get("password"),
-                    "temporal_password": True,
-                    "type": AccountTypeEnum.business,
-                }
-            )
-            self._assign_role(user_id=account.id, role=AccountRoleEnum.admin)
-            auth_user: dict = self.keycloak_auth_service.create_user(
-                obj_data={
-                    "username": str(account.id),
-                    "password": obj_data.get("password"),
-                }
-            )
-            self.business_account_repository.update_by_id(
-                obj_id=obj_data.get("business_id"), obj_in={"user_id": account.id}
-            )
-            token = generate_token(
-                payload={
-                    "id": str(account.id),
-                    "exp": datetime.utcnow() + timedelta(minutes=5),
-                }
-            )
-            self.send_one_time_password(obj_data={"phone": account.phone})
-            self._send_email(
-                obj_data={
-                    "email": account.email,
-                    "template_name": "account_verification.html",
-                    "metadata": {
-                        "user_id": str(account.id),
-                        "email": account.email,
-                        "verification_link": f"{verification_url}?token={token}",
-                        "subject": "Verify Account",
-                    },
-                }
-            )
-            self._send_email(
-                obj_data={
-                    "email": account.email,
-                    "template_name": "account_temporal_password.html",
-                    "metadata": {
-                        "user_id": str(account.id),
-                        "username": account.email,
-                        "password": obj_data.get("password"),
-                        "subject": "Account Temporal Password",
-                    },
-                }
-            )
-            return self.user_account_repository.update_by_id(
-                obj_id=str(account.id), obj_in={"auth_provider_id": auth_user.get("id")}
-            )
-        except AppException.NotFoundException:
-            raise AppException.NotFoundException(error_message="business does not exist")
-
-    def create_business_user_account(
-        self, auth_user: dict, obj_data: dict, verification_url: str
-    ) -> UserAccountModel:
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
-        assert verification_url, constants.ASSERT_OBJECT_IS_NULL
-
-        try:
-            self.business_account_repository.find_by_id(
-                obj_id=obj_data.get("business_id")
-            )
-            business_users = self.business_user_repository.find_all(
-                filter_param={"business_id": obj_data.get("business_id")}
-            )
-            if len(business_users) == 2:
-                raise AppException.BadRequestException(
-                    error_message="account limit reached"
-                )
-            account = self.business_user_repository.create(
-                obj_in={
-                    "phone": obj_data.get("phone"),
-                    "email": obj_data.get("email"),
-                    "password": obj_data.get("password"),
-                    "temporal_password": True,
-                    "type": AccountTypeEnum.business,
-                }
-            )
-            self._assign_role(user_id=account.id, role=AccountRoleEnum.user)
-            auth_user: dict = self.keycloak_auth_service.create_user(
-                obj_data={
-                    "username": str(account.id),
-                    "password": obj_data.get("password"),
-                }
-            )
-            token = generate_token(
-                payload={
-                    "id": str(account.id),
-                    "exp": datetime.utcnow() + timedelta(minutes=5),
-                }
-            )
-            self.send_one_time_password(obj_data={"phone": account.phone})
-            self._send_email(
-                obj_data={
-                    "email": account.email,
-                    "template_name": "account_verification.html",
-                    "metadata": {
-                        "user_id": str(account.id),
-                        "email": account.email,
-                        "verification_link": f"{verification_url}?token={token}",
-                        "subject": "Verify Account",
-                    },
-                }
-            )
-            self._send_email(
-                obj_data={
-                    "email": account.email,
-                    "template_name": "account_temporal_password.html",
-                    "metadata": {
-                        "user_id": str(account.id),
-                        "username": account.email,
-                        "password": obj_data.get("password"),
-                        "subject": "Account Temporal Password",
-                    },
-                }
-            )
-            return self.business_user_repository.update_by_id(
-                obj_id=str(account.id), obj_in={"auth_provider_id": auth_user.get("id")}
-            )
-        except AppException.NotFoundException:
-            raise AppException.NotFoundException(error_message="business does not exist")
 
     def verify_email(self, token: str) -> str:
         assert token, constants.ASSERT_OBJECT_IS_NULL
@@ -359,18 +143,16 @@ class UserAccountController(Notifier):
             )
             response_template = file_exist(
                 path=f"{settings.upload_directory}/{EMAIL_TEMPLATE_DIR}",
-                file_name="verified_account.html",
+                file_name="email_verification_success.html",
             )
             template = self.jinja2_environment.get_template(name=response_template)
             return template.render(email=user_account.email)
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message=constants.EXC_NOT_FOUND.format("user account")
-            )
+            raise AppException.NotFoundException(error_message="account not found")
         except AppException.BadRequestException:
             response_template = file_exist(
                 path=f"{settings.upload_directory}/{EMAIL_TEMPLATE_DIR}",
-                file_name="expired_verification.html",
+                file_name="expired_email_verification.html",
             )
             template = self.jinja2_environment.get_template(name=response_template)
             return template.render()
@@ -395,7 +177,7 @@ class UserAccountController(Notifier):
             return {"id": user_account.id}
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
-                error_message=constants.EXC_NOT_FOUND.format("user account")
+                error_message="account not found"
             )
 
     def send_verification_link(
@@ -413,7 +195,6 @@ class UserAccountController(Notifier):
                 raise AppException.BadRequestException(
                     error_message="email already verified"
                 )
-            # self._is_account_verified(user_account)
             token = generate_token(
                 payload={
                     "id": str(user_account.id),
@@ -423,12 +204,12 @@ class UserAccountController(Notifier):
             self._send_email(
                 obj_data={
                     "email": user_account.email,
-                    "template_name": "account_verification.html",
+                    "template_name": "email_verification.html",
                     "metadata": {
                         "user_id": str(user_account.id),
                         "email": user_account.email,
                         "verification_link": f"{verification_url}/{token}",
-                        "subject": "Verify Account",
+                        "subject": "Verify Account Email",
                     },
                 }
             )
@@ -436,9 +217,7 @@ class UserAccountController(Notifier):
         except AppException.NotFoundException:
             raise AppException.NotFoundException(error_message="account not found")
 
-    def update_individual_profile(
-        self, auth_user: dict, obj_data: dict
-    ) -> UserAccountModel:
+    def update_profile(self, auth_user: dict, obj_data: dict) -> UserAccountModel:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -456,24 +235,7 @@ class UserAccountController(Notifier):
         except AppException.NotFoundException:
             raise AppException.NotFoundException(error_message="account not found")
 
-    def update_business_profile(self, auth_user: dict, obj_data: dict) -> dict:
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
-        try:
-            obj_data = remove_none_fields(data=obj_data)
-            user_id: str = auth_user.get("preferred_username")
-            self.user_account_repository.redis_service.delete(user_id)
-            result = self.business_account_repository.update(
-                filter_params={"user_id": user_id}, obj_in=obj_data
-            )
-            self.user_account_repository.find_by_id(user_id)
-            return result
-        except AppException.NotFoundException:
-            raise AppException.NotFoundException(error_message="account not found")
-
-    def setup_profile_avatar(self, auth_user: dict, file: UploadFile) -> dict:
+    def setup_avatar(self, auth_user: dict, file: UploadFile) -> dict:
         assert file, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
@@ -530,36 +292,18 @@ class UserAccountController(Notifier):
             raise AppException.BadRequestException(error_message="file too large")
         return file_size
 
-    def login_user(self, obj_data: dict) -> dict:
+    def account_login(self, obj_data: dict) -> dict:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
         phone: str = obj_data.get("phone")
         password: str = obj_data.get("password")
         try:
-            user_account: UserAccountModel = self.user_account_repository.advance_query(
-                filter_params={"phone": phone},
-                contains={
-                    "type": [
-                        AccountTypeEnum.business.value,
-                        AccountTypeEnum.individual.value,
-                    ]
-                },
-                many=False,
+            user_account: UserAccountModel = self.user_account_repository.find(
+                filter_param={"phone": phone, "type": AccountTypeEnum.individual.value},
             )
         except AppException.NotFoundException:
-            try:
-                user_account: BusinessUserModel = (
-                    self.business_user_repository.advance_query(
-                        filter_params={"phone": phone},
-                        contains={"type": [AccountTypeEnum.business.value]},
-                        many=False,
-                    )
-                )
-            except AppException.NotFoundException:
-                raise AppException.BadRequestException(
-                    error_message="invalid credentials"
-                )
+            raise AppException.BadRequestException(error_message="invalid credentials")
         self._deny_temporal_password(account=user_account)
         if not user_account.verify_password(password):
             raise AppException.BadRequestException(error_message="invalid credentials")
@@ -598,11 +342,9 @@ class UserAccountController(Notifier):
             result["id"] = user_id
             return result
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message=constants.EXC_NOT_FOUND.format("user account")
-            )
+            raise AppException.NotFoundException(error_message="account not found")
 
-    def individual_account_profile(self, auth_user: dict) -> UserAccountModel:
+    def account_profile(self, auth_user: dict) -> UserAccountModel:
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
 
@@ -614,25 +356,7 @@ class UserAccountController(Notifier):
                 }
             )
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message=constants.EXC_NOT_FOUND.format("user account")
-            )
-
-    def business_account_profile(self, auth_user: dict) -> UserAccountModel:
-        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
-
-        try:
-            return self.user_account_repository.find(
-                filter_param={
-                    "id": auth_user.get("preferred_username"),
-                    "type": AccountTypeEnum.business,
-                }
-            )
-        except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message=constants.EXC_NOT_FOUND.format("user account")
-            )
+            raise AppException.NotFoundException(error_message="account does not exist")
 
     def generate_api_key(self, auth_user: dict) -> dict:
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -836,7 +560,7 @@ class UserAccountController(Notifier):
                 self._send_sms(
                     obj_data={
                         "phone": filter_param.get("phone"),
-                        "template_name": "account_otp.txt",
+                        "template_name": "account_otp_code.txt",
                         "metadata": {
                             "user_id": str(user_account.id),
                             "email": user_account.email,
@@ -848,7 +572,7 @@ class UserAccountController(Notifier):
                 self._send_email(
                     obj_data={
                         "email": filter_param.get("email"),
-                        "template_name": "account_otp.html",
+                        "template_name": "account_otp_code.html",
                         "metadata": {
                             "user_id": str(user_account.id),
                             "email": user_account.email,
@@ -889,7 +613,7 @@ class UserAccountController(Notifier):
             role = self.role_repository.find(filter_param={"name": role})
             self.account_role_repository.create(
                 obj_in={
-                    "user_id": user_id,
+                    "user_account_id": user_id,
                     "role_id": role.id,
                     "created_by": user_id,
                     "updated_by": user_id,

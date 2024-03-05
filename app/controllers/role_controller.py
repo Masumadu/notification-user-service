@@ -26,8 +26,7 @@ class RoleController(Notifier):
         user_id: str = auth_user.get("id")
         obj_data["created_by"] = user_id
         obj_data["updated_by"] = user_id
-        result = self.role_repository.create(obj_in=obj_data)
-        return result
+        return self.role_repository.create(obj_in=obj_data)
 
     def view_all_roles(self):
         result = self.role_repository.index()
@@ -83,7 +82,7 @@ class RoleController(Notifier):
             self._send_email(
                 obj_data={
                     "email": admin.email,
-                    "template_name": "super_admin_account.html",
+                    "template_name": "new_super_admin.html",
                     "metadata": {
                         "email": admin.email,
                         "assignee_email": assignee.email,

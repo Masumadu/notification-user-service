@@ -44,9 +44,8 @@ class TestUserAccountModels(BaseTestCase):
         assert super_admin_role is not None
 
     @pytest.mark.model
-    def test_get_account_role(self, test_app):
-        account_role = UserAccountModel.get_account_role(self.individual_account_model)
+    def test_get_account(self, test_app):
+        account = UserAccountModel.get_account(self.individual_account_model.id)
 
-        assert account_role is not None
-        assert isinstance(account_role, RoleModel)
-        assert account_role.name.value == "user"
+        assert account is not None
+        assert isinstance(account, UserAccountModel)

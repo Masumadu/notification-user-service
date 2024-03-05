@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from random import choices
 from string import digits
 from typing import List
-
+from app.utils import remove_none_fields
 from fastapi import UploadFile
 from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
@@ -72,70 +72,85 @@ class BusinessAccountController(Notifier):
             )
         )
 
-    def get_business_accounts(self, page_params: Params, account_id: str) -> paginate:
-        if account_id:
-            return self.business_account_repository.find_all(
-                filter_param={"id": account_id},
-                page_params=page_params,
-                paginate_data=True,
-            )
+    def get_business_accounts(self, page_params: Params, business_id: str) -> paginate:
+        assert page_params, constants.ASSERT_OBJECT_IS_NULL
+
+        if business_id:
+            try:
+                return self.business_account_repository.find_by_id(business_id)
+            except AppException.NotFoundException:
+                raise AppException.NotFoundException(
+                    error_message="business account not found"
+                )
         return self.business_account_repository.index(
             page_params=page_params, paginate_data=True
         )
 
     def get_business_users(
-        self, auth_user: dict, page_params: Params, user_id: str
+        self, page_params: Params, business_id: str, user_id: str
     ) -> paginate:
-        if user_id:
-            return self.business_user_repository.find_all(
-                filter_param={"id": user_id}, page_params=page_params, paginate_data=True
-            )
-        else:
-            business: BusinessAccountModel = self.business_account_repository.find(
-                {"user_id": auth_user.get("id")}
-            )
-            return self.business_user_repository.find_all(
-                filter_param={"business_id": business.id},
-                page_params=page_params,
-                paginate_data=True,
-            )
-
-    def get_account(self, auth_user: dict, account_id: str) -> UserAccountModel:
-        assert account_id, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert auth_user, constants.ASSERT_OBJECT_IS_NULL
-
-        account: BusinessAccountModel = self.business_account_repository.find(
-            {"user_id": auth_user.get("id")}
-        )
+        assert business_id, constants.ASSERT_OBJECT_IS_NULL
+        assert page_params, constants.ASSERT_OBJECT_IS_NULL
         try:
-            return self.business_user_repository.find(
-                filter_param={"id": account_id, "business_id": account.id}
+            self.business_account_repository.find_by_id(business_id)
+            if user_id:
+                return self.business_user_repository.find_all(
+                    filter_param={"id": user_id},
+                    paginate_data=True,
+                    page_params=page_params
+                )
+            return self.business_user_repository.find_all(
+                filter_param={"business_id": business_id},
+                paginate_data=True,
+                page_params=page_params
             )
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(error_message="account does not exist")
+            raise AppException.NotFoundException(
+                error_message="business account not found"
+            )
+
+    def get_business_admin(self, business_id: str) -> paginate:
+        assert business_id, constants.ASSERT_OBJECT_IS_NULL
+
+        try:
+            business = self.business_account_repository.find_by_id(business_id)
+            try:
+                return self.user_account_repository.find_by_id(business.user_id)
+            except AppException.NotFoundException:
+                raise AppException.BadRequestException(
+                    error_message="admin account not found"
+                )
+        except AppException.NotFoundException:
+            raise AppException.BadRequestException(
+                error_message="business account not found"
+            )
 
     def register_business(self, obj_data: dict, auth_user: dict = None):
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
 
         if auth_user:
-            account_role = self.account_role_repository.find(
-                filter_param={"user_account_id": auth_user.get("id")}
-            )
-            obj_data.update(
-                {
-                    "created_by": auth_user.get("id"),
-                    "updated_by": auth_user.get("id"),
-                }
-            )
-            if account_role.role.name == AccountRoleEnum.super_admin:
+            try:
+                account_role = self.account_role_repository.find(
+                    filter_param={"user_account_id": auth_user.get("id")}
+                )
                 obj_data.update(
                     {
-                        "approved": True,
-                        "approved_by": auth_user.get("id"),
-                        "approved_at": datetime.utcnow(),
+                        "created_by": auth_user.get("id"),
+                        "updated_by": auth_user.get("id"),
                     }
+                )
+                if account_role.role.name == AccountRoleEnum.super_admin:
+                    obj_data.update(
+                        {
+                            "approved": True,
+                            "approved_by": auth_user.get("id"),
+                            "approved_at": datetime.utcnow(),
+                        }
+                    )
+            except AppException.NotFoundException:
+                raise AppException.BadRequestException(
+                    error_message="account role not found"
                 )
         return self.business_account_repository.create(obj_in=obj_data)
 
@@ -180,21 +195,22 @@ class BusinessAccountController(Notifier):
                 obj_id=obj_data.get("business_id"), obj_in=obj_data
             )
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(error_message="business does not exist")
+            raise AppException.NotFoundException(
+                error_message="business account not found"
+            )
 
     def create_business_admin_account(
-        self, auth_user: dict, obj_data: dict, verification_url: str
+        self, auth_user: dict, business_id: str, obj_data: dict, verification_url: str
     ) -> UserAccountModel:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert business_id, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
         assert verification_url, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            business = self.business_account_repository.find_by_id(
-                obj_id=obj_data.get("business_id")
-            )
+            business = self.business_account_repository.find_by_id(business_id)
             if business.user_id:
                 raise AppException.BadRequestException(
                     error_message="admin account already exists"
@@ -224,7 +240,7 @@ class BusinessAccountController(Notifier):
                 }
             )
             self.business_account_repository.update_by_id(
-                obj_id=obj_data.get("business_id"), obj_in={"user_id": account.id}
+                obj_id=business_id, obj_in={"user_id": account.id}
             )
             token = generate_token(
                 payload={
@@ -236,12 +252,12 @@ class BusinessAccountController(Notifier):
             self._send_email(
                 obj_data={
                     "email": account.email,
-                    "template_name": "account_verification.html",
+                    "template_name": "email_verification.html",
                     "metadata": {
                         "user_id": str(account.id),
                         "email": account.email,
                         "verification_link": f"{verification_url}?token={token}",
-                        "subject": "Verify Account",
+                        "subject": "Verify Account Email",
                     },
                 }
             )
@@ -264,31 +280,27 @@ class BusinessAccountController(Notifier):
             raise AppException.NotFoundException(error_message="business does not exist")
 
     def create_business_user_account(
-        self, auth_user: dict, obj_data: dict, verification_url: str
+        self, auth_user: dict, business_id: str, obj_data: dict, verification_url: str
     ) -> UserAccountModel:
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+        assert business_id, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
         assert auth_user, constants.ASSERT_OBJECT_IS_NULL
         assert verification_url, constants.ASSERT_OBJECT_IS_NULL
 
         try:
-            self.business_account_repository.find(
-                filter_param={
-                    "id": obj_data.get("business_id"),
-                    "user_id": auth_user.get("id"),
-                }
-            )
+            self.business_account_repository.find_by_id(business_id)
             business_users = self.business_user_repository.find_all(
-                filter_param={"business_id": obj_data.get("business_id")}
+                filter_param={"business_id": business_id}
             )
             if len(business_users) == 2:
                 raise AppException.BadRequestException(
-                    error_message="account limit reached"
+                    error_message="business user account limit reached"
                 )
             account = self.business_user_repository.create(
                 obj_in={
-                    "business_id": obj_data.get("business_id"),
+                    "business_id": business_id,
                     "phone": obj_data.get("phone"),
                     "email": obj_data.get("email"),
                     "password": obj_data.get("password"),
@@ -317,12 +329,12 @@ class BusinessAccountController(Notifier):
             self._send_email(
                 obj_data={
                     "email": account.email,
-                    "template_name": "account_verification.html",
+                    "template_name": "email_verification.html",
                     "metadata": {
                         "user_id": str(account.id),
                         "email": account.email,
                         "verification_link": f"{verification_url}?token={token}",
-                        "subject": "Verify Account",
+                        "subject": "Verify Account Email",
                     },
                 }
             )
@@ -342,9 +354,11 @@ class BusinessAccountController(Notifier):
                 obj_id=str(account.id), obj_in={"auth_provider_id": auth_user.get("id")}
             )
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(error_message="business does not exist")
+            raise AppException.NotFoundException(
+                error_message="business account not found"
+            )
 
-    def verify_email(self, token: str) -> str:
+    def verify_email(self, token: str, **kwargs) -> str:
         assert token, constants.ASSERT_OBJECT_IS_NULL
 
         try:
@@ -362,23 +376,23 @@ class BusinessAccountController(Notifier):
                     )
                 except AppException.NotFoundException:
                     raise AppException.NotFoundException(
-                        error_message=constants.EXC_NOT_FOUND.format("user account")
+                        error_message="account not found"
                     )
             response_template = file_exist(
                 path=f"{settings.upload_directory}/{EMAIL_TEMPLATE_DIR}",
-                file_name="verified_account.html",
+                file_name="email_verification_success.html",
             )
             template = self.jinja2_environment.get_template(name=response_template)
             return template.render(email=account.email)
         except AppException.BadRequestException:
             response_template = file_exist(
                 path=f"{settings.upload_directory}/{EMAIL_TEMPLATE_DIR}",
-                file_name="expired_verification.html",
+                file_name="expired_email_verification.html",
             )
             template = self.jinja2_environment.get_template(name=response_template)
             return template.render()
 
-    def verify_phone(self, phone: str, otp: str) -> dict:
+    def verify_phone(self, phone: str, otp: str, **kwargs) -> dict:
         assert otp, constants.ASSERT_OBJECT_IS_NULL
         assert phone, constants.ASSERT_OBJECT_IS_NULL
 
@@ -409,7 +423,7 @@ class BusinessAccountController(Notifier):
             )
         return {"id": account.id}
 
-    def send_verification_link(
+    def send_email_verification_link(
         self, auth_user: dict, verification_url: str
     ) -> UserAccountModel:
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -428,7 +442,7 @@ class BusinessAccountController(Notifier):
             except AppException.NotFoundException:
                 raise AppException.NotFoundException(error_message="account not found")
         if account.is_email_verified:
-            raise AppException.BadRequestException(error_message="email verified")
+            raise AppException.BadRequestException(error_message="email already verified")
         token = generate_token(
             payload={
                 "id": str(account.id),
@@ -438,12 +452,12 @@ class BusinessAccountController(Notifier):
         self._send_email(
             obj_data={
                 "email": account.email,
-                "template_name": "account_verification.html",
+                "template_name": "email_verification.html",
                 "metadata": {
                     "user_id": str(account.id),
                     "email": account.email,
                     "verification_link": f"{verification_url}/{token}",
-                    "subject": "Verify Account",
+                    "subject": "Verify Account Email",
                 },
             }
         )
@@ -478,7 +492,7 @@ class BusinessAccountController(Notifier):
             )
         except AppException.NotFoundException:
             try:
-                result = self.user_account_repository.update_by_id(
+                result = self.business_user_repository.update_by_id(
                     obj_id=auth_user.get("id"), obj_in={"avatar_id": obj_storage_key}
                 )
             except AppException.NotFoundException:
@@ -611,7 +625,6 @@ class BusinessAccountController(Notifier):
 
         try:
             return self.user_account_repository.find_by_id(obj_id=auth_user.get("id"))
-
         except AppException.NotFoundException:
             raise AppException.NotFoundException(error_message="account does not exist")
 
@@ -622,16 +635,21 @@ class BusinessAccountController(Notifier):
         key = secrets.token_urlsafe(32)
         _, _, encrypted_string = encrypt_string(key)
         user_id = auth_user.get("preferred_username")
-        account = self.user_account_repository.find_by_id(user_id)
-        result: UserAccountModel = self.user_account_repository.update_by_id(
-            obj_id=str(account.id),
-            obj_in={
-                "api_key": UserAccountModel.hash_apikey(value=key),
-                "api_key_enabled": True,
-            },
-        )
-        self.user_account_repository.cache_object(obj_in=result, key=encrypted_string)
-        return {"key": key}
+        try:
+            account = self.user_account_repository.find_by_id(user_id)
+            result: UserAccountModel = self.user_account_repository.update_by_id(
+                obj_id=str(account.id),
+                obj_in={
+                    "api_key": UserAccountModel.hash_apikey(value=key),
+                    "api_key_enabled": True,
+                },
+            )
+            self.user_account_repository.cache_object(
+                obj_in=result, key=encrypted_string
+            )
+            return {"key": key}
+        except AppException.NotFoundException:
+            raise AppException.NotFoundException(error_message="account not found")
 
     def get_account_by_api_key(self, api_key: str) -> UserAccountModel:
         assert api_key, constants.ASSERT_OBJECT_IS_NULL
@@ -646,7 +664,7 @@ class BusinessAccountController(Notifier):
             )
             return result
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(error_message="account does not exist")
+            raise AppException.NotFoundException(error_message="account not found")
 
     def toggle_api_key_status(self, auth_user: dict) -> dict:
         assert isinstance(auth_user, dict), constants.ASSERT_OBJECT_NOT_DICT
@@ -666,26 +684,23 @@ class BusinessAccountController(Notifier):
             )
             return {"enabled": api_status}
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(error_message="account does not exist")
+            raise AppException.NotFoundException(error_message="account not found")
 
-    def reset_password_request(self, obj_data: dict) -> dict:
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
+    def reset_password_request(self, email: str) -> dict:
+        assert email, constants.ASSERT_OBJECT_IS_NULL
 
         try:
             account: UserAccountModel = self.user_account_repository.find(
-                filter_param=obj_data
+                filter_param={"email": email}
             )
         except AppException.NotFoundException:
             try:
                 account: BusinessUserModel = self.business_user_repository.find(
-                    filter_param=obj_data
+                    filter_param={"email": email}
                 )
             except AppException.NotFoundException:
-                raise AppException.NotFoundException(
-                    error_message="account does not exist"
-                )
-        self.send_one_time_password(obj_data={"phone": account.phone})
+                raise AppException.NotFoundException(error_message="account not found")
+        self.send_one_time_password(obj_data={"email": email})
         return {"id": account.id}
 
     def reset_temporal_password(self, obj_data: dict) -> dict:
@@ -705,8 +720,8 @@ class BusinessAccountController(Notifier):
                     filter_param={"email": email}
                 )
             except AppException.NotFoundException:
-                raise AppException.NotFoundException(
-                    error_message="account does not exist"
+                raise AppException.BadRequestException(
+                    error_message="invalid credentials"
                 )
         if not account.temporal_password:
             raise AppException.BadRequestException(
@@ -737,18 +752,14 @@ class BusinessAccountController(Notifier):
         new_password: str = obj_data.get("new_password")
         sec_code: str = obj_data.get("sec_code")
         try:
-            account: UserAccountModel = self.user_account_repository.find_by_id(
-                obj_id=user_id
-            )
+            account: UserAccountModel = self.user_account_repository.find_by_id(user_id)
         except AppException.NotFoundException:
             try:
                 account: BusinessUserModel = self.business_user_repository.find_by_id(
                     obj_id=user_id
                 )
             except AppException.NotFoundException:
-                raise AppException.NotFoundException(
-                    error_message="account does not exist"
-                )
+                raise AppException.NotFoundException(error_message="account not found")
         self._confirm_sec_code(user_id=user_id, sec_code=sec_code)
         if hasattr(account, "business_id"):
             self.business_user_repository.update_by_id(
@@ -791,7 +802,7 @@ class BusinessAccountController(Notifier):
                 raise AppException.NotFoundException(
                     error_message="account does not exist"
                 )
-        self.send_one_time_password(obj_data={"phone": account.phone})
+        self._email_otp(user_id=str(account.id), email=account.email)
         return {"id": account.id}
 
     def change_password(self, auth_user: dict, obj_data: dict) -> dict:
@@ -901,9 +912,7 @@ class BusinessAccountController(Notifier):
         assert obj_data, constants.ASSERT_OBJECT_IS_NULL
         assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
 
-        filter_param: dict = {
-            key: value for key, value in obj_data.items() if value is not None
-        }
+        filter_param: dict = remove_none_fields(obj_data)
         if not filter_param:
             raise AppException.BadRequestException(error_message="invalid otp channel")
         try:
@@ -917,35 +926,10 @@ class BusinessAccountController(Notifier):
                 raise AppException.NotFoundException(
                     error_message="account does not exist"
                 )
-        otp_code: str = self._generate_otp_code(length=6)
-        self._create_otp_record(
-            user_id=str(account.id), otp_code=otp_code, code_expiration=5
-        )
         if filter_param.get("phone"):
-            self._send_sms(
-                obj_data={
-                    "phone": filter_param.get("phone"),
-                    "template_name": "account_otp.txt",
-                    "metadata": {
-                        "user_id": str(account.id),
-                        "email": account.email,
-                        "otp": otp_code,
-                    },
-                }
-            )
+            self._sms_otp(user_id=str(account.id), phone_number=account.phone)
         if filter_param.get("email"):
-            self._send_email(
-                obj_data={
-                    "email": filter_param.get("email"),
-                    "template_name": "account_otp.html",
-                    "metadata": {
-                        "user_id": str(account.id),
-                        "email": account.email,
-                        "otp": otp_code,
-                        "subject": "One-Time Password (OTP) Verification",
-                    },
-                }
-            )
+            self._email_otp(user_id=str(account.id), email=account.email)
         return {"id": account.id}
 
     def confirm_one_time_password(self, obj_data: dict) -> dict:
@@ -992,6 +976,43 @@ class BusinessAccountController(Notifier):
             return role
         except AppException.NotFoundException:
             raise AppException.BadRequestException(error_message="role does not exist")
+
+    def _sms_otp(self, user_id: str, phone_number: str):
+        assert phone_number, constants.ASSERT_OBJECT_IS_NULL
+        assert user_id, constants.ASSERT_OBJECT_IS_NULL
+
+        otp_code: str = self._generate_otp_code(length=6)
+        self._create_otp_record(user_id=user_id, otp_code=otp_code, code_expiration=5)
+        self._send_sms(
+            obj_data={
+                "phone": phone_number,
+                "template_name": "account_otp_code.txt",
+                "metadata": {
+                    "user_id": user_id,
+                    "otp": otp_code,
+                },
+            }
+        )
+        return None
+
+    def _email_otp(self, user_id: str, email: str):
+        assert email, constants.ASSERT_OBJECT_IS_NULL
+
+        otp_code: str = self._generate_otp_code(length=6)
+        self._create_otp_record(user_id=user_id, otp_code=otp_code, code_expiration=5)
+        self._send_email(
+            obj_data={
+                "email": email,
+                "template_name": "account_otp_code.html",
+                "metadata": {
+                    "user_id": user_id,
+                    "email": email,
+                    "otp": otp_code,
+                    "subject": "One-Time Password (OTP) Verification",
+                },
+            }
+        )
+        return None
 
     def _confirm_sec_code(self, user_id: str, sec_code: str) -> str:
         assert user_id, constants.ASSERT_OBJECT_IS_NULL

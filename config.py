@@ -10,7 +10,7 @@ from app import constants
 class BaseConfig(BaseSettings):
     # reminder: general application settings
     app_id: str = constants.APPLICATION_ID
-    app_config: str = ""
+    fastapi_config: str = ""
     log_header: str = constants.LOG_HEADER
     secret_key: str = ""
     cors_origins: str = "*"
@@ -35,14 +35,13 @@ class BaseConfig(BaseSettings):
     # reminder: jwt config
     jwt_algorithms: list = ["HS256", "RS256"]
     jwt_public_key: str = ""
-    # MAIL SERVER CONFIGURATION
+    # reminder: mail server config
     mail_server: str = ""
     mail_server_port: str = ""
     default_mail_sender_address: str = ""
+    default_mail_sender: str = ""
     default_mail_sender_password: str = ""
     admin_mail_addresses: str = ""
-    # SMS SERVER CONFIGURATION
-    default_sms_sender: str = ""
     # KEYCLOAK CONFIGURATION
     keycloak_client_id: str = ""
     keycloak_client_secret: str = ""
@@ -90,6 +89,7 @@ class TestingConfig(BaseConfig):
     test_db_name: str = ""
     test_db_port: str = ""
     object_storage_url: str = "http://localhost"
+    host_uri: str = "http://localhost"
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa

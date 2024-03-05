@@ -66,7 +66,7 @@ def view_role(role_id: uuid.UUID, request: Request):
 
 
 @role_router.patch(
-    "/user",
+    "/assign",
     response_model=RoleSchema,
     dependencies=[
         Depends(JwtAuthentication(raise_exception=True)),

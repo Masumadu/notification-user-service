@@ -86,7 +86,7 @@ def log_config():
                 "mailhost": (settings.mail_server, settings.mail_server_port),
                 "fromaddr": f"{settings.default_mail_sender} <{settings.default_mail_sender_address}>",
                 "toaddrs": settings.admin_mail_addresses.split("|"),
-                "subject": f"{settings.log_header}[{datetime.utcnow().date()}]",
+                "subject": f"{settings.log_header}[{settings.fastapi_config}_{datetime.utcnow().date()}]",
                 "credentials": (
                     settings.default_mail_sender_address,
                     settings.default_mail_sender_password,

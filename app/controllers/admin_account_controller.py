@@ -106,7 +106,10 @@ class AdminAccountController(Notifier):
         password: str = obj_data.get("password")
         try:
             user_account: UserAccountModel = self.user_account_repository.find(
-                filter_param={"username": obj_data.get("username")}
+                filter_param={
+                    "username": obj_data.get("username"),
+                    "type": AccountTypeEnum.admin
+                }
             )
             self._deny_temporal_password(account=user_account)
             if not user_account.verify_password(password):

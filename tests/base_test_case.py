@@ -7,12 +7,14 @@ from app.controllers import (
     AdminAccountController,
     BusinessAccountController,
     RoleController,
+    IndividualAccountController
 )
 from app.core.database import Base, engine, get_db_session
 from app.models import (
     AccountRoleModel,
     BusinessAccountModel,
     IndividualAccountModel,
+    BusinessUserModel,
     RoleModel,
     UserAccountModel,
 )
@@ -27,7 +29,10 @@ from app.repositories import (
     UserAccountRepository,
 )
 from config import settings
-from tests.data import AccountRoleTestData, RoleTestData, UserAccountTestData
+from tests.data import (
+    AccountRoleTestData, RoleTestData, AdminAccountTestData, BusinessAccountTestData,
+    IndividualAccountTestData
+)
 from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffects
 
 
@@ -53,44 +58,61 @@ class BaseTestCase(MockSideEffects):
     def setup_test_data(self):
         Base.metadata.create_all(bind=engine)
         self.role_data = RoleTestData()
-        self.user_account_test_data = UserAccountTestData()
+        self.individual_account_test_data = IndividualAccountTestData()
+        self.business_account_test_data = BusinessAccountTestData()
+        self.admin_account_test_data = AdminAccountTestData()
         self.account_role_test_data = AccountRoleTestData()
-        self.role_model = RoleModel(**self.role_data.existing_role)
-        self.role_admin_model = RoleModel(**self.role_data.existing_role_admin)
-        self.individual_account_model = UserAccountModel(
-            **self.user_account_test_data.existing_individual
+        self.user_role_model = RoleModel(**self.role_data.existing_user_role)
+        self.commit_data_model(self.user_role_model)
+        self.super_admin_role_model = RoleModel(
+            **self.role_data.existing_super_admin_role
         )
-        self.individual_profile_model = IndividualAccountModel(
-            **self.user_account_test_data.existing_individual_profile
+        self.commit_data_model(self.super_admin_role_model)
+        self.admin_role_model = RoleModel(
+            **self.role_data.existing_admin_role
         )
-        self.business_account_model = UserAccountModel(
-            **self.user_account_test_data.existing_business
+        self.commit_data_model(self.admin_role_model)
+        self.super_admin_account_model = UserAccountModel(
+            **self.admin_account_test_data.existing_super_admin
         )
-        self.business_profile_model = BusinessAccountModel(
-            **self.user_account_test_data.existing_business_profile
-        )
-        self.admin_account_model = UserAccountModel(
-            **self.user_account_test_data.existing_admin
-        )
-        self.account_role_model = AccountRoleModel(
-            **self.account_role_test_data.existing_account_role
-        )
+        self.commit_data_model(self.super_admin_account_model)
         self.super_admin_account_role_model = AccountRoleModel(
-            **self.account_role_test_data.new_account_role
+            **self.account_role_test_data.existing_super_admin_account_role
         )
-        self.admin_account_role_model = AccountRoleModel(
-            **self.account_role_test_data.existing_admin_role
+        self.commit_data_model(self.super_admin_account_role_model)
+        self.individual_account_model = UserAccountModel(
+            **self.individual_account_test_data.existing_individual
+        )
+        self.commit_data_model(self.individual_account_model)
+        self.individual_account_profile_model = IndividualAccountModel(
+            **self.individual_account_test_data.existing_profile
+        )
+        self.commit_data_model(self.individual_account_profile_model)
+        self.individual_account_role_model = AccountRoleModel(
+            **self.account_role_test_data.existing_individual_account_role
+        )
+        self.commit_data_model(self.individual_account_role_model)
+
+        self.business_account_model = BusinessAccountModel(
+            **self.business_account_test_data.existing_business
         )
         self.commit_data_model(self.business_account_model)
-        self.commit_data_model(self.individual_account_model)
-        self.commit_data_model(self.individual_profile_model)
-        self.commit_data_model(self.business_profile_model)
-        self.commit_data_model(self.role_model)
-        self.commit_data_model(self.admin_account_model)
-        self.commit_data_model(self.role_admin_model)
-        self.commit_data_model(self.super_admin_account_role_model)
-        self.commit_data_model(self.account_role_model)
-        self.commit_data_model(self.admin_account_role_model)
+        self.business_user_account_model = BusinessUserModel(
+            **self.business_account_test_data.existing_business_user
+        )
+        self.commit_data_model(self.business_user_account_model)
+        self.business_user_account_role_model = AccountRoleModel(
+            **self.account_role_test_data.existing_business_user_account_role
+        )
+        self.commit_data_model(self.business_user_account_role_model)
+        self.business_admin_account_model = UserAccountModel(
+            **self.business_account_test_data.existing_business_admin
+        )
+        self.commit_data_model(self.business_admin_account_model)
+        self.business_admin_account_role_model = AccountRoleModel(
+            **self.account_role_test_data.existing_business_admin_account_role
+        )
+        self.commit_data_model(self.business_admin_account_role_model)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -103,7 +125,6 @@ class BaseTestCase(MockSideEffects):
             redis_service=redis_instance
         )
         self.admin_account_repository = AdminAccountRepository()
-
         self.account_role_repository = AccountRoleRepository()
         self.role_repository = RoleRepository()
         self.individual_account_repository = IndividualAccountRepository()
@@ -112,16 +133,15 @@ class BaseTestCase(MockSideEffects):
         self.mock_object_storage = MockObjectStorage()
         self.object_storage_log_repository = ObjectStorageLogRepository()
         self.business_user_repository = BusinessUserRepository(redis_instance)
-        # self.user_account_controller = UserAccountController(
-        #     user_account_repository=self.user_account_repository,
-        #     individual_account_repository=self.individual_account_repository,
-        #     business_account_repository=self.business_account_repository,
-        #     keycloak_auth_service=self.mock_keycloak_auth,
-        #     role_repository=self.role_repository,
-        #     account_role_repository=self.account_role_repository,
-        #     object_storage_service=self.mock_object_storage,
-        #     object_storage_log_repository=self.object_storage_log_repository,
-        # )
+        self.individual_account_controller = IndividualAccountController(
+            user_account_repository=self.user_account_repository,
+            individual_account_repository=self.individual_account_repository,
+            keycloak_auth_service=self.mock_keycloak_auth,
+            role_repository=self.role_repository,
+            account_role_repository=self.account_role_repository,
+            object_storage_service=self.mock_object_storage,
+            object_storage_log_repository=self.object_storage_log_repository,
+        )
         self.business_account_controller = BusinessAccountController(
             user_account_repository=self.user_account_repository,
             individual_account_repository=self.individual_account_repository,
@@ -155,5 +175,5 @@ class BaseTestCase(MockSideEffects):
         mocker.patch("app.notifications.sms_notification_handler.publish_to_kafka")
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
-            return_value=self.mock_decode_token(str(self.individual_account_model.id)),
+            return_value=self.mock_decode_token(str(self.super_admin_account_model.id)),
         )

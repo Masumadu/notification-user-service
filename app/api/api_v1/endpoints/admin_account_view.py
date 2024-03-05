@@ -22,8 +22,8 @@ from app.schema import (
     AdminProfileSchema,
     AdminProfileUpdateSchema,
     AdminRegistrationSchema,
-    AuthTokenSchema,
-    RefreshTokenSchema,
+    UserAuthTokenSchema,
+    UserRefreshTokenSchema,
     UserAccountIdSchema,
     UserAccountSchema,
 )
@@ -90,15 +90,15 @@ def create_account(payload: AdminRegistrationSchema):
     return admin_account_controller.create_account(obj_data=payload.model_dump())
 
 
-@admin_router.post("/login", response_model=AuthTokenSchema, responses=query_responses)
+@admin_router.post("/login", response_model=UserAuthTokenSchema, responses=query_responses)
 def login_account(payload: AdminLoginSchema) -> dict:
     return admin_account_controller.login_account(obj_data=payload.model_dump())
 
 
 @admin_router.post(
-    "/refresh-token", response_model=AuthTokenSchema, responses=query_responses
+    "/refresh-token", response_model=UserAuthTokenSchema, responses=query_responses
 )
-def refresh_access_token(payload: RefreshTokenSchema) -> dict:
+def refresh_access_token(payload: UserRefreshTokenSchema) -> dict:
     return admin_account_controller.refresh_access_token(obj_data=payload.model_dump())
 
 

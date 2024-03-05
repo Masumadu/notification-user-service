@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import List, Optional, Union
-
+from fastapi import Query
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
 from typing_extensions import Annotated
@@ -63,8 +63,13 @@ class BusinessUserSchema(BaseModel):
         from_attributes = True
 
 
+class BusinessAdminAccountSchema(BaseModel):
+    email: EmailStr
+    phone: Annotated[str, BeforeValidator(validate_phone_number)]
+    password: Annotated[str, BeforeValidator(validate_password)]
+
+
 class BusinessUserAccountSchema(BaseModel):
-    business_id: uuid.UUID
     email: EmailStr
     phone: Annotated[str, BeforeValidator(validate_phone_number)]
     password: Annotated[str, BeforeValidator(validate_password)]
@@ -78,10 +83,6 @@ class BusinessRegistrationApprovalSchema(BaseModel):
 class BusinessUserLoginSchema(BaseModel):
     email: EmailStr
     password: Annotated[str, BeforeValidator(validate_password)]
-
-
-class BusinessUserPasswordResetRequestSchema(BaseModel):
-    email: EmailStr
 
 
 class BusinessUserResetTemporalPasswordSchema(BaseModel):
@@ -104,3 +105,17 @@ class BusinessSchema(BusinessRegistrationSchema):
     updated_at: Union[datetime, None]
     admin: Union[UserAccountSchema, None]
     users: List[BusinessUserSchema]
+
+
+class BusinessAccountSchema(BusinessRegistrationSchema):
+    id: uuid.UUID
+    created_by: Union[uuid.UUID, None]
+    created_at: datetime
+    approved: bool
+    approved_by: Union[uuid.UUID, None]
+    approved_at: Union[datetime, None]
+    rejected: bool
+    rejected_by: Union[uuid.UUID, None]
+    rejected_at: Union[datetime, None]
+    updated_by: Union[uuid.UUID, None]
+    updated_at: Union[datetime, None]

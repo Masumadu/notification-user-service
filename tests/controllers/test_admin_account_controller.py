@@ -1,7 +1,6 @@
 import uuid
-
 import pytest
-from fastapi_pagination import Params
+from fastapi_pagination import Params, Page
 
 from app.core.exceptions import AppException
 from app.models import AdminAccountModel, UserAccountModel
@@ -10,20 +9,27 @@ from tests.base_test_case import BaseTestCase
 
 class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
+    def test_get_all_accounts(self, test_app):
+        result = self.admin_account_controller.get_all_accounts(
+            page_params=Params()
+        )
+        assert result
+        assert isinstance(result, Page)
+        assert isinstance(result.items, list)
+        assert all([isinstance(obj, UserAccountModel) for obj in result.items])
+
+    @pytest.mark.controller
     def test_get_account(self, test_app):
         result = self.admin_account_controller.get_account(
-            obj_id=self.user_account_test_data.existing_admin.get("id")
+            obj_id=self.admin_account_test_data.existing_super_admin.get("id")
         )
         assert result
         assert isinstance(result, UserAccountModel)
 
     @pytest.mark.controller
     def test_create_account(self, test_app):
-        self.role_repository.update_by_id(
-            obj_id=self.role_model.id, obj_in={"name": "admin"}
-        )
         result = self.admin_account_controller.create_account(
-            obj_data=self.user_account_test_data.register_admin
+            obj_data=self.admin_account_test_data.register_admin
         )
         assert result
         assert isinstance(result, UserAccountModel)
@@ -31,7 +37,7 @@ class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_login_account(self, test_app):
         result = self.admin_account_controller.login_account(
-            obj_data=self.user_account_test_data.user_login
+            obj_data=self.admin_account_test_data.login_admin
         )
         assert result
         assert isinstance(result, dict)
@@ -40,7 +46,7 @@ class TestAdminAccountController(BaseTestCase):
     def test_refresh_access_token(self, test_app):
         result = self.admin_account_controller.refresh_access_token(
             obj_data={
-                "id": self.user_account_test_data.existing_admin.get("id"),
+                "id": self.admin_account_test_data.existing_super_admin.get("id"),
                 "refresh_token": self.refresh_token,
             }
         )
@@ -51,7 +57,7 @@ class TestAdminAccountController(BaseTestCase):
     def test_reset_password_request(self, test_app):
         result = self.admin_account_controller.reset_password_request(
             obj_data={
-                "id": self.user_account_test_data.existing_admin.get("id"),
+                "id": self.admin_account_test_data.existing_super_admin.get("id"),
                 "temporal_password": "String@1234",
             }
         )
@@ -61,16 +67,16 @@ class TestAdminAccountController(BaseTestCase):
     def test_reset_account_password(self, test_app):
         self.admin_account_controller.reset_password_request(
             obj_data={
-                "id": self.user_account_test_data.existing_admin.get("id"),
-                "temporal_password": self.user_account_test_data.existing_admin.get(
+                "id": self.admin_account_test_data.existing_super_admin.get("id"),
+                "temporal_password": self.admin_account_test_data.existing_super_admin.get(
                     "password"
                 ),
             }
         )
         result = self.admin_account_controller.reset_account_password(
             obj_data={
-                "username": self.user_account_test_data.existing_admin.get("username"),
-                "temporal_password": self.user_account_test_data.existing_admin.get(
+                "username": self.admin_account_test_data.existing_super_admin.get("username"),
+                "temporal_password": self.admin_account_test_data.existing_super_admin.get(
                     "password"
                 ),
                 "new_password": "String@12345",
@@ -96,20 +102,11 @@ class TestAdminAccountController(BaseTestCase):
         with pytest.raises(AppException.BadRequestException) as bad_request:
             self.admin_account_controller.reset_account_password(
                 obj_data={
-                    "id": self.user_account_test_data.existing_admin.get("id"),
+                    "id": self.admin_account_test_data.existing_super_admin.get("id"),
                     "temporal_password": "String!2344",
                 }
             )
 
-            self.admin_account_controller.reset_account_password(
-                obj_data={
-                    "username": self.user_account_test_data.existing_admin.get(
-                        "username"
-                    ),
-                    "temporal_password": "String@1245",
-                    "new_password": "String@1234",
-                }
-            )
         assert bad_request.value.status_code == 400
 
     @pytest.mark.controller
@@ -117,14 +114,14 @@ class TestAdminAccountController(BaseTestCase):
         with pytest.raises(AppException.BadRequestException) as bad_request:
             self.admin_account_controller.reset_password_request(
                 obj_data={
-                    "id": self.user_account_test_data.existing_admin.get("id"),
+                    "id": self.admin_account_test_data.existing_super_admin.get("id"),
                     "temporal_password": "String!2456",
                 }
             )
 
             self.admin_account_controller.reset_account_password(
                 obj_data={
-                    "username": self.user_account_test_data.existing_admin.get(
+                    "username": self.admin_account_test_data.existing_super_admin.get(
                         "username"
                     ),
                     "temporal_password": "Stirng@1245",
@@ -137,10 +134,10 @@ class TestAdminAccountController(BaseTestCase):
     def test_change_account_password(self, test_app):
         result = self.admin_account_controller.change_account_password(
             auth_user=self.mock_decode_token(
-                self.user_account_test_data.existing_admin.get("id")
+                self.admin_account_test_data.existing_super_admin.get("id")
             ),
             obj_data={
-                "old_password": self.user_account_test_data.existing_admin.get(
+                "old_password": self.admin_account_test_data.existing_super_admin.get(
                     "password"
                 ),
                 "new_password": "String@2335",
@@ -152,9 +149,9 @@ class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_update_account(self, test_app):
         result = self.admin_account_controller.update_account(
-            obj_data=self.user_account_test_data.admin_account,
+            obj_data=self.admin_account_test_data.update_admin,
             auth_user=self.mock_decode_token(
-                self.user_account_test_data.existing_admin.get("id")
+                self.admin_account_test_data.existing_super_admin.get("id")
             ),
         )
         assert result
@@ -164,38 +161,34 @@ class TestAdminAccountController(BaseTestCase):
     def test_deactivate_account(self, test_app):
         result = self.admin_account_controller.deactivate_account(
             auth_user=self.mock_decode_token(
-                self.user_account_test_data.existing_admin.get("id")
+                self.admin_account_test_data.existing_super_admin.get("id")
             )
         )
         assert result is None
 
     @pytest.mark.controller
-    def test_get_all_accounts(self, test_app):
-        result = self.admin_account_controller.get_all_accounts(page_params=Params())
-
-        assert result
-        assert isinstance(result.items, list)
-
-    @pytest.mark.controller
     def test_get_account_notfound_exc(self, test_app):
-        with pytest.raises(AppException.NotFoundException) as not_found:
+        with pytest.raises(AppException.NotFoundException) as exception:
             self.admin_account_controller.get_account(obj_id=str(uuid.uuid4()))
-        assert not_found.value.status_code == 404
+        assert exception.value.status_code == 404
 
     @pytest.mark.controller
     def test_login_admin_notfound_exc(self, test_app):
         with pytest.raises(AppException.BadRequestException) as bad_request:
             self.admin_account_controller.login_account(
-                obj_data=self.user_account_test_data.non_existing_user_login
+                obj_data={
+                    "username": "notfound",
+                    "password": "password"
+                }
             )
         assert bad_request.value.status_code == 400
 
     @pytest.mark.controller
-    def test_login_user_invalid_credential_exc(self, test_app):
+    def test_login_admin_invalid_credential_exc(self, test_app):
         with pytest.raises(AppException.BadRequestException) as bad_request:
             self.admin_account_controller.login_account(
                 obj_data={
-                    "phone": self.individual_account_model.phone,
+                    "username": self.super_admin_account_model.username,
                     "password": "invalid",
                 }
             )
@@ -226,7 +219,7 @@ class TestAdminAccountController(BaseTestCase):
             self.admin_account_controller.change_account_password(
                 auth_user=self.mock_decode_token(str(uuid.uuid4())),
                 obj_data={
-                    "old_password": self.user_account_test_data.existing_admin.get(
+                    "old_password": self.admin_account_test_data.existing_super_admin.get(
                         "password"
                     ),
                     "new_password": "String@2335",
@@ -243,17 +236,11 @@ class TestAdminAccountController(BaseTestCase):
         assert not_found.value.status_code == 404
 
     @pytest.mark.controller
-    def test_admin__account_notfound_exc(self, test_app):
-        with pytest.raises(AppException.NotFoundException) as not_found:
-            self.admin_account_controller.get_account(obj_id=str(uuid.uuid4()))
-        assert not_found.value.status_code == 404
-
-    @pytest.mark.controller
     def test_change_password_invalid_old_password_exc(self, test_app):
         with pytest.raises(AppException.BadRequestException) as invalid_password:
             self.admin_account_controller.change_account_password(
                 auth_user=self.mock_decode_token(
-                    self.user_account_test_data.existing_admin.get("id")
+                    self.admin_account_test_data.existing_super_admin.get("id")
                 ),
                 obj_data={
                     "old_password": "wrong!W12",

@@ -12,16 +12,6 @@ from app.utils import validate_password, validate_phone_number
 from .role_schema import AccountRoleSchema
 
 
-class IndividualProfileSchema(BaseModel):
-    first_name: str
-    last_name: str
-    date_of_birth: Union[date, None] = None
-    address: Union[dict, None] = None
-
-    class Config:
-        from_attributes = True
-
-
 class UserAccountSchema(BaseModel):
     id: uuid.UUID
     email: EmailStr
@@ -51,47 +41,47 @@ class UserAccountIdSchema(BaseModel):
     id: uuid.UUID
 
 
-class AuthTokenSchema(BaseModel):
+class UserAuthTokenSchema(BaseModel):
     id: uuid.UUID
     access_token: str
     refresh_token: str
 
 
-class RefreshTokenSchema(BaseModel):
+class UserRefreshTokenSchema(BaseModel):
     refresh_token: str
     id: str
 
 
-class ApiKeySchema(BaseModel):
+class UserApiKeySchema(BaseModel):
     key: str
 
 
-class ApiKeyStatusSchema(BaseModel):
+class UserApiKeyStatusSchema(BaseModel):
     enabled: bool
 
 
-class ResetPasswordSchema(BaseModel):
+class UserResetPasswordSchema(BaseModel):
     id: str
     new_password: Annotated[str, BeforeValidator(validate_password)]
     sec_code: str
 
 
-class ChangePasswordSchema(BaseModel):
+class UserChangePasswordSchema(BaseModel):
     old_password: str
     new_password: Annotated[str, BeforeValidator(validate_password)]
     sec_code: str
 
 
-class SendOtpSchema(BaseModel):
+class UserSendOtpSchema(BaseModel):
     phone: Annotated[str, BeforeValidator(validate_phone_number)] = None
     email: EmailStr = None
 
 
-class ConfirmOtpSchema(BaseModel):
+class UserConfirmOtpSchema(BaseModel):
     id: uuid.UUID
     otp_code: str
 
 
-class ConfirmOtpResponseSchema(BaseModel):
+class UserConfirmOtpResponseSchema(BaseModel):
     id: uuid.UUID
     sec_code: str

@@ -1,14 +1,18 @@
 from .test_role_data import RoleTestData
-from .test_user_account_data import UserAccountTestData
+from .test_individual_account_data import IndividualAccountTestData
+from .test_admin_account_data import AdminAccountTestData
+from .test_business_account_data import BusinessAccountTestData
 
 
-class AccountRoleTestData(UserAccountTestData, RoleTestData):
+class AccountRoleTestData(
+    IndividualAccountTestData, RoleTestData, AdminAccountTestData, BusinessAccountTestData
+):
     @property
-    def existing_account_role(self):
+    def existing_individual_account_role(self):
         return {
             "id": "3fa85f64-5717-4562-b3fc-2c963f66afa1",
             "user_account_id": self.existing_individual.get("id"),
-            "role_id": self.existing_role.get("id"),
+            "role_id": self.existing_user_role.get("id"),
             "created_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "created_at": "2023-07-19T13:42:55.550Z",
             "updated_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
@@ -16,23 +20,11 @@ class AccountRoleTestData(UserAccountTestData, RoleTestData):
         }
 
     @property
-    def new_account_role(self):
-        return {
-            "id": "3fa85f64-5717-4562-b3fc-2c963f66afa9",
-            "user_account_id": self.existing_business.get("id"),
-            "role_id": self.existing_role.get("id"),
-            "created_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-            "created_at": "2023-07-19T13:42:55.550Z",
-            "updated_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-            "updated_at": "2023-07-19T13:42:55.550Z",
-        }
-
-    @property
-    def existing_admin_role(self):
+    def existing_super_admin_account_role(self):
         return {
             "id": "3fa85f64-5717-4562-b3fc-2c963f66afa4",
-            "user_account_id": self.existing_admin.get("id"),
-            "role_id": self.existing_role_admin.get("id"),
+            "user_account_id": self.existing_super_admin.get("id"),
+            "role_id": self.existing_super_admin_role.get("id"),
             "created_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "created_at": "2023-07-19T13:42:55.550Z",
             "updated_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
@@ -40,11 +32,23 @@ class AccountRoleTestData(UserAccountTestData, RoleTestData):
         }
 
     @property
-    def role_acc(self):
+    def existing_business_user_account_role(self):
         return {
-            "id": "8fa85f64-5717-4562-b3fc-2c963f66afa3",
-            "user_account_id": "8fa85f64-5717-4562-b3fc-2c963f66afa3",
-            "role_id": "8fa85f64-5717-4562-b3fc-2c963f66afa3",
+            "id": "3fa85f64-5717-4562-b3fc-2c963f88afa3",
+            "business_user_id": self.existing_business_user.get("id"),
+            "role_id": self.existing_user_role.get("id"),
+            "created_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "created_at": "2023-07-19T13:42:55.550Z",
+            "updated_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "updated_at": "2023-07-19T13:42:55.550Z",
+        }
+
+    @property
+    def existing_business_admin_account_role(self):
+        return {
+            "id": "3fa85f64-5717-7762-b3fc-2c963f88afa3",
+            "user_account_id": self.existing_business_admin.get("id"),
+            "role_id": self.existing_admin_role.get("id"),
             "created_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "created_at": "2023-07-19T13:42:55.550Z",
             "updated_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",

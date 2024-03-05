@@ -1,0 +1,6 @@
+Hi {{ email }},
+
+Your One-Time Password (OTP) is: {{ otp }}.
+
+If you did not requested for this OTP, please ignore this message.
+
