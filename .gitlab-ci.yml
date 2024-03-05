@@ -10,11 +10,11 @@ test:
   image: python:3.10  # Choose the Python version you need for testing
   services:
     - name: postgres:latest  # Use a PostgreSQL Docker image
-      
-      
+
+
   script:
     - export PIP_DEFAULT_TIMEOUT=100
-    - pip install poetry
+    - pip install poetry==1.4.2
     - poetry install --no-root
     - poetry run python -m alembic upgrade head
     - poetry run coverage run -m pytest -v tests
@@ -35,7 +35,7 @@ test:
 
 sonarqube-check:
   stage: sonarqube-check
-  image: 
+  image:
     name: sonarsource/sonar-scanner-cli:5.0
     entrypoint: [""]
   variables:
@@ -45,7 +45,7 @@ sonarqube-check:
     key: "${CI_JOB_NAME}"
     paths:
       - .sonar/cache
-  script: 
+  script:
     - sonar-scanner
   allow_failure: true
   only:
@@ -79,7 +79,7 @@ build:
   before_script:
     - echo $CI_REGISTRY_PASSWORD | docker login privatedr.quantumgroupgh.com --username dk --password-stdin
   script:
-    - export PIP_DEFAULT_TIMEOUT=100    
+    - export PIP_DEFAULT_TIMEOUT=100
     - service docker start
     - docker pull $CI_REGISTRY/quantum-notification-user-server:$CI_COMMIT_BRANCH || true
     - export SEMVER_VERSION=$(printf "0.0.%s" $CI_PIPELINE_ID)
