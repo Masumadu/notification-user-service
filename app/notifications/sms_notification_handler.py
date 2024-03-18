@@ -38,7 +38,7 @@ class SMSNotificationHandler(NotificationHandler):
             "service_id": settings.app_id,
             "user_id": str(UserAccountModel.get_super_admin_account().id),
             "recipients": self.recipients,
-            "sender": "masumadu",
+            "sender": settings.default_sms_sender,
             "message": self.message(),
         }
         publish_to_kafka(topic="SMS_NOTIFICATION", value=data)

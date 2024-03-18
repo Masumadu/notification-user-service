@@ -1,5 +1,3 @@
-import os
-
 import fakeredis
 import pytest
 from fastapi.testclient import TestClient
@@ -23,6 +21,7 @@ from app.repositories import (
     RoleRepository,
     UserAccountRepository,
 )
+from config import settings
 from tests.data import AccountRoleTestData, RoleTestData, UserAccountTestData
 from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffects
 
@@ -31,10 +30,10 @@ from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffe
 class BaseTestCase(MockSideEffects):
     @pytest.fixture
     def test_app(self, app, mocker):
-        config_env = os.getenv("FASTAPI_CONFIG")
-        assert config_env == constants.TESTING_ENVIRONMENT, constants.ENV_ERROR.format(
-            config_env
-        )
+        app_config = settings.app_config
+        assert (
+            app_config == constants.TESTING_ENVIRONMENT
+        ), f"invalid config {app_config}"
         self.access_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"  # noqa: E501
         self.refresh_token = self.access_token
         self.headers = {"Authorization": f"Bearer {self.access_token}"}

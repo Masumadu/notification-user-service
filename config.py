@@ -2,8 +2,6 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-
-# from pydantic import BaseSettings
 from pydantic_settings import BaseSettings
 
 from app import constants
@@ -12,11 +10,18 @@ from app import constants
 class BaseConfig(BaseSettings):
     # reminder: general application settings
     app_id: str = constants.APPLICATION_ID
-    secret_key: str = ""
+    app_config: str = ""
     log_header: str = constants.LOG_HEADER
+    secret_key: str = ""
     cors_origins: str = "*"
     app_root: str = str(Path(__file__).parent)
     upload_directory: str = f"{app_root}/app/static"
+    host_uri: str = ""
+    super_admin_username: str = ""
+    super_admin_email: str = ""
+    super_admin_password: str = ""
+    super_admin_phone: str = ""
+    default_sms_sender: str = ""
     # reminder: postgres database config
     db_host: str = ""
     db_user: str = ""
@@ -102,7 +107,7 @@ def get_settings():
         constants.PRODUCTION_ENVIRONMENT: ProductionConfig,
         constants.TESTING_ENVIRONMENT: TestingConfig,
     }
-    config_name = os.getenv("FASTAPI_CONFIG", default=constants.DEVELOPMENT_ENVIRONMENT)
+    config_name = os.getenv("APP_CONFIG", default=constants.DEVELOPMENT_ENVIRONMENT)
     config_cls = config_cls_dict[config_name]
     return config_cls()
 

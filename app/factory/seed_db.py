@@ -1,10 +1,10 @@
-import os
 import uuid
 
 from app.core.database import get_db_session
 from app.enums import AccountRoleEnum, AccountTypeEnum
 from app.models import AccountRoleModel, RoleModel, UserAccountModel
 from app.utils import validate_phone_number
+from config import settings
 
 
 def seed_role(account_id: uuid.UUID, db_session):
@@ -21,12 +21,10 @@ def seed_role(account_id: uuid.UUID, db_session):
 
 def super_admin_account(db_session):
     model_obj = UserAccountModel(
-        username=os.getenv("SUPER_ADMIN_USERNAME", "admin@quantum.com"),
-        email=os.getenv("SUPER_ADMIN_EMAIL", "admin@quantum.com"),
-        phone=validate_phone_number(
-            phone_number=os.getenv("SUPER_ADMIN_PHONE", "0247049596")
-        ),
-        password=os.getenv("SUPER_ADMIN_PASSWORD", "Super@dm1n"),
+        username=settings.super_admin_username,
+        email=settings.super_admin_email,
+        phone=validate_phone_number(phone_number=settings.super_admin_phone),
+        password=settings.super_admin_password,
         temporal_password=True,
         is_verified=True,
         type=AccountTypeEnum.admin,

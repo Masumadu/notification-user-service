@@ -6,7 +6,6 @@ LOG_HEADER = f"{APPLICATION_ID}_log"
 TESTING_ENVIRONMENT = "testing"
 PRODUCTION_ENVIRONMENT = "production"
 DEVELOPMENT_ENVIRONMENT = "development"
-ENV_ERROR = "invalid environment: {}"
 
 # Assertion Definitions
 ASSERT_OBJECT_NOT_DICT = "object is not a dict"
