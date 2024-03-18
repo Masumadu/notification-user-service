@@ -33,6 +33,7 @@ from tests.data import (
     AccountRoleTestData, RoleTestData, AdminAccountTestData, BusinessAccountTestData,
     IndividualAccountTestData
 )
+from config import settings
 from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffects
 
 
@@ -40,7 +41,7 @@ from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffe
 class BaseTestCase(MockSideEffects):
     @pytest.fixture
     def test_app(self, app, mocker):
-        app_config = settings.app_config
+        app_config = settings.fastapi_config
         assert (
             app_config == constants.TESTING_ENVIRONMENT
         ), f"invalid config {app_config}"
