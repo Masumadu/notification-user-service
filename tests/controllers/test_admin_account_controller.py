@@ -1,6 +1,7 @@
 import uuid
+
 import pytest
-from fastapi_pagination import Params, Page
+from fastapi_pagination import Page, Params
 
 from app.core.exceptions import AppException
 from app.models import AdminAccountModel, UserAccountModel
@@ -10,9 +11,7 @@ from tests.base_test_case import BaseTestCase
 class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_get_all_accounts(self, test_app):
-        result = self.admin_account_controller.get_all_accounts(
-            page_params=Params()
-        )
+        result = self.admin_account_controller.get_all_accounts(page_params=Params())
         assert result
         assert isinstance(result, Page)
         assert isinstance(result.items, list)
@@ -75,7 +74,9 @@ class TestAdminAccountController(BaseTestCase):
         )
         result = self.admin_account_controller.reset_account_password(
             obj_data={
-                "username": self.admin_account_test_data.existing_super_admin.get("username"),
+                "username": self.admin_account_test_data.existing_super_admin.get(
+                    "username"
+                ),
                 "temporal_password": self.admin_account_test_data.existing_super_admin.get(
                     "password"
                 ),
@@ -176,10 +177,7 @@ class TestAdminAccountController(BaseTestCase):
     def test_login_admin_notfound_exc(self, test_app):
         with pytest.raises(AppException.BadRequestException) as bad_request:
             self.admin_account_controller.login_account(
-                obj_data={
-                    "username": "notfound",
-                    "password": "password"
-                }
+                obj_data={"username": "notfound", "password": "password"}
             )
         assert bad_request.value.status_code == 400
 

@@ -1,15 +1,11 @@
-import uuid
-from datetime import date, datetime
-from typing import Optional, Union
+from datetime import date
+from typing import Union
 
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
 from typing_extensions import Annotated
 
-from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.utils import validate_password, validate_phone_number
-
-from .role_schema import AccountRoleSchema
 
 
 class IndividualSchema(BaseModel):

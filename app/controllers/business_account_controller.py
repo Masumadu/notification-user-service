@@ -6,19 +6,23 @@ from datetime import datetime, timedelta
 from random import choices
 from string import digits
 from typing import List
-from app.utils import remove_none_fields
+
 from fastapi import UploadFile
 from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
 from jinja2 import Environment as Jinja2Environment
 from jinja2 import FileSystemLoader
-from quantum_notify_auth.util import encrypt_string
+from quantum_notify_auth.util import (
+    AccountRoleEnum,
+    AccountStatusEnum,
+    AccountTypeEnum,
+    encrypt_string,
+)
 
 from app import constants
 from app.core.exceptions import AppException, HTTPException
 from app.core.notifications import Notifier
-from app.enums import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
-from app.models import BusinessAccountModel, BusinessUserModel, UserAccountModel
+from app.models import BusinessUserModel, UserAccountModel
 from app.notifications import EmailNotificationHandler, SMSNotificationHandler
 from app.repositories import (
     AccountRoleRepository,
@@ -35,6 +39,7 @@ from app.utils import (
     decode_token,
     file_exist,
     generate_token,
+    remove_none_fields,
     validate_phone_number,
 )
 from config import settings
@@ -97,12 +102,12 @@ class BusinessAccountController(Notifier):
                 return self.business_user_repository.find_all(
                     filter_param={"id": user_id},
                     paginate_data=True,
-                    page_params=page_params
+                    page_params=page_params,
                 )
             return self.business_user_repository.find_all(
                 filter_param={"business_id": business_id},
                 paginate_data=True,
-                page_params=page_params
+                page_params=page_params,
             )
         except AppException.NotFoundException:
             raise AppException.NotFoundException(
@@ -442,7 +447,9 @@ class BusinessAccountController(Notifier):
             except AppException.NotFoundException:
                 raise AppException.NotFoundException(error_message="account not found")
         if account.is_email_verified:
-            raise AppException.BadRequestException(error_message="email already verified")
+            raise AppException.BadRequestException(
+                error_message="email already verified"
+            )
         token = generate_token(
             payload={
                 "id": str(account.id),

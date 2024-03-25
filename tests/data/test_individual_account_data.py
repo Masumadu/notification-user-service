@@ -1,6 +1,5 @@
 from fastapi import UploadFile
-import uuid
-from app.enums import AccountTypeEnum, AccountRoleEnum
+from quantum_notify_auth.util import AccountTypeEnum
 
 
 class IndividualAccountTestData:

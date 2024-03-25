@@ -2,12 +2,12 @@ import uuid
 
 import sqlalchemy as sa
 from passlib.context import CryptContext
+from quantum_notify_auth.util import AccountStatusEnum, AccountTypeEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base, get_db_session
 from app.core.exceptions import AppException
-from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.utils import GUID
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")

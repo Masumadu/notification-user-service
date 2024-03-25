@@ -4,9 +4,9 @@ import pinject
 from fastapi import APIRouter, Depends, Request, status
 from fastapi_pagination import Page, Params
 from quantum_notify_auth.authentication import JwtAuthentication
+from quantum_notify_auth.util import AccountRoleEnum
 
 from app.controllers import AdminAccountController
-from app.enums import AccountRoleEnum
 from app.repositories import (
     AccountRoleRepository,
     AdminAccountRepository,
@@ -22,10 +22,10 @@ from app.schema import (
     AdminProfileSchema,
     AdminProfileUpdateSchema,
     AdminRegistrationSchema,
-    UserAuthTokenSchema,
-    UserRefreshTokenSchema,
     UserAccountIdSchema,
     UserAccountSchema,
+    UserAuthTokenSchema,
+    UserRefreshTokenSchema,
 )
 from app.services import KeycloakAuthService, RedisService
 from app.utils import AuthorizeRequest, query_responses
@@ -55,7 +55,7 @@ admin_account_controller: AdminAccountController = obj_graph.provide(
     response_model=Page[AdminAccountSchema],
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.super_admin.value])),
     ],
 )
@@ -68,7 +68,7 @@ def get_all_accounts(pagination: Params = Depends()):  # noqa
     response_model=AdminAccountSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.super_admin.value])),
     ],
 )
@@ -82,7 +82,7 @@ def get_account(admin_id: uuid.UUID):
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.super_admin.value])),
     ],
 )
@@ -90,7 +90,9 @@ def create_account(payload: AdminRegistrationSchema):
     return admin_account_controller.create_account(obj_data=payload.model_dump())
 
 
-@admin_router.post("/login", response_model=UserAuthTokenSchema, responses=query_responses)
+@admin_router.post(
+    "/login", response_model=UserAuthTokenSchema, responses=query_responses
+)
 def login_account(payload: AdminLoginSchema) -> dict:
     return admin_account_controller.login_account(obj_data=payload.model_dump())
 
@@ -107,7 +109,7 @@ def refresh_access_token(payload: UserRefreshTokenSchema) -> dict:
     response_model=AdminProfileSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(
             AuthorizeRequest(
                 allowed_roles=[
@@ -129,7 +131,7 @@ def update_account_profile(payload: AdminProfileUpdateSchema, request: Request):
     response_model=UserAccountIdSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.super_admin.value])),
     ],
 )
@@ -151,7 +153,7 @@ def reset_account_password(payload: AdminPasswordResetSchema):
     response_model=UserAccountIdSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(
             AuthorizeRequest(
                 allowed_roles=[
@@ -173,7 +175,7 @@ def change_account_password(payload: AdminChangePasswordSchema, request: Request
     status_code=status.HTTP_204_NO_CONTENT,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.super_admin.value])),
     ],
 )

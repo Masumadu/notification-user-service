@@ -1,11 +1,14 @@
-from .test_role_data import RoleTestData
-from .test_individual_account_data import IndividualAccountTestData
 from .test_admin_account_data import AdminAccountTestData
 from .test_business_account_data import BusinessAccountTestData
+from .test_individual_account_data import IndividualAccountTestData
+from .test_role_data import RoleTestData
 
 
 class AccountRoleTestData(
-    IndividualAccountTestData, RoleTestData, AdminAccountTestData, BusinessAccountTestData
+    IndividualAccountTestData,
+    RoleTestData,
+    AdminAccountTestData,
+    BusinessAccountTestData,
 ):
     @property
     def existing_individual_account_role(self):

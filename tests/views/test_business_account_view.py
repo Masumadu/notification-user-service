@@ -11,7 +11,9 @@ class TestUserView(BaseTestCase):
     @pytest.mark.view
     def test_get_business_accounts(self, test_app):
         with test_app as test_client:
-            response = test_client.get(f"{business_account_base_url}", headers=self.headers)
+            response = test_client.get(
+                f"{business_account_base_url}", headers=self.headers
+            )
             response_data = response.json()
         assert response_data
         assert response.status_code == 200
@@ -22,7 +24,7 @@ class TestUserView(BaseTestCase):
         with test_app as test_client:
             self.business_account_repository.update_by_id(
                 obj_id=self.business_account_model.id,
-                obj_in={"user_id": self.business_admin_account_model.id}
+                obj_in={"user_id": self.business_admin_account_model.id},
             )
             self.jwt_decode = mocker.patch(
                 "app.utils.auth.jwt.decode",
@@ -71,9 +73,9 @@ class TestUserView(BaseTestCase):
                 f"{business_account_base_url}/registration/approval",
                 json={
                     "business_id": str(self.business_account_model.id),
-                    "approve": True
+                    "approve": True,
                 },
-                headers=self.headers
+                headers=self.headers,
             )
             response_data = response.json()
         assert response_data
@@ -86,13 +88,12 @@ class TestUserView(BaseTestCase):
         with test_app as test_client:
             mock_create_user.side_effect = self.mock_keycloak_auth.create_user
             self.business_account_repository.update_by_id(
-                obj_id=self.business_account_model.id,
-                obj_in={"approved": True}
+                obj_id=self.business_account_model.id, obj_in={"approved": True}
             )
             response = test_client.post(
                 f"{business_account_base_url}/{self.business_account_model.id}/admin",
                 json=self.business_account_test_data.register_admin_account,
-                headers=self.headers
+                headers=self.headers,
             )
             response_data = response.json()
         assert response_data
@@ -106,7 +107,7 @@ class TestUserView(BaseTestCase):
             mock_create_user.side_effect = self.mock_keycloak_auth.create_user
             self.business_account_repository.update_by_id(
                 obj_id=self.business_account_model.id,
-                obj_in={"user_id": self.business_admin_account_model.id}
+                obj_in={"user_id": self.business_admin_account_model.id},
             )
             self.jwt_decode = mocker.patch(
                 "app.utils.auth.jwt.decode",
@@ -117,7 +118,7 @@ class TestUserView(BaseTestCase):
             response = test_client.post(
                 f"{business_account_base_url}/{self.business_account_model.id}/user",
                 json=self.business_account_test_data.register_user_account,
-                headers=self.headers
+                headers=self.headers,
             )
             response_data = response.json()
         assert response_data
@@ -129,7 +130,7 @@ class TestUserView(BaseTestCase):
         with test_app as test_client:
             response = test_client.get(
                 f"{business_account_base_url}/{self.business_account_model.id}/account/verify-email",
-                params={"token": self.access_token}
+                params={"token": self.access_token},
             )
         assert response.status_code == 200
 
@@ -249,7 +250,7 @@ class TestUserView(BaseTestCase):
         with test_app as test_client:
             self.user_account_repository.update_by_id(
                 obj_id=str(self.business_admin_account_model.id),
-                obj_in={"temporal_password": True}
+                obj_in={"temporal_password": True},
             )
             mock_change_password.side_effect = self.mock_keycloak_auth.change_password
             response = test_client.post(
@@ -267,7 +268,7 @@ class TestUserView(BaseTestCase):
             response = test_client.get(
                 f"{business_account_base_url}/account/password/reset-request",
                 headers=self.headers,
-                params={"email": self.business_user_account_model.email}
+                params={"email": self.business_user_account_model.email},
             )
             response_data = response.json()
         assert response_data
@@ -282,7 +283,7 @@ class TestUserView(BaseTestCase):
             test_client.get(
                 f"{business_account_base_url}/account/password/reset-request",
                 headers=self.headers,
-                params={"email": self.business_user_account_model.email}
+                params={"email": self.business_user_account_model.email},
             )
             otp_confirmation = test_client.post(
                 f"{business_account_base_url}/account/otp/confirm",

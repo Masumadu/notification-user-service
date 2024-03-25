@@ -1,10 +1,12 @@
 import uuid
+
 import pinject
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi_pagination import Page, Params
+from pydantic import EmailStr
 from quantum_notify_auth.authentication import JwtAuthentication
-from config import settings
+
 from app.controllers import BusinessAccountController
 from app.repositories import (
     AccountRoleRepository,
@@ -15,11 +17,9 @@ from app.repositories import (
     RoleRepository,
     UserAccountRepository,
 )
-from pydantic import EmailStr
 from app.schema import (
-    UserApiKeySchema,
-    UserApiKeyStatusSchema,
-    UserAuthTokenSchema,
+    BusinessAccountSchema,
+    BusinessAdminAccountSchema,
     BusinessRegistrationApprovalSchema,
     BusinessRegistrationSchema,
     BusinessSchema,
@@ -27,19 +27,21 @@ from app.schema import (
     BusinessUserLoginSchema,
     BusinessUserResetTemporalPasswordSchema,
     BusinessUserSchema,
+    UserAccountIdSchema,
+    UserAccountSchema,
+    UserApiKeySchema,
+    UserApiKeyStatusSchema,
+    UserAuthTokenSchema,
     UserChangePasswordSchema,
     UserConfirmOtpResponseSchema,
     UserConfirmOtpSchema,
     UserRefreshTokenSchema,
     UserResetPasswordSchema,
     UserSendOtpSchema,
-    UserAccountIdSchema,
-    UserAccountSchema,
-    BusinessAdminAccountSchema,
-    BusinessAccountSchema
 )
 from app.services import KeycloakAuthService, ObjectStorageService, RedisService
-from app.utils import AuthorizeRequest, query_responses
+from app.utils import query_responses
+from config import settings
 
 business_account_router = APIRouter()
 business_account_base_url = "/user/api/v1/business"
@@ -69,11 +71,10 @@ business_account_controller: BusinessAccountController = obj_graph.provide(
     "",
     response_model=Page[BusinessSchema],
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def get_business_accounts(
-    business_id: uuid.UUID = "",
-    pagination: Params = Depends()  # noqa
+    business_id: uuid.UUID = "", pagination: Params = Depends()  # noqa
 ):
     return business_account_controller.get_business_accounts(
         page_params=pagination, business_id=str(business_id)
@@ -84,17 +85,15 @@ def get_business_accounts(
     "/{business_id}/user",
     response_model=Page[BusinessUserSchema],
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def get_business_users_accounts(
     business_id: uuid.UUID,
     user_id: uuid.UUID = "",
-    pagination: Params = Depends()  # noqa
+    pagination: Params = Depends(),  # noqa
 ):
     return business_account_controller.get_business_users(
-        page_params=pagination,
-        business_id=str(business_id),
-        user_id=str(user_id)
+        page_params=pagination, business_id=str(business_id), user_id=str(user_id)
     )
 
 
@@ -102,7 +101,7 @@ def get_business_users_accounts(
     "/{business_id}/admin",
     response_model=UserAccountSchema,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def get_business_admin_account(business_id: uuid.UUID):
     return business_account_controller.get_business_admin(business_id=str(business_id))
@@ -113,7 +112,7 @@ def get_business_admin_account(business_id: uuid.UUID):
     response_model=BusinessAccountSchema,
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def register_business(payload: BusinessRegistrationSchema, request: Request):
     return business_account_controller.register_business(
@@ -136,7 +135,7 @@ def request_business_registration(payload: BusinessRegistrationSchema):
     "/registration/approval",
     response_model=BusinessAccountSchema,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def approve_business_registration(
     payload: BusinessRegistrationApprovalSchema, request: Request
@@ -152,12 +151,15 @@ def approve_business_registration(
     response_model=UserAccountSchema,
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def create_admin_account(
     business_id: uuid.UUID, payload: BusinessAdminAccountSchema, request: Request
 ):
-    host_uri = settings.host_uri or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    host_uri = (
+        settings.host_uri
+        or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    )
     return business_account_controller.create_business_admin_account(
         auth_user=request.state.jwt_payload,
         business_id=str(business_id),
@@ -171,12 +173,15 @@ def create_admin_account(
     response_model=BusinessUserSchema,
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def create_user_account(
     business_id: uuid.UUID, payload: BusinessUserAccountSchema, request: Request
 ):
-    host_uri = settings.host_uri or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    host_uri = (
+        settings.host_uri
+        or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    )
     return business_account_controller.create_business_user_account(
         auth_user=request.state.jwt_payload,
         business_id=str(business_id),
@@ -198,7 +203,7 @@ def verify_account_email(business_id: uuid.UUID, token: str) -> HTMLResponse:
 @business_account_router.get(
     "/{business_id}/account/verify-phone",
     response_model=UserAccountIdSchema,
-    responses=query_responses
+    responses=query_responses,
 )
 def verify_account_phone(business_id: uuid.UUID, phone: str, otp: str):
     return business_account_controller.verify_phone(
@@ -210,14 +215,16 @@ def verify_account_phone(business_id: uuid.UUID, phone: str, otp: str):
     "/{business_id}/account/email-verification",
     response_model=UserAccountSchema,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))],
+    dependencies=[Depends(JwtAuthentication())],
 )
 def resend_email_verification(business_id: uuid.UUID, request: Request):
-    host_uri = settings.host_uri or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    host_uri = (
+        settings.host_uri
+        or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    )
     return business_account_controller.send_email_verification_link(
         auth_user=request.state.jwt_payload,
         verification_url=f"{host_uri}{business_account_base_url}/{business_id}/account/verify-email",
-
     )
 
 
@@ -229,8 +236,9 @@ def account_login(payload: BusinessUserLoginSchema):
 
 
 @business_account_router.post(
-    "/account/refresh-token", response_model=UserAuthTokenSchema,
-    responses=query_responses
+    "/account/refresh-token",
+    response_model=UserAuthTokenSchema,
+    responses=query_responses,
 )
 def refresh_access_token(payload: UserRefreshTokenSchema):
     return business_account_controller.refresh_access_token(
@@ -242,7 +250,7 @@ def refresh_access_token(payload: UserRefreshTokenSchema):
     "/account/apikey/generate",
     response_model=UserApiKeySchema,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def generate_api_key(request: Request) -> dict:
     return business_account_controller.generate_api_key(
@@ -263,7 +271,7 @@ def get_account_by_apikey(apikey: str):
     "/account/apikey/toggle-status",
     response_model=UserApiKeyStatusSchema,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def toggle_apikey_status(request: Request):
     return business_account_controller.toggle_api_key_status(
@@ -292,8 +300,9 @@ def reset_password_request(email: EmailStr):
 
 
 @business_account_router.post(
-    "/account/password/reset", response_model=UserAccountIdSchema,
-    responses=query_responses
+    "/account/password/reset",
+    response_model=UserAccountIdSchema,
+    responses=query_responses,
 )
 def reset_password(payload: UserResetPasswordSchema) -> dict:
     return business_account_controller.reset_password(obj_data=payload.model_dump())
@@ -303,7 +312,7 @@ def reset_password(payload: UserResetPasswordSchema) -> dict:
     "/account/password/change-request",
     response_model=UserAccountIdSchema,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))],
+    dependencies=[Depends(JwtAuthentication())],
 )
 def change_password_request(request: Request):
     return business_account_controller.change_password_request(
@@ -315,7 +324,7 @@ def change_password_request(request: Request):
     "/account/password/change",
     response_model=UserAccountIdSchema,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def change_password(payload: UserChangePasswordSchema, request: Request):
     return business_account_controller.change_password(
@@ -327,7 +336,7 @@ def change_password(payload: UserChangePasswordSchema, request: Request):
     "/account/user/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def deactivate_user_account(request: Request, user_id: uuid.UUID):
     return business_account_controller.deactivate_user_account(
@@ -339,7 +348,7 @@ def deactivate_user_account(request: Request, user_id: uuid.UUID):
     "/account/admin/{admin_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication(raise_exception=True))]
+    dependencies=[Depends(JwtAuthentication())],
 )
 def deactivate_admin_account(request: Request, admin_id: uuid.UUID):
     return business_account_controller.deactivate_admin_account(

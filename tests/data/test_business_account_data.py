@@ -1,6 +1,5 @@
 from fastapi import UploadFile
-
-from app.enums import AccountTypeEnum
+from quantum_notify_auth.util import AccountTypeEnum
 
 
 class BusinessAccountTestData:
@@ -12,27 +11,19 @@ class BusinessAccountTestData:
             "office_address": "string",
             "postal_address": "string",
             "head_office_address": "string",
-            "telephone_numbers": [
-                "0245670080"
-            ],
+            "telephone_numbers": ["0245670080"],
             "country_of_head_office": "string",
-            "email_addresses": [
-                "user@example.com"
-            ],
-            "director_names": [
-                "string"
-            ],
+            "email_addresses": ["user@example.com"],
+            "director_names": ["string"],
             "contact_person": {
                 "first_name": "string",
                 "last_name": "string",
                 "email": "user@example.com",
                 "phone": "0246789900",
-                "title": "string"
+                "title": "string",
             },
             "business_nature": "string",
-            "regulatory_bodies": [
-                "string"
-            ]
+            "regulatory_bodies": ["string"],
         }
 
     @property
@@ -63,27 +54,19 @@ class BusinessAccountTestData:
             "office_address": "string",
             "postal_address": "string",
             "head_office_address": "string",
-            "telephone_numbers": [
-                "0245670080"
-            ],
+            "telephone_numbers": ["0245670080"],
             "country_of_head_office": "string",
-            "email_addresses": [
-                "user@example.com"
-            ],
-            "director_names": [
-                "string"
-            ],
+            "email_addresses": ["user@example.com"],
+            "director_names": ["string"],
             "contact_person": {
                 "first_name": "string",
                 "last_name": "string",
                 "email": "user@example.com",
                 "phone": "0246789900",
-                "title": "string"
+                "title": "string",
             },
             "business_nature": "string",
-            "regulatory_bodies": [
-                "string"
-            ]
+            "regulatory_bodies": ["string"],
         }
 
     @property
@@ -92,7 +75,7 @@ class BusinessAccountTestData:
             "business_id": self.existing_business.get("id"),
             "email": "user@example.com",
             "phone": "0245678900",
-            "password": "P@$$w0rd"
+            "password": "P@$$w0rd",
         }
 
     @property
@@ -101,7 +84,7 @@ class BusinessAccountTestData:
             "business_id": self.existing_business.get("id"),
             "email": "user@example.com",
             "phone": "0546578900",
-            "password": "P@$$w0rd"
+            "password": "P@$$w0rd",
         }
 
     def avatar(self, file, filename):
@@ -123,8 +106,10 @@ class BusinessAccountTestData:
         return {
             "email": self.existing_business_admin.get("email"),
             "temporal_password": self.existing_business_admin.get("password"),
-            "new_password": "N3wp@$$w0rd"
+            "new_password": "N3wp@$$w0rd",
         }
+
+
 #
 #     @property
 #     def register_business(self):

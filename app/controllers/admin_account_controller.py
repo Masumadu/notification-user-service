@@ -2,11 +2,11 @@ from datetime import datetime
 
 from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
+from quantum_notify_auth.util import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
 
 from app import constants
 from app.core.exceptions import AppException
 from app.core.notifications import Notifier
-from app.enums import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
 from app.models import AdminAccountModel, UserAccountModel
 from app.notifications import EmailNotificationHandler
 from app.repositories import (
@@ -108,7 +108,7 @@ class AdminAccountController(Notifier):
             user_account: UserAccountModel = self.user_account_repository.find(
                 filter_param={
                     "username": obj_data.get("username"),
-                    "type": AccountTypeEnum.admin
+                    "type": AccountTypeEnum.admin,
                 }
             )
             self._deny_temporal_password(account=user_account)

@@ -11,7 +11,9 @@ class TestIndividualView(BaseTestCase):
     @pytest.mark.view
     def test_get_all_accounts(self, test_app):
         with test_app as test_client:
-            response = test_client.get(f"{individual_account_base_url}", headers=self.headers)
+            response = test_client.get(
+                f"{individual_account_base_url}", headers=self.headers
+            )
             response_data = response.json()
         assert response_data
         assert response.status_code == 200
@@ -47,7 +49,8 @@ class TestIndividualView(BaseTestCase):
     def test_verify_email(self, test_app):
         with test_app as test_client:
             response = test_client.get(
-                f"{individual_account_base_url}/verify/email", params={"token": self.access_token}
+                f"{individual_account_base_url}/verify/email",
+                params={"token": self.access_token},
             )
         assert response.status_code == 200
 
@@ -78,7 +81,8 @@ class TestIndividualView(BaseTestCase):
                 ),
             )
             response = test_client.get(
-                f"{individual_account_base_url}/verify/email/resend", headers=self.headers
+                f"{individual_account_base_url}/verify/email/resend",
+                headers=self.headers,
             )
             response_data = response.json()
         assert response_data

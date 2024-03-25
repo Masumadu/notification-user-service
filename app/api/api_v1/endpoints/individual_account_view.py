@@ -1,14 +1,13 @@
-import os
 import uuid
-from config import settings
+
 import pinject
 from fastapi import APIRouter, Depends, Request, UploadFile, status
 from fastapi.responses import HTMLResponse
 from fastapi_pagination import Page, Params
 from quantum_notify_auth.authentication import JwtAuthentication
+from quantum_notify_auth.util import AccountRoleEnum, AccountTypeEnum
 
 from app.controllers import IndividualAccountController
-from app.enums import AccountRoleEnum, AccountTypeEnum
 from app.repositories import (
     AccountRoleRepository,
     IndividualAccountRepository,
@@ -17,25 +16,26 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.schema import (
-    IndividualRegistrationSchema,
-    IndividualSchema,
-    IndividualProfileUpdateSchema,
     IndividualLoginSchema,
     IndividualPasswordResetRequestSchema,
+    IndividualProfileUpdateSchema,
+    IndividualRegistrationSchema,
+    IndividualSchema,
     UserAccountIdSchema,
     UserAccountSchema,
-    UserAuthTokenSchema,
-    UserRefreshTokenSchema,
     UserApiKeySchema,
     UserApiKeyStatusSchema,
-    UserSendOtpSchema,
-    UserConfirmOtpSchema,
-    UserResetPasswordSchema,
+    UserAuthTokenSchema,
     UserChangePasswordSchema,
     UserConfirmOtpResponseSchema,
+    UserConfirmOtpSchema,
+    UserRefreshTokenSchema,
+    UserResetPasswordSchema,
+    UserSendOtpSchema,
 )
 from app.services import KeycloakAuthService, ObjectStorageService, RedisService
 from app.utils import AuthorizeRequest, query_responses
+from config import settings
 
 individual_account_router = APIRouter()
 individual_account_base_url = "/user/api/v1/account/individual"
@@ -64,7 +64,7 @@ individual_account_controller: IndividualAccountController = obj_graph.provide(
     response_model=Page[UserAccountSchema],
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(
             AuthorizeRequest(
                 allowed_roles=[
@@ -85,7 +85,7 @@ def get_all_accounts(pagination: Params = Depends()):  # noqa
     response_model=UserAccountSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
     ],
 )
 def get_account(account_id: uuid.UUID):
@@ -99,7 +99,10 @@ def get_account(account_id: uuid.UUID):
     responses=query_responses,
 )
 def register_account(payload: IndividualRegistrationSchema, request: Request):
-    host_uri = settings.host_uri or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    host_uri = (
+        settings.host_uri
+        or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    )
     return individual_account_controller.register_account(
         obj_data=payload.model_dump(),
         verification_url=f"{host_uri}/user/api/v1/users/verify/email",
@@ -124,12 +127,15 @@ def verify_phone(phone: str, otp: str):
     response_model=UserAccountSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.user.value])),
     ],
 )
 def resend_email_verification(request: Request):
-    host_uri = settings.host_uri or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    host_uri = (
+        settings.host_uri
+        or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
+    )
     return individual_account_controller.send_verification_link(
         auth_user=request.state.jwt_payload,
         verification_url=f"{host_uri}/user/api/v1/account/individual/verify/email",
@@ -141,7 +147,7 @@ def resend_email_verification(request: Request):
     response_model=IndividualSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.user.value])),
     ],
 )
@@ -156,7 +162,7 @@ def update_profile(payload: IndividualProfileUpdateSchema, request: Request):
     response_model=UserAccountSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.user.value])),
     ],
 )
@@ -177,7 +183,9 @@ def account_login(payload: IndividualLoginSchema):
     "/refresh-token", response_model=UserAuthTokenSchema, responses=query_responses
 )
 def refresh_access_token(payload: UserRefreshTokenSchema):
-    return individual_account_controller.refresh_access_token(obj_data=payload.model_dump())
+    return individual_account_controller.refresh_access_token(
+        obj_data=payload.model_dump()
+    )
 
 
 @individual_account_router.get(
@@ -185,7 +193,7 @@ def refresh_access_token(payload: UserRefreshTokenSchema):
     response_model=UserAccountSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.user.value])),
     ],
 )
@@ -200,7 +208,7 @@ def account_profile(request: Request):
     response_model=UserApiKeySchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.user.value])),
     ],
 )
@@ -224,7 +232,7 @@ def get_account_by_apikey(api_key):  # noqa
     response_model=UserApiKeyStatusSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.user.value])),
     ],
 )
@@ -257,7 +265,7 @@ def reset_password(payload: UserResetPasswordSchema) -> dict:
     response_model=UserAccountIdSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.user.value])),
     ],
 )
@@ -272,7 +280,7 @@ def change_password_request(request: Request):
     response_model=UserAccountIdSchema,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.user.value])),
     ],
 )
@@ -287,7 +295,7 @@ def change_password(payload: UserChangePasswordSchema, request: Request):
     status_code=status.HTTP_204_NO_CONTENT,
     responses=query_responses,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(
             AuthorizeRequest(
                 allowed_roles=[
@@ -309,11 +317,15 @@ def deactivate_account(request: Request):
     "/otp", response_model=UserAccountIdSchema, responses=query_responses
 )
 def send_one_time_password(payload: UserSendOtpSchema):
-    return individual_account_controller.send_one_time_password(obj_data=payload.model_dump())
+    return individual_account_controller.send_one_time_password(
+        obj_data=payload.model_dump()
+    )
 
 
 @individual_account_router.post(
-    "/otp/confirm", response_model=UserConfirmOtpResponseSchema, responses=query_responses
+    "/otp/confirm",
+    response_model=UserConfirmOtpResponseSchema,
+    responses=query_responses,
 )
 def confirm_one_time_password(payload: UserConfirmOtpSchema):
     return individual_account_controller.confirm_one_time_password(

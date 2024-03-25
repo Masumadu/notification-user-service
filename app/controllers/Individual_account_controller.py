@@ -12,12 +12,16 @@ from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
 from jinja2 import Environment as Jinja2Environment
 from jinja2 import FileSystemLoader
-from quantum_notify_auth.util import encrypt_string
+from quantum_notify_auth.util import (
+    AccountRoleEnum,
+    AccountStatusEnum,
+    AccountTypeEnum,
+    encrypt_string,
+)
 
 from app import constants
 from app.core.exceptions import AppException, HTTPException
 from app.core.notifications import Notifier
-from app.enums import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
 from app.models import UserAccountModel
 from app.notifications import EmailNotificationHandler, SMSNotificationHandler
 from app.repositories import (
@@ -106,7 +110,7 @@ class IndividualAccountController(Notifier):
                 "first_name": obj_data.get("first_name"),
                 "last_name": obj_data.get("last_name"),
                 "created_by": result.id,
-                "updated_by": result.id
+                "updated_by": result.id,
             }
         )
         self._assign_role(user_id=result.id, role=AccountRoleEnum.user)
@@ -176,9 +180,7 @@ class IndividualAccountController(Notifier):
             )
             return {"id": user_account.id}
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message="account not found"
-            )
+            raise AppException.NotFoundException(error_message="account not found")
 
     def send_verification_link(
         self, auth_user: dict, verification_url: str

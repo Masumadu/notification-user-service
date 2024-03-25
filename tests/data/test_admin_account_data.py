@@ -1,6 +1,4 @@
-from fastapi import UploadFile
-import uuid
-from app.enums import AccountTypeEnum, AccountRoleEnum
+from quantum_notify_auth.util import AccountTypeEnum
 
 
 class AdminAccountTestData:
@@ -13,7 +11,7 @@ class AdminAccountTestData:
             "email": "superadmin@example.com",
             "password": "String@12345",
             "type": AccountTypeEnum.admin,
-            "is_default": True
+            "is_default": True,
         }
 
     @property
@@ -33,7 +31,7 @@ class AdminAccountTestData:
     def login_admin(self):
         return {
             "username": self.existing_super_admin.get("username"),
-            "password": self.existing_super_admin.get("password")
+            "password": self.existing_super_admin.get("password"),
         }
 
     @property

@@ -4,9 +4,9 @@ from typing import Optional, Union
 
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
+from quantum_notify_auth.util import AccountStatusEnum, AccountTypeEnum
 from typing_extensions import Annotated
 
-from app.enums import AccountStatusEnum, AccountTypeEnum
 from app.utils import validate_password, validate_phone_number
 
 from .role_schema import AccountRoleSchema

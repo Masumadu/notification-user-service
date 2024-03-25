@@ -3,10 +3,10 @@ import uuid
 
 import pytest
 from fastapi_pagination import Page, Params
+from quantum_notify_auth.util import AccountStatusEnum
 
 from app import constants
 from app.core.exceptions import AppException
-from app.enums import AccountStatusEnum
 from app.models import IndividualAccountModel, UserAccountModel
 from tests.base_test_case import BaseTestCase
 
@@ -41,7 +41,7 @@ class TestIndividualAccountController(BaseTestCase):
     def test_register_individual(self, test_app):
         result = self.individual_account_controller.register_account(
             obj_data=self.individual_account_test_data.register_individual,
-            verification_url=""
+            verification_url="",
         )
         assert result
         assert isinstance(result, UserAccountModel)
@@ -115,7 +115,9 @@ class TestIndividualAccountController(BaseTestCase):
     def test_update_profile_notfound_exc(self, test_app):
         with pytest.raises(AppException.NotFoundException) as exception:
             self.individual_account_controller.update_profile(
-                auth_user=self.mock_decode_token(str(self.business_user_account_model.id)),
+                auth_user=self.mock_decode_token(
+                    str(self.business_user_account_model.id)
+                ),
                 obj_data=self.individual_account_test_data.update_profile,
             )
         assert exception.value.status_code == 404
@@ -179,7 +181,7 @@ class TestIndividualAccountController(BaseTestCase):
             self.individual_account_controller.account_login(
                 obj_data={
                     "phone": self.business_user_account_model.phone,
-                    "password": "password"
+                    "password": "password",
                 }
             )
         assert exception.value.status_code == 400

@@ -1,4 +1,4 @@
-from app.enums import AccountRoleEnum
+from quantum_notify_auth.util import AccountRoleEnum
 
 
 class RoleTestData:

@@ -109,7 +109,7 @@ def get_settings():
         constants.PRODUCTION_ENVIRONMENT: ProductionConfig,
         constants.TESTING_ENVIRONMENT: TestingConfig,
     }
-    config_name = os.getenv("APP_CONFIG", default=constants.DEVELOPMENT_ENVIRONMENT)
+    config_name = os.getenv("FASTAPI_CONFIG", default=constants.DEVELOPMENT_ENVIRONMENT)
     config_cls = config_cls_dict[config_name]
     return config_cls()
 

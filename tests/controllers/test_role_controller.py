@@ -51,6 +51,6 @@ class TestRoleController(BaseTestCase):
                 obj_data={
                     "user_id": self.individual_account_model.id,
                     "role_id": self.super_admin_role_model.id,
-                }
+                },
             )
         assert not_found.value.status_code == 404

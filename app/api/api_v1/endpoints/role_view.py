@@ -4,9 +4,9 @@ from typing import List
 import pinject
 from fastapi import APIRouter, Depends, Request
 from quantum_notify_auth.authentication import JwtAuthentication
+from quantum_notify_auth.util import AccountRoleEnum, AccountTypeEnum
 
 from app.controllers import RoleController
-from app.enums import AccountRoleEnum, AccountTypeEnum
 from app.repositories import AccountRoleRepository, RoleRepository, UserAccountRepository
 from app.schema import AssignAccountRoleSchema, RoleSchema
 from app.services import RedisService
@@ -33,7 +33,7 @@ role_controller: RoleController = obj_graph.provide(RoleController)
     "",
     response_model=List[RoleSchema],
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(
             AuthorizeRequest(
                 allowed_roles=[AccountRoleEnum.super_admin.value],
@@ -50,7 +50,7 @@ def view_all_roles():
     "/{role_id}",
     response_model=RoleSchema,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(
             AuthorizeRequest(
                 allowed_roles=[AccountRoleEnum.super_admin.value],
@@ -69,7 +69,7 @@ def view_role(role_id: uuid.UUID, request: Request):
     "/assign",
     response_model=RoleSchema,
     dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
+        Depends(JwtAuthentication()),
         Depends(
             AuthorizeRequest(
                 allowed_roles=[AccountRoleEnum.super_admin.value],

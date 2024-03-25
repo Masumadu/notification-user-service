@@ -5,12 +5,12 @@ from .endpoints import (
     admin_router,
     business_account_base_url,
     business_account_router,
+    individual_account_base_url,
+    individual_account_router,
+    quantum_notify_auth_base_url,
+    quantum_notify_auth_router,
     role_base_url,
     role_router,
-    individual_account_router,
-    individual_account_base_url,
-    quantum_notify_auth_router,
-    quantum_notify_auth_base_url
 )
 
 
@@ -26,12 +26,13 @@ def init_api_v1(app: FastAPI):
     app.include_router(
         router=individual_account_router,
         tags=["Individual Account Management"],
-        prefix=individual_account_base_url
+        prefix=individual_account_base_url,
     )
-    app.include_router(router=role_router, tags=["Role Management"], prefix=role_base_url)
+    app.include_router(
+        router=role_router, tags=["Role Management"], prefix=role_base_url
+    )
     app.include_router(
         router=quantum_notify_auth_router,
         tags=["Quantum Notify Auth Integration"],
-        prefix=quantum_notify_auth_base_url
+        prefix=quantum_notify_auth_base_url,
     )
-
