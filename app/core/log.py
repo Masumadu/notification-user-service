@@ -84,9 +84,9 @@ def log_config():
                 "formatter": "error_formatter",
                 "level": "ERROR",
                 "mailhost": (settings.mail_server, settings.mail_server_port),
-                "fromaddr": f"{settings.default_mail_sender} <{settings.default_mail_sender_address}>",
-                "toaddrs": settings.admin_mail_addresses.split("|"),
-                "subject": f"{settings.log_header}[{settings.fastapi_config}_{datetime.utcnow().date()}]",
+                "fromaddr": f"{settings.default_mail_sender} <{settings.default_mail_sender_address}>",  # noqa
+                "toaddrs": settings.maintainer_mail_address.split("|"),
+                "subject": f"{settings.log_header}[{settings.fastapi_config}_{datetime.utcnow().date()}]",  # noqa
                 "credentials": (
                     settings.default_mail_sender_address,
                     settings.default_mail_sender_password,

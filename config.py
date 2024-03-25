@@ -22,6 +22,7 @@ class BaseConfig(BaseSettings):
     super_admin_password: str = ""
     super_admin_phone: str = ""
     default_sms_sender: str = ""
+    maintainer_mail_address: str = ""
     # reminder: postgres database config
     db_host: str = ""
     db_user: str = ""
@@ -41,7 +42,6 @@ class BaseConfig(BaseSettings):
     default_mail_sender_address: str = ""
     default_mail_sender: str = ""
     default_mail_sender_password: str = ""
-    admin_mail_addresses: str = ""
     # KEYCLOAK CONFIGURATION
     keycloak_client_id: str = ""
     keycloak_client_secret: str = ""
