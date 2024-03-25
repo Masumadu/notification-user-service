@@ -6,15 +6,15 @@ from app import constants
 from app.controllers import (
     AdminAccountController,
     BusinessAccountController,
+    IndividualAccountController,
     RoleController,
-    IndividualAccountController
 )
 from app.core.database import Base, engine, get_db_session
 from app.models import (
     AccountRoleModel,
     BusinessAccountModel,
-    IndividualAccountModel,
     BusinessUserModel,
+    IndividualAccountModel,
     RoleModel,
     UserAccountModel,
 )
@@ -30,10 +30,12 @@ from app.repositories import (
 )
 from config import settings
 from tests.data import (
-    AccountRoleTestData, RoleTestData, AdminAccountTestData, BusinessAccountTestData,
-    IndividualAccountTestData
+    AccountRoleTestData,
+    AdminAccountTestData,
+    BusinessAccountTestData,
+    IndividualAccountTestData,
+    RoleTestData,
 )
-from config import settings
 from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffects
 
 
@@ -69,9 +71,7 @@ class BaseTestCase(MockSideEffects):
             **self.role_data.existing_super_admin_role
         )
         self.commit_data_model(self.super_admin_role_model)
-        self.admin_role_model = RoleModel(
-            **self.role_data.existing_admin_role
-        )
+        self.admin_role_model = RoleModel(**self.role_data.existing_admin_role)
         self.commit_data_model(self.admin_role_model)
         self.super_admin_account_model = UserAccountModel(
             **self.admin_account_test_data.existing_super_admin
@@ -130,7 +130,7 @@ class BaseTestCase(MockSideEffects):
         self.role_repository = RoleRepository()
         self.individual_account_repository = IndividualAccountRepository()
         self.business_account_repository = BusinessAccountRepository()
-        self.mock_keycloak_auth = MockKeycloakAuthService()
+        self.mock_keycloak_auth = MockKeycloakAuthService(redis_instance)
         self.mock_object_storage = MockObjectStorage()
         self.object_storage_log_repository = ObjectStorageLogRepository()
         self.business_user_repository = BusinessUserRepository(redis_instance)

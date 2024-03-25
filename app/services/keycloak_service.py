@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Union
 
 import requests
+from fastapi import HTTPException
+from quantum_notify_auth.util import decode_token
 from requests import Response, exceptions
 
 from app import constants
@@ -10,6 +12,8 @@ from app.core.exceptions import AppException
 from app.core.log import get_error_context, get_full_class_name
 from app.core.service_interfaces import AuthServiceInterface
 from config import settings
+
+from .redis_service import RedisService
 
 CLIENT_ID: str = settings.keycloak_client_id
 CLIENT_SECRET: str = settings.keycloak_client_secret
@@ -19,6 +23,7 @@ REALM_PREFIX: str = "/realms/"
 REALM_URL: str = f"{REALM_PREFIX}{REALM}"
 ADMIN_REALM_URL: str = "/admin/realms/"
 AUTH_ENDPOINT: str = "/protocol/openid-connect/token/"
+INTROSPECTION_ENDPOINT = f"{AUTH_ENDPOINT}introspect"
 OPENID_CONFIGURATION_ENDPOINT: str = "/.well-known/openid-configuration"
 JWT_CERTS_ENDPOINT: str = "/protocol/openid-connect/certs"
 JWT_ISSUER: str = f"{URI}{REALM_PREFIX}{REALM}"
@@ -32,7 +37,8 @@ class KeycloakAuthService(AuthServiceInterface):
     behalf of the application. Use this class when authenticating an entity.
     """
 
-    roles = []
+    def __init__(self, redis_service: RedisService):
+        self.redis_service = redis_service
 
     def get_token(self, obj_data: Dict[str, str]) -> Dict[str, str]:
         """
@@ -83,6 +89,11 @@ class KeycloakAuthService(AuthServiceInterface):
             "client_secret": CLIENT_SECRET,
             "refresh_token": refresh_token,
         }
+        introspection: dict = self._token_introspection(refresh_token)
+        if not introspection.get("active"):
+            raise AppException.BadRequestException(
+                error_message="refresh token is not active"
+            )
         url: str = URI + REALM_PREFIX + REALM + AUTH_ENDPOINT
         keycloak_response: Response = self.send_request_to_keycloak(
             method="post", url=url, data=request_data
@@ -347,6 +358,43 @@ class KeycloakAuthService(AuthServiceInterface):
         )
         return keycloak_response
 
+    def get_admin_token(self) -> str:
+        """
+        Login as an admin user into Keycloak and use the access token as an
+        authentication user.
+        """
+        admin_credentials = {
+            "username": settings.keycloak_realm_admin_username,
+            "password": settings.keycloak_realm_admin_password,
+        }
+        access_token = self.redis_service.get(CLIENT_SECRET)
+        if not access_token:
+            token: dict = self.get_token(admin_credentials)
+        else:
+            if not self._invalid_token(access_token):
+                return access_token
+            else:
+                refresh_token = self.redis_service.get(CLIENT_ID)
+                if refresh_token:
+                    try:
+                        token: dict = self.refresh_token(refresh_token)
+                    except AppException.BadRequestException:
+                        token = self.get_token(admin_credentials)
+                else:
+                    token: dict = self.get_token(admin_credentials)
+        self.redis_service.set(CLIENT_SECRET, token.get("access_token"))
+        self.redis_service.set(CLIENT_ID, token.get("refresh_token"))
+        return token.get("access_token")
+
+    # noinspection PyMethodMayBeStatic
+    def _invalid_token(self, token) -> bool:
+        assert token, constants.ASSERT_OBJECT_IS_NULL
+        try:
+            decode_token(token, settings)
+            return False
+        except HTTPException:
+            return True
+
     def get_keycloak_headers(self) -> dict:
         """
         Login as an admin user into Keycloak and use the access token as an
@@ -355,16 +403,26 @@ class KeycloakAuthService(AuthServiceInterface):
         :return: Object of Keycloak headers.
         :rtype: dict
         """
-        realm_admin = {
-            "username": settings.keycloak_realm_admin_username,
-            "password": settings.keycloak_realm_admin_password,
-        }
-        token: dict = self.get_token(realm_admin)
         headers = {
-            "Authorization": "Bearer " + token.get("access_token"),
+            "Authorization": "Bearer " + self.get_admin_token(),
             "Content-Type": "application/json",
         }
         return headers
+
+    def _token_introspection(self, token) -> dict:
+        assert token, constants.ASSERT_OBJECT_IS_NULL
+
+        data: Dict[str, str] = {
+            "client_id": CLIENT_ID,
+            "client_secret": CLIENT_SECRET,
+            "token": token,
+        }
+        url: str = URI + REALM_PREFIX + REALM + INTROSPECTION_ENDPOINT
+        keycloak_response: Response = self.send_request_to_keycloak(
+            method="post", url=url, data=data
+        )
+        data = keycloak_response.json()
+        return data
 
     def realm_openid_configuration(self) -> dict:
         """

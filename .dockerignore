@@ -169,3 +169,9 @@ docker-compose.yaml
 # poetory stuffs
 pyproject.toml
 poetry.lock
+
+.ignore*
+*.properties
+*.bak
+*.dat
+*.dir
