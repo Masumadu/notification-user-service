@@ -88,8 +88,7 @@ build:
     - export COMMIT_HASH=$(echo $CI_COMMIT_SHA | cut -c1-8)
     - export DOCKER_TAG=${BRANCH_NAME}-${COMMIT_HASH}
     - if [[ "$CI_COMMIT_REF_NAME" == "develop" ]]; then
-        docker build --network=host --cache-from $CI_REGISTRY/quantum-notification-user-server:$CI_COMMIT_BRANCH --tag $CI_REGISTRY/quantum-notification-user-server:$SEMVER_VERSION --tag $CI_REGISTRY/quantum-notification-user-server:develop .;
-        docker push $CI_REGISTRY/quantum-notification-user-server:$SEMVER_VERSION;
+        docker build --network=host --cache-from $CI_REGISTRY/quantum-notification-user-server:$CI_COMMIT_BRANCH --tag $CI_REGISTRY/quantum-notification-user-server:develop .;
         docker push $CI_REGISTRY/quantum-notification-user-server:develop;
       else
         echo "Docker build skipped because this is not the 'develop' branch.";
@@ -99,9 +98,9 @@ deploy:
   stage: deploy
   image: bitnami/kubectl:latest
   script:
-    - echo "$KUBE_CONFIG" | base64 -d > kubeconfig.yml  # Decode and create kubeconfig file
+    - echo "$PROD_ENT_KUBE_CONFIG" | base64 -d > kubeconfig.yml  # Decode and create kubeconfig file
     - export KUBECONFIG=$(pwd)/kubeconfig.yml  # Set KUBECONFIG environment variable
-    - kubectl config use-context noti-server  # Set the desired context in your kubeconfig
+    - kubectl config use-context notification-server  # Set the desired context in your kubeconfig
     - if [[ "$CI_COMMIT_REF_NAME" == "develop" ]]; then
         kubectl delete pod -n notification-server -l app=quantum-notification-user-server --force;
       else
