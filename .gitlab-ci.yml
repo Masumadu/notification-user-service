@@ -15,6 +15,7 @@ test:
   script:
     - export PIP_DEFAULT_TIMEOUT=100
     - pip install poetry==1.4.2
+    - pip install git+https://root:$quantum_notification_auth_token@gitlab.quantumgroupgh.com/masumadu/quantum-notification-auth.git
     - poetry install --no-root
     - poetry run python -m alembic upgrade head
     - poetry run coverage run -m pytest -v tests
