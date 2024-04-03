@@ -154,4 +154,3 @@ cython_debug/
 
 # other files to ignore
 .ignore*
-.gitlab-ci.yml
