@@ -88,7 +88,7 @@ build:
     - export BRANCH_NAME=$(echo $CI_COMMIT_REF_NAME | tr / -)
     - export COMMIT_HASH=$(echo $CI_COMMIT_SHA | cut -c1-8)
     - export DOCKER_TAG=${BRANCH_NAME}-${COMMIT_HASH}
-    - if [[ "$CI_COMMIT_REF_NAME" == "develop" ]]; then
+    - if [[ "$CI_COMMIT_REF_NAME" == "develop" || "$CI_COMMIT_REF_NAME" == "uat" || "$CI_COMMIT_REF_NAME" == "production" ]]; then
         docker build --network=host --build-arg username=root --build-arg token=$quantum_notification_auth_token --cache-from $CI_REGISTRY/quantum-notification-user-server:$CI_COMMIT_BRANCH --tag $CI_REGISTRY/quantum-notification-user-server:$CI_COMMIT_BRANCH .;
         docker push $CI_REGISTRY/quantum-notification-user-server:$CI_COMMIT_BRANCH;
       else
