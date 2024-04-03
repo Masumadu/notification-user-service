@@ -1,7 +1,8 @@
 import uuid
 
+from quantum_notify_auth.util import AccountRoleEnum, AccountTypeEnum
+
 from app.core.database import get_db_session
-from app.enums import AccountRoleEnum, AccountTypeEnum
 from app.models import AccountRoleModel, RoleModel, UserAccountModel
 from app.utils import validate_phone_number
 from config import settings
