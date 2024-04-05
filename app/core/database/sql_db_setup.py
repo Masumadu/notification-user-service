@@ -22,11 +22,10 @@ def get_db_session():
     db = SessionLocal()
     try:
         yield db
-    except DBAPIError as exc:
+    except (DBAPIError, IntegrityError) as exc:
         db.rollback()
-        raise AppException.BadRequestException(error_message=exc.orig.args[0])
-    except IntegrityError as exc:
-        db.rollback()
-        raise AppException.BadRequestException(error_message=exc.orig.args[0])
+        raise AppException.BadRequestException(
+            error_message=f"DatabaseError({exc.orig.args[0]})"
+        )
     finally:
         db.close()
