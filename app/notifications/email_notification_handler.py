@@ -45,7 +45,7 @@ class EmailNotificationHandler(NotificationHandler):
             "html_body": self.html_text(),
             "text_body": self.plain_text,
         }
-        publish_to_kafka(topic="EMAIL_NOTIFICATION", value=data)
+        publish_to_kafka(topic=settings.kafka_email_topic, value=data)
         return None
 
     def html_text(self):
