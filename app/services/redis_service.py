@@ -29,7 +29,7 @@ class RedisService(CacheServiceInterface):
                     error="RedisError", message=str(exc), status_code=500
                 )
             )
-            raise HTTPException(status_code=500, description=exc)
+            raise HTTPException(status_code=500, description=str(exc))
 
     def get(self, name: str):
         try:
@@ -41,7 +41,7 @@ class RedisService(CacheServiceInterface):
                     error="RedisError", message=str(exc), status_code=500
                 )
             )
-            raise HTTPException(status_code=500, description=exc)
+            raise HTTPException(status_code=500, description=str(exc))
 
     def delete(self, name: str):
         try:
@@ -52,7 +52,7 @@ class RedisService(CacheServiceInterface):
                     error="RedisError", message=str(exc), status_code=500
                 )
             )
-            raise HTTPException(status_code=500, description=exc)
+            raise HTTPException(status_code=500, description=str(exc))
 
     # noinspection PyMethodMayBeStatic
     def stringify(self, key: str):
