@@ -41,7 +41,7 @@ class SMSNotificationHandler(NotificationHandler):
             "sender": settings.default_sms_sender,
             "message": self.message(),
         }
-        publish_to_kafka(topic="SMS_NOTIFICATION", value=data)
+        publish_to_kafka(topic=settings.kafka_sms_topic, value=data)
         return None
 
     def message(self):
