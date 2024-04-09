@@ -35,7 +35,6 @@ class SMSNotificationHandler(NotificationHandler):
         Send SMS notification.
         """
         data = {
-            "service_id": settings.app_id,
             "user_id": str(UserAccountModel.get_default_super_admin_account().id),
             "recipients": self.recipients,
             "sender": settings.default_sms_sender,
