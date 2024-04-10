@@ -110,16 +110,16 @@ deploy:
         echo "Deploy skipped because this is not the 'develop' branch.";
       fi # Decode and create kubeconfig file and delete pod
     - if [[ "$CI_COMMIT_REF_NAME" == "uat" ]]; then
-        echo "$PROD_ENT_KUBE_CONFIG" | base64 -d > kubeconfig.yml; export KUBECONFIG=$(pwd)/kubeconfig.yml; kubectl config use-context prod-enterprise-cluster; kubectl delete pod -n notification-server-uat -l app=quantum-notification-user-server --force;
+        echo "$PROD_ENT_KUBE_CONFIG" | base64 -d > kubeconfig.yml; export KUBECONFIG=$(pwd)/kubeconfig.yml; kubectl config use-context prod-enterprise-cluster; kubectl delete pod -n notification-server-uat -l app=quantum-notification-user-server-uat --force;
       else
-        echo "Deploy skipped because this is not the 'develop' branch.";
+        echo "Deploy skipped because this is not the 'uat' branch.";
       fi # Decode and create kubeconfig file and delete pod
     # - export KUBECONFIG=$(pwd)/kubeconfig.yml  # Set KUBECONFIG environment variable
     # - kubectl config use-context prod-enterprise-cluster  # Set the desired context in your kubeconfig
     - if [[ "$CI_COMMIT_REF_NAME" == "production" ]]; then
         echo "$PROD_NOTIFICATION_KUBE_CONFIG" | base64 -d > kubeconfig.yml; export KUBECONFIG=$(pwd)/kubeconfig.yml; kubectl config use-context notif-server-clst-test; kubectl delete pod -n notification-server -l app=quantum-notification-user-server --force;
       else
-        echo "Deploy skipped because this is not the 'develop' branch.";
+        echo "Deploy skipped because this is not the 'production' branch.";
       fi
     # - export KUBECONFIG=$(pwd)/kubeconfig.yml  # Set KUBECONFIG environment variable
     # - kubectl config use-context notif-server-clst-test  # Set the desired context in your kubeconfig
