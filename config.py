@@ -80,6 +80,10 @@ class DevelopmentConfig(BaseConfig):
     pass
 
 
+class UatConfig(BaseConfig):
+    pass
+
+
 class ProductionConfig(BaseConfig):
     pass
 
@@ -108,6 +112,7 @@ def get_settings():
     load_dotenv(".env")
     config_cls_dict = {
         constants.DEVELOPMENT_ENVIRONMENT: DevelopmentConfig,
+        constants.UAT_ENVIRONMENT: UatConfig,
         constants.PRODUCTION_ENVIRONMENT: ProductionConfig,
         constants.TESTING_ENVIRONMENT: TestingConfig,
     }
