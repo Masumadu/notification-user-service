@@ -5,6 +5,7 @@ LOG_HEADER = f"{APPLICATION_ID}_log"
 # Running Environment
 TESTING_ENVIRONMENT = "testing"
 PRODUCTION_ENVIRONMENT = "production"
+UAT_ENVIRONMENT = "uat"
 DEVELOPMENT_ENVIRONMENT = "development"
 
 # Assertion Definitions
