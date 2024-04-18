@@ -29,6 +29,7 @@ class BaseConfig(BaseSettings):
     db_password: str = ""
     db_name: str = ""
     db_port: str = ""
+    db_ssl: bool = True
     # reminder: redis server config
     redis_server: str = ""
     redis_port: str = ""
@@ -96,6 +97,7 @@ class TestingConfig(BaseConfig):
     test_db_port: str = ""
     object_storage_url: str = "http://localhost"
     host_uri: str = "http://localhost"
+    db_ssl: bool = False
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa
