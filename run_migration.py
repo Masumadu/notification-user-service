@@ -28,5 +28,5 @@ try:
     run_seed()
 except SQLAlchemyError:
     log_error(level=50, message=None, exec_info=True)
-except AppException.ValidationException:
-    log_error(level=50, message="invalid password format")
+except AppException.ValidationException as exc:
+    log_error(level=50, message=exc)

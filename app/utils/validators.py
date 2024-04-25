@@ -28,6 +28,15 @@ def validate_password(password):
     return password
 
 
+def validate_required_field(value):
+    # reminder: check if value is none or not
+    if not value:
+        raise AppException.ValidationException(
+            error_message="None value in required field"
+        )
+    return value
+
+
 def remove_none_fields(data: dict):
     data = {key: value for key, value in data.items() if value not in [None, ""]}
     return data

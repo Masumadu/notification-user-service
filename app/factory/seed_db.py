@@ -4,7 +4,7 @@ from quantum_notify_auth.util import AccountRoleEnum, AccountTypeEnum
 
 from app.core.database import get_db_session
 from app.models import AccountRoleModel, RoleModel, UserAccountModel
-from app.utils import validate_phone_number
+from app.utils import validate_password, validate_phone_number, validate_required_field
 from config import settings
 
 
@@ -22,10 +22,10 @@ def seed_role(account_id: uuid.UUID, db_session):
 
 def super_admin_account(db_session):
     model_obj = UserAccountModel(
-        username=settings.super_admin_username,
-        email=settings.super_admin_email,
+        username=validate_required_field(settings.super_admin_username),
+        email=validate_required_field(settings.super_admin_email),
         phone=validate_phone_number(phone_number=settings.super_admin_phone),
-        password=settings.super_admin_password,
+        password=validate_password(settings.super_admin_password),
         temporal_password=True,
         is_default=True,
         is_email_verified=True,
