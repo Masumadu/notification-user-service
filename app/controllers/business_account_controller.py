@@ -463,7 +463,7 @@ class BusinessAccountController(Notifier):
                 "metadata": {
                     "user_id": str(account.id),
                     "email": account.email,
-                    "verification_link": f"{verification_url}/{token}",
+                    "verification_link": f"{verification_url}?token={token}",
                     "subject": "Verify Account Email",
                 },
             }
