@@ -1,5 +1,1 @@
-Hi {{ email }},
-
-Your One-Time Password (OTP) is: {{ otp }}.
-
-If you did not requested for this OTP, please ignore this message.
+Dear {{ email }}, Your OTP is: {{ otp }}. Please do not share with anyone. Thank you!
