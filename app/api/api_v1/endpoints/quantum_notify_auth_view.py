@@ -1,7 +1,7 @@
 import uuid
+
 import pinject
-from fastapi import APIRouter, Depends
-from quantum_notify_auth.authentication import JwtAuthentication
+from fastapi import APIRouter
 
 from app.controllers import QuantumNotifyAuthController
 from app.repositories import UserAccountRepository
@@ -29,9 +29,6 @@ quantum_auth_controller: QuantumNotifyAuthController = obj_graph.provide(
     "/jwt/{account_id}",
     response_model=UserAccountSchema,
     responses=query_responses,
-    dependencies=[
-        Depends(JwtAuthentication(raise_exception=True)),
-    ],
 )
 def get_account_by_jwt(account_id: uuid.UUID):
     return quantum_auth_controller.get_account(obj_id=str(account_id))
