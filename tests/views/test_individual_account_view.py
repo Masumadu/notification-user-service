@@ -2,8 +2,8 @@ from unittest import mock
 
 import pytest
 
-from app import constants
 from app.api.api_v1.endpoints import individual_account_base_url
+from config import settings
 from tests.base_test_case import BaseTestCase
 
 
@@ -66,7 +66,7 @@ class TestIndividualView(BaseTestCase):
                 f"{individual_account_base_url}/verify/phone",
                 params={
                     "phone": self.individual_account_model.phone,
-                    "otp": constants.MASTER_OTP_CODE[0],
+                    "otp": settings.master_otp_code,
                 },
             )
         assert response.status_code == 200
@@ -263,7 +263,7 @@ class TestIndividualView(BaseTestCase):
                 f"{individual_account_base_url}/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": constants.MASTER_OTP_CODE[0],
+                    "otp_code": settings.master_otp_code,
                     "id": str(self.individual_account_model.id),
                 },
             )
@@ -318,7 +318,7 @@ class TestIndividualView(BaseTestCase):
                 f"{individual_account_base_url}/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": constants.MASTER_OTP_CODE[0],
+                    "otp_code": settings.master_otp_code,
                     "id": str(self.individual_account_model.id),
                 },
             )
@@ -376,7 +376,7 @@ class TestIndividualView(BaseTestCase):
                 f"{individual_account_base_url}/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": constants.MASTER_OTP_CODE[0],
+                    "otp_code": settings.master_otp_code,
                     "id": str(self.individual_account_model.id),
                 },
             )

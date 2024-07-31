@@ -13,3 +13,4 @@ class BusinessAccountRepository(SQLBaseRepository):
     """
 
     model = BusinessAccountModel
+    object_name = "business_account"

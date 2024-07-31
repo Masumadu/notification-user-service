@@ -15,10 +15,10 @@ from config import settings
 class EmailNotificationHandler(NotificationHandler):
     def __init__(
         self,
-        recipients: List[str],
+        recipients: Union[str, List[str]],
         template_name: Union[str, None],
-        plain_text: Union[str, None],
         metadata: Union[dict, None],
+        plain_text: str = None,
     ):
         self.recipients: list = recipients
         self.template = template_name
@@ -40,7 +40,7 @@ class EmailNotificationHandler(NotificationHandler):
             "user_id": str(UserAccountModel.get_default_super_admin_account().id),
             "sender": settings.default_mail_sender_address,
             "subject": self.metadata.get("subject"),
-            "recipients": self.recipients,
+            "recipients": self._recipients(),
             "html_body": self.html_text(),
             "text_body": self.plain_text,
         }
@@ -55,3 +55,8 @@ class EmailNotificationHandler(NotificationHandler):
             raise AppException.InternalServerException(
                 error_message=f"template {self.template} not found"
             )
+
+    def _recipients(self):
+        if not isinstance(self.recipients, list):
+            return [self.recipients]
+        return self.recipients

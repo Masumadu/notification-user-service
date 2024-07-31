@@ -2,11 +2,11 @@ import fakeredis
 import pytest
 from fastapi.testclient import TestClient
 
-from app import constants
 from app.controllers import (
     AdminAccountController,
     BusinessAccountController,
     IndividualAccountController,
+    QuantumNotifyAuthController,
     RoleController,
 )
 from app.core.database import Base, engine, get_db_session
@@ -44,7 +44,7 @@ class BaseTestCase(MockSideEffects):
     @pytest.fixture
     def test_app(self, app, mocker):
         assert (
-            settings.fastapi_config == constants.TESTING_ENVIRONMENT
+            settings.fastapi_config == "testing"
         ), f"invalid config {settings.fastapi_config}"
         self.access_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"  # noqa: E501
         self.refresh_token = self.access_token
@@ -144,7 +144,6 @@ class BaseTestCase(MockSideEffects):
         )
         self.business_account_controller = BusinessAccountController(
             user_account_repository=self.user_account_repository,
-            individual_account_repository=self.individual_account_repository,
             business_account_repository=self.business_account_repository,
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,
@@ -159,11 +158,21 @@ class BaseTestCase(MockSideEffects):
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,
             account_role_repository=self.account_role_repository,
+            object_storage_service=self.mock_object_storage,
+            object_storage_log_repository=self.object_storage_log_repository,
         )
         self.role_controller = RoleController(
             role_repository=self.role_repository,
             account_role_repository=self.account_role_repository,
             user_account_repository=self.user_account_repository,
+        )
+        self.quantum_notify_auth_controller = QuantumNotifyAuthController(
+            user_account_repository=self.user_account_repository,
+            keycloak_auth_service=self.mock_keycloak_auth,
+            role_repository=self.role_repository,
+            account_role_repository=self.account_role_repository,
+            object_storage_service=self.mock_object_storage,
+            object_storage_log_repository=self.object_storage_log_repository,
         )
 
     def setup_patches(self, mocker, **kwargs):

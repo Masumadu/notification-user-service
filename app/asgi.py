@@ -1,9 +1,7 @@
 import os
 
-from app import constants, create_app
+from app import create_app
 
-config_env = os.getenv("FASTAPI_CONFIG")
-assert config_env != constants.TESTING_ENVIRONMENT, constants.ENV_ERROR.format(
-    config_env
-)
+assert os.getenv("FASTAPI_CONFIG") != "testing", "invalid application environment"
+
 app = create_app()

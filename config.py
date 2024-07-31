@@ -4,14 +4,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
 
-from app import constants
-
 
 class BaseConfig(BaseSettings):
     # reminder: general application settings
-    app_id: str = constants.APPLICATION_ID
+    app_id: str = "Quantum Notification User Service"
     fastapi_config: str = ""
-    log_header: str = constants.LOG_HEADER
+    log_header: str = f"{app_id}_log"
     secret_key: str = ""
     cors_origins: str = "*"
     app_root: str = str(Path(__file__).parent)
@@ -23,6 +21,7 @@ class BaseConfig(BaseSettings):
     super_admin_phone: str = ""
     default_sms_sender: str = ""
     maintainer_mail_address: str = ""
+    master_otp_code: str = ""
     # reminder: postgres database config
     db_host: str = ""
     db_user: str = ""
@@ -113,12 +112,12 @@ class TestingConfig(BaseConfig):
 def get_settings():
     load_dotenv(".env")
     config_cls_dict = {
-        constants.DEVELOPMENT_ENVIRONMENT: DevelopmentConfig,
-        constants.UAT_ENVIRONMENT: UatConfig,
-        constants.PRODUCTION_ENVIRONMENT: ProductionConfig,
-        constants.TESTING_ENVIRONMENT: TestingConfig,
+        "development": DevelopmentConfig,
+        "uat": UatConfig,
+        "production": ProductionConfig,
+        "testing": TestingConfig,
     }
-    config_name = os.getenv("FASTAPI_CONFIG", default=constants.DEVELOPMENT_ENVIRONMENT)
+    config_name = os.getenv("FASTAPI_CONFIG", default="development")
     config_cls = config_cls_dict[config_name]
     return config_cls()
 

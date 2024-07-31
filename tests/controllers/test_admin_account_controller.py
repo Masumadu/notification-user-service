@@ -11,7 +11,7 @@ from tests.base_test_case import BaseTestCase
 class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_get_all_accounts(self, test_app):
-        result = self.admin_account_controller.get_all_accounts(page_params=Params())
+        result = self.admin_account_controller.get_accounts(page_params=Params())
         assert result
         assert isinstance(result, Page)
         assert isinstance(result.items, list)
@@ -28,14 +28,15 @@ class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_create_account(self, test_app):
         result = self.admin_account_controller.create_account(
-            obj_data=self.admin_account_test_data.register_admin
+            auth_user=self.mock_decode_token(str(self.super_admin_account_model.id)),
+            obj_data=self.admin_account_test_data.register_admin,
         )
         assert result
         assert isinstance(result, UserAccountModel)
 
     @pytest.mark.controller
     def test_login_account(self, test_app):
-        result = self.admin_account_controller.login_account(
+        result = self.admin_account_controller.login(
             obj_data=self.admin_account_test_data.login_admin
         )
         assert result
@@ -43,7 +44,7 @@ class TestAdminAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_refresh_access_token(self, test_app):
-        result = self.admin_account_controller.refresh_access_token(
+        result = self.admin_account_controller.refresh_token(
             obj_data={
                 "id": self.admin_account_test_data.existing_super_admin.get("id"),
                 "refresh_token": self.refresh_token,
@@ -176,7 +177,7 @@ class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_login_admin_notfound_exc(self, test_app):
         with pytest.raises(AppException.BadRequestException) as bad_request:
-            self.admin_account_controller.login_account(
+            self.admin_account_controller.login(
                 obj_data={"username": "notfound", "password": "password"}
             )
         assert bad_request.value.status_code == 400
@@ -184,7 +185,7 @@ class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_login_admin_invalid_credential_exc(self, test_app):
         with pytest.raises(AppException.BadRequestException) as bad_request:
-            self.admin_account_controller.login_account(
+            self.admin_account_controller.login(
                 obj_data={
                     "username": self.super_admin_account_model.username,
                     "password": "invalid",
@@ -203,7 +204,7 @@ class TestAdminAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_refresh_token_notfound_exc(self, test_app):
         with pytest.raises(AppException.NotFoundException) as not_found:
-            self.admin_account_controller.refresh_access_token(
+            self.admin_account_controller.refresh_token(
                 obj_data={
                     "id": str(uuid.uuid4()),
                     "refresh_token": self.refresh_token,

@@ -34,10 +34,10 @@ class TestRoleController(BaseTestCase):
 
     @pytest.mark.contoller
     def test_assign_user_role(self, test_app):
-        result = self.role_controller.assign_user_role(
+        result = self.role_controller.update_user_role(
             auth_user=self.mock_decode_token(self.super_admin_account_model.id),
             obj_data={
-                "user_id": self.individual_account_model.id,
+                "user_id": str(self.individual_account_model.id),
                 "role_id": self.super_admin_role_model.id,
             },
         )
@@ -46,10 +46,10 @@ class TestRoleController(BaseTestCase):
     @pytest.mark.controller
     def test_assign_role_not_found_exc(self, test_app):
         with pytest.raises(AppException.NotFoundException) as not_found:
-            self.role_controller.assign_user_role(
+            self.role_controller.update_user_role(
                 auth_user=self.mock_decode_token(str(uuid.uuid4())),
                 obj_data={
-                    "user_id": self.individual_account_model.id,
+                    "user_id": str(uuid.uuid4()),
                     "role_id": self.super_admin_role_model.id,
                 },
             )

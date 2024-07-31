@@ -7,6 +7,7 @@ from app.services import RedisService
 
 class UserAccountRepository(SQLBaseRepository):
     model = UserAccountModel
+    object_name = "account"
 
     def __init__(self, redis_service: RedisService):
         self.redis_service = redis_service
