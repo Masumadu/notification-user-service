@@ -4,9 +4,14 @@ import pinject
 from fastapi import APIRouter
 
 from app.controllers import QuantumNotifyAuthController
-from app.repositories import UserAccountRepository
+from app.repositories import (
+    AccountRoleRepository,
+    ObjectStorageLogRepository,
+    RoleRepository,
+    UserAccountRepository,
+)
 from app.schema import UserAccountSchema
-from app.services import RedisService
+from app.services import KeycloakAuthService, ObjectStorageService, RedisService
 from app.utils import query_responses
 
 quantum_notify_auth_router = APIRouter()
@@ -17,7 +22,12 @@ obj_graph = pinject.new_object_graph(
     classes=[
         QuantumNotifyAuthController,
         UserAccountRepository,
+        RoleRepository,
+        AccountRoleRepository,
+        ObjectStorageLogRepository,
         RedisService,
+        ObjectStorageService,
+        KeycloakAuthService,
     ],
 )
 quantum_auth_controller: QuantumNotifyAuthController = obj_graph.provide(

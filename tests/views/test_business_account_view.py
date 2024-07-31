@@ -2,8 +2,8 @@ from unittest import mock
 
 import pytest
 
-from app import constants
 from app.api.api_v1.endpoints import business_account_base_url
+from config import settings
 from tests.base_test_case import BaseTestCase
 
 
@@ -34,6 +34,28 @@ class TestUserView(BaseTestCase):
             )
             response = test_client.get(
                 f"{business_account_base_url}/{self.business_account_model.id}/user",
+                headers=self.headers,
+            )
+            response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
+    def test_get_business_admin(self, test_app, mocker):
+        with test_app as test_client:
+            self.business_account_repository.update_by_id(
+                obj_id=self.business_account_model.id,
+                obj_in={"user_id": self.business_admin_account_model.id},
+            )
+            self.jwt_decode = mocker.patch(
+                "app.utils.auth.jwt.decode",
+                return_value=self.mock_decode_token(
+                    id=str(self.business_admin_account_model.id)
+                ),
+            )
+            response = test_client.get(
+                f"{business_account_base_url}/{self.business_account_model.id}/admin",
                 headers=self.headers,
             )
             response_data = response.json()
@@ -135,6 +157,15 @@ class TestUserView(BaseTestCase):
         assert response.status_code == 200
 
     @pytest.mark.view
+    def test_send_email_verification(self, test_app):
+        with test_app as test_client:
+            response = test_client.get(
+                f"{business_account_base_url}/{self.business_account_model.id}/account/email-verification",
+                headers=self.headers,
+            )
+        assert response.status_code == 200
+
+    @pytest.mark.view
     def test_verify_phone(self, test_app):
         with test_app as test_client:
             test_client.post(
@@ -146,7 +177,7 @@ class TestUserView(BaseTestCase):
                 f"{business_account_base_url}/{self.business_account_model.id}/account/verify-phone",
                 params={
                     "phone": self.business_user_account_model.phone,
-                    "otp": constants.MASTER_OTP_CODE[0],
+                    "otp": settings.master_otp_code,
                 },
             )
         assert response.status_code == 200
@@ -289,7 +320,7 @@ class TestUserView(BaseTestCase):
                 f"{business_account_base_url}/account/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": constants.MASTER_OTP_CODE[0],
+                    "otp_code": settings.master_otp_code,
                     "id": str(self.business_user_account_model.id),
                 },
             )
@@ -348,7 +379,7 @@ class TestUserView(BaseTestCase):
                 f"{business_account_base_url}/account/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": constants.MASTER_OTP_CODE[0],
+                    "otp_code": settings.master_otp_code,
                     "id": str(self.business_user_account_model.id),
                 },
             )
@@ -414,7 +445,7 @@ class TestUserView(BaseTestCase):
             response = test_client.post(
                 f"{business_account_base_url}/account/otp/confirm",
                 json={
-                    "otp_code": constants.MASTER_OTP_CODE[0],
+                    "otp_code": settings.master_otp_code,
                     "id": str(self.business_user_account_model.id),
                 },
             )

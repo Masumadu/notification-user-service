@@ -79,6 +79,6 @@ def view_role(role_id: uuid.UUID, request: Request):
     ],
 )
 def assign_user_role(payload: AssignAccountRoleSchema, request: Request):
-    return role_controller.assign_user_role(
+    return role_controller.update_user_role(
         auth_user=request.state.jwt_payload, obj_data=payload.model_dump()
     )

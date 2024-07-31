@@ -5,18 +5,16 @@ import pytest
 from fastapi_pagination import Page, Params
 from quantum_notify_auth.util import AccountStatusEnum
 
-from app import constants
 from app.core.exceptions import AppException
 from app.models import IndividualAccountModel, UserAccountModel
+from config import settings
 from tests.base_test_case import BaseTestCase
 
 
 class TestIndividualAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_get_all_accounts(self, test_app):
-        result = self.individual_account_controller.get_all_accounts(
-            page_params=Params()
-        )
+        result = self.individual_account_controller.get_accounts(page_params=Params())
 
         assert result
         assert isinstance(result, Page)
@@ -39,7 +37,7 @@ class TestIndividualAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_register_individual(self, test_app):
-        result = self.individual_account_controller.register_account(
+        result = self.individual_account_controller.register(
             obj_data=self.individual_account_test_data.register_individual,
             verification_url="",
         )
@@ -68,7 +66,7 @@ class TestIndividualAccountController(BaseTestCase):
             obj_data={"phone": self.individual_account_model.phone}
         )
         result = self.individual_account_controller.verify_phone(
-            phone=self.individual_account_model.phone, otp=constants.MASTER_OTP_CODE[0]
+            phone=self.individual_account_model.phone, otp=settings.master_otp_code
         )
         assert result
         assert isinstance(result, dict)
@@ -80,7 +78,7 @@ class TestIndividualAccountController(BaseTestCase):
                 obj_data={"phone": self.individual_account_model.phone}
             )
             self.individual_account_controller.verify_phone(
-                phone="0200909090", otp=constants.MASTER_OTP_CODE[0]
+                phone="0200909090", otp=settings.master_otp_code
             )
         assert exception.value.status_code == 404
 
@@ -169,7 +167,7 @@ class TestIndividualAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_account_login(self, test_app):
-        result = self.individual_account_controller.account_login(
+        result = self.individual_account_controller.login(
             obj_data=self.individual_account_test_data.account_login
         )
         assert result
@@ -178,7 +176,7 @@ class TestIndividualAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_account_login_notfound_exc(self, test_app):
         with pytest.raises(AppException.BadRequestException) as exception:
-            self.individual_account_controller.account_login(
+            self.individual_account_controller.login(
                 obj_data={
                     "phone": self.business_user_account_model.phone,
                     "password": "password",
@@ -189,7 +187,7 @@ class TestIndividualAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_account_login_invalid_credential_exc(self, test_app):
         with pytest.raises(AppException.BadRequestException) as exception:
-            self.individual_account_controller.account_login(
+            self.individual_account_controller.login(
                 obj_data={
                     "phone": self.individual_account_model.phone,
                     "password": "invalid",
@@ -204,14 +202,14 @@ class TestIndividualAccountController(BaseTestCase):
                 obj_id=str(self.individual_account_model.id),
                 obj_in={"status": AccountStatusEnum.disabled},
             )
-            self.individual_account_controller.account_login(
+            self.individual_account_controller.login(
                 obj_data=self.individual_account_test_data.account_login
             )
         assert exception.value.status_code == 400
 
     @pytest.mark.controller
     def test_refresh_access_token(self, test_app):
-        result = self.individual_account_controller.refresh_access_token(
+        result = self.individual_account_controller.refresh_token(
             obj_data={
                 "id": str(self.individual_account_model.id),
                 "refresh_token": self.refresh_token,
@@ -224,7 +222,7 @@ class TestIndividualAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_refresh_access_token_notfound_exc(self, test_app):
         with pytest.raises(AppException.NotFoundException) as exception:
-            self.individual_account_controller.refresh_access_token(
+            self.individual_account_controller.refresh_token(
                 obj_data={"id": str(uuid.uuid4()), "refresh_token": self.refresh_token}
             )
         assert exception.value.status_code == 404
@@ -316,7 +314,7 @@ class TestIndividualAccountController(BaseTestCase):
         otp_confirmation = self.individual_account_controller.confirm_one_time_password(
             obj_data={
                 "id": str(self.individual_account_model.id),
-                "otp_code": constants.MASTER_OTP_CODE[0],
+                "otp_code": settings.master_otp_code,
             }
         )
         result = self.individual_account_controller.reset_password(
@@ -350,7 +348,7 @@ class TestIndividualAccountController(BaseTestCase):
             self.individual_account_controller.confirm_one_time_password(
                 obj_data={
                     "id": str(self.individual_account_model.id),
-                    "otp_code": constants.MASTER_OTP_CODE[0],
+                    "otp_code": settings.master_otp_code,
                 }
             )
             self.individual_account_controller.reset_password(
@@ -398,7 +396,7 @@ class TestIndividualAccountController(BaseTestCase):
         otp_confirmation = self.individual_account_controller.confirm_one_time_password(
             obj_data={
                 "id": str(self.individual_account_model.id),
-                "otp_code": constants.MASTER_OTP_CODE[0],
+                "otp_code": settings.master_otp_code,
             }
         )
         result = self.individual_account_controller.change_password(
@@ -422,7 +420,7 @@ class TestIndividualAccountController(BaseTestCase):
         otp_confirmation = self.individual_account_controller.confirm_one_time_password(
             obj_data={
                 "id": self.individual_account_model.id,
-                "otp_code": constants.MASTER_OTP_CODE[0],
+                "otp_code": settings.master_otp_code,
             }
         )
         with pytest.raises(AppException.BadRequestException) as exception:
@@ -509,7 +507,7 @@ class TestIndividualAccountController(BaseTestCase):
         )
         result = self.individual_account_controller.confirm_one_time_password(
             obj_data={
-                "otp_code": constants.MASTER_OTP_CODE[0],
+                "otp_code": settings.master_otp_code,
                 "id": self.individual_account_model.id,
             }
         )

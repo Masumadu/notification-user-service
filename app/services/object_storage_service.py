@@ -5,7 +5,6 @@ import boto3
 from botocore.client import Config
 from botocore.exceptions import ClientError, ConnectionError
 
-from app import constants
 from app.core.exceptions import AppException
 from app.core.log import get_error_context, get_full_class_name
 from app.core.service_interfaces import StorageServiceInterface
@@ -29,8 +28,6 @@ class ObjectStorageService(StorageServiceInterface):
     )
 
     def pre_signed_post(self, key: str):
-        assert key, constants.ASSERT_OBJECT_IS_NULL
-
         response = self.object_storage_request(
             method="generate_presigned_post",
             kwarg={"Bucket": settings.object_storage_bucket, "Key": key},
@@ -38,8 +35,6 @@ class ObjectStorageService(StorageServiceInterface):
         return response
 
     def pre_signed_get(self, key: str):
-        assert key, constants.ASSERT_OBJECT_IS_NULL
-
         response = self.object_storage_request(
             method="generate_presigned_url",
             arg="get_object",
@@ -48,9 +43,6 @@ class ObjectStorageService(StorageServiceInterface):
         return response
 
     def upload(self, key: str, file):
-        assert key, constants.ASSERT_OBJECT_IS_NULL
-        assert file, constants.ASSERT_OBJECT_IS_NULL
-
         self.object_storage_request(
             method="put_object",
             kwarg={"Body": file, "Bucket": settings.object_storage_bucket, "Key": key},
@@ -58,8 +50,6 @@ class ObjectStorageService(StorageServiceInterface):
         return key
 
     def download(self, key: str):
-        assert key, constants.ASSERT_OBJECT_IS_NULL
-
         self.object_storage_request(
             method="download_file",
             kwarg={
@@ -71,8 +61,6 @@ class ObjectStorageService(StorageServiceInterface):
         return key
 
     def view(self, key: str):
-        assert key, constants.ASSERT_OBJECT_IS_NULL
-
         response = self.object_storage_request(
             method="list_objects", kwarg={"Bucket": settings.object_storage_bucket}
         )

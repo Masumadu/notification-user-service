@@ -7,7 +7,6 @@ from fastapi import HTTPException
 from quantum_notify_auth.util import decode_token
 from requests import Response, exceptions
 
-from app import constants
 from app.core.exceptions import AppException
 from app.core.log import get_error_context, get_full_class_name
 from app.core.service_interfaces import AuthServiceInterface
@@ -50,9 +49,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: dict[str, str]
         :raises AssertionError: If request data is missing or not a dict.
         """
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-
         data: Dict[str, str] = {
             "grant_type": "password",
             "client_id": CLIENT_ID,
@@ -81,8 +77,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: dict[str, str]
         :raises AssertionError: If the refresh token is missing.
         """
-        assert refresh_token, constants.ASSERT_OBJECT_IS_NULL
-
         request_data: Dict[str, str] = {
             "grant_type": "refresh_token",
             "client_id": CLIENT_ID,
@@ -114,9 +108,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: str
         :raises AssertionError: If the request data is missing or not a dict.
         """
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-
         data: Dict[str, Any] = {
             "email": obj_data.get("email"),
             "username": obj_data.get("username"),
@@ -154,9 +145,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: dict
         :raises AssertionError: If the request data is missing or not a dict.
         """
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-
         user: dict = self.get_keycloak_user(obj_data.get("username"))
         user_attributes: dict = user.get("attributes")
         for field in obj_data:
@@ -184,10 +172,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :raises AssertionError: If the request data is missing or not a dict or
         the id is missing.
         """
-        assert obj_id, constants.ASSERT_OBJECT_IS_NULL
-        assert obj_data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(obj_data, dict), constants.ASSERT_OBJECT_NOT_DICT
-
         user_data: dict = {"username": obj_id}
         for field in obj_data:
             auth_service_field = field.split("_")
@@ -210,8 +194,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: bool
         :raises AssertionError: If the user ID is missing.
         """
-        assert user_id, constants.ASSERT_OBJECT_IS_NULL
-
         # user ID is set as username in the authentication service
         user: dict = self.get_keycloak_user(user_id)
         endpoint: str = f"/users/{user.get('id')}"
@@ -242,8 +224,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: Union[dict, None]
         :raises AssertionError: If the username is missing.
         """
-        assert username, constants.ASSERT_OBJECT_IS_NULL
-
         url: str = URI + ADMIN_REALM_URL + REALM + "/users?username=" + username
         keycloak_response: Response = self.send_request_to_keycloak(
             method="get", url=url, headers=self.get_keycloak_headers()
@@ -263,10 +243,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: bool
         :raises AssertionError: If the user ID or group is missing or group is not a dict
         """
-        assert user_id, constants.ASSERT_OBJECT_IS_NULL
-        assert group, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(group, dict), constants.ASSERT_OBJECT_NOT_DICT
-
         endpoint: str = "/users/" + user_id + "/groups/" + group.get("id")
         url: str = URI + ADMIN_REALM_URL + REALM + endpoint
         self.send_request_to_keycloak(
@@ -284,9 +260,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: bool
         :raises AssertionError: If the request data is missing or not a dict.
         """
-        assert data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(data, dict), constants.ASSERT_OBJECT_NOT_DICT
-
         username: str = data.get("username")
         new_password: str = data.get("new_password")
         user: dict = self.get_keycloak_user(username)
@@ -308,10 +281,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :raises AssertionError: If the endpoint or data is
         missing or the data is not a dict.
         """
-        assert endpoint, constants.ASSERT_OBJECT_IS_NULL
-        assert data, constants.ASSERT_OBJECT_IS_NULL
-        assert isinstance(data, dict), constants.ASSERT_OBJECT_NOT_DICT
-
         url: str = URI + ADMIN_REALM_URL + REALM + endpoint
         keycloak_response: Response = self.send_request_to_keycloak(
             method="post", url=url, headers=self.get_keycloak_headers(), json=data
@@ -350,8 +319,6 @@ class KeycloakAuthService(AuthServiceInterface):
         :rtype: Response
         :raises AssertionError: If the endpoint is missing.
         """
-        assert endpoint, constants.ASSERT_OBJECT_IS_NULL
-
         url: str = URI + ADMIN_REALM_URL + REALM + endpoint
         keycloak_response: Response = self.send_request_to_keycloak(
             method="delete", url=url, headers=self.get_keycloak_headers()
@@ -392,7 +359,6 @@ class KeycloakAuthService(AuthServiceInterface):
 
     # noinspection PyMethodMayBeStatic
     def _invalid_token(self, token) -> bool:
-        assert token, constants.ASSERT_OBJECT_IS_NULL
         try:
             decode_token(token, settings)
             return False
@@ -414,8 +380,6 @@ class KeycloakAuthService(AuthServiceInterface):
         return headers
 
     def _token_introspection(self, token) -> dict:
-        assert token, constants.ASSERT_OBJECT_IS_NULL
-
         data: Dict[str, str] = {
             "client_id": CLIENT_ID,
             "client_secret": CLIENT_SECRET,

@@ -77,7 +77,7 @@ individual_account_controller: IndividualAccountController = obj_graph.provide(
     ],
 )
 def get_all_accounts(pagination: Params = Depends()):  # noqa
-    return individual_account_controller.get_all_accounts(page_params=pagination)
+    return individual_account_controller.get_accounts(page_params=pagination)
 
 
 @individual_account_router.get(
@@ -103,7 +103,7 @@ def register_account(payload: IndividualRegistrationSchema, request: Request):
         settings.host_uri
         or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
     )
-    return individual_account_controller.register_account(
+    return individual_account_controller.register(
         obj_data=payload.model_dump(),
         verification_url=f"{host_uri}/user/api/v1/users/verify/email",
     )
@@ -176,16 +176,14 @@ def update_avatar(file: UploadFile, request: Request):
     "/login", response_model=UserAuthTokenSchema, responses=query_responses
 )
 def account_login(payload: IndividualLoginSchema):
-    return individual_account_controller.account_login(obj_data=payload.model_dump())
+    return individual_account_controller.login(obj_data=payload.model_dump())
 
 
 @individual_account_router.post(
     "/refresh-token", response_model=UserAuthTokenSchema, responses=query_responses
 )
 def refresh_access_token(payload: UserRefreshTokenSchema):
-    return individual_account_controller.refresh_access_token(
-        obj_data=payload.model_dump()
-    )
+    return individual_account_controller.refresh_token(obj_data=payload.model_dump())
 
 
 @individual_account_router.get(

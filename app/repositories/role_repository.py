@@ -4,3 +4,4 @@ from app.models import RoleModel
 
 class RoleRepository(SQLBaseRepository):
     model = RoleModel
+    object_name = "role"

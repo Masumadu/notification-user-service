@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse
 from fastapi_pagination import Page, Params
 from pydantic import EmailStr
 from quantum_notify_auth.authentication import JwtAuthentication
+from quantum_notify_auth.util import AccountRoleEnum
 
 from app.controllers import BusinessAccountController
 from app.repositories import (
@@ -40,7 +41,7 @@ from app.schema import (
     UserSendOtpSchema,
 )
 from app.services import KeycloakAuthService, ObjectStorageService, RedisService
-from app.utils import query_responses
+from app.utils import AuthorizeRequest, query_responses
 from config import settings
 
 business_account_router = APIRouter()
@@ -76,7 +77,7 @@ business_account_controller: BusinessAccountController = obj_graph.provide(
 def get_business_accounts(
     business_id: uuid.UUID = "", pagination: Params = Depends()  # noqa
 ):
-    return business_account_controller.get_business_accounts(
+    return business_account_controller.get_accounts(
         page_params=pagination, business_id=str(business_id)
     )
 
@@ -92,7 +93,7 @@ def get_business_users_accounts(
     user_id: uuid.UUID = "",
     pagination: Params = Depends(),  # noqa
 ):
-    return business_account_controller.get_business_users(
+    return business_account_controller.get_users(
         page_params=pagination, business_id=str(business_id), user_id=str(user_id)
     )
 
@@ -104,7 +105,7 @@ def get_business_users_accounts(
     dependencies=[Depends(JwtAuthentication())],
 )
 def get_business_admin_account(business_id: uuid.UUID):
-    return business_account_controller.get_business_admin(business_id=str(business_id))
+    return business_account_controller.get_admin(business_id=str(business_id))
 
 
 @business_account_router.post(
@@ -112,10 +113,13 @@ def get_business_admin_account(business_id: uuid.UUID):
     response_model=BusinessAccountSchema,
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
-    dependencies=[Depends(JwtAuthentication())],
+    dependencies=[
+        Depends(JwtAuthentication()),
+        Depends(AuthorizeRequest(allowed_roles=AccountRoleEnum.super_admin.value)),
+    ],
 )
 def register_business(payload: BusinessRegistrationSchema, request: Request):
-    return business_account_controller.register_business(
+    return business_account_controller.register(
         auth_user=request.state.jwt_payload,
         obj_data=payload.model_dump(),
     )
@@ -128,7 +132,9 @@ def register_business(payload: BusinessRegistrationSchema, request: Request):
     responses=query_responses,
 )
 def request_business_registration(payload: BusinessRegistrationSchema):
-    return business_account_controller.register_business(obj_data=payload.model_dump())
+    return business_account_controller.register(
+        obj_data=payload.model_dump(), auth_user=None
+    )
 
 
 @business_account_router.patch(
@@ -140,7 +146,7 @@ def request_business_registration(payload: BusinessRegistrationSchema):
 def approve_business_registration(
     payload: BusinessRegistrationApprovalSchema, request: Request
 ):
-    return business_account_controller.business_registration_approval(
+    return business_account_controller.registration_approval(
         auth_user=request.state.jwt_payload,
         obj_data=payload.model_dump(),
     )
@@ -160,7 +166,7 @@ def create_admin_account(
         settings.host_uri
         or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
     )
-    return business_account_controller.create_business_admin_account(
+    return business_account_controller.create_admin_account(
         auth_user=request.state.jwt_payload,
         business_id=str(business_id),
         obj_data=payload.model_dump(),
@@ -182,7 +188,7 @@ def create_user_account(
         settings.host_uri
         or f"{request.url.scheme}://{request.client.host}:{request.url.port}"
     )
-    return business_account_controller.create_business_user_account(
+    return business_account_controller.create_user_account(
         auth_user=request.state.jwt_payload,
         business_id=str(business_id),
         obj_data=payload.model_dump(),
@@ -232,7 +238,7 @@ def resend_email_verification(business_id: uuid.UUID, request: Request):
     "/account/login", response_model=UserAuthTokenSchema, responses=query_responses
 )
 def account_login(payload: BusinessUserLoginSchema):
-    return business_account_controller.account_login(obj_data=payload.model_dump())
+    return business_account_controller.login(obj_data=payload.model_dump())
 
 
 @business_account_router.post(
@@ -241,9 +247,7 @@ def account_login(payload: BusinessUserLoginSchema):
     responses=query_responses,
 )
 def refresh_access_token(payload: UserRefreshTokenSchema):
-    return business_account_controller.refresh_access_token(
-        obj_data=payload.model_dump()
-    )
+    return business_account_controller.refresh_token(obj_data=payload.model_dump())
 
 
 @business_account_router.patch(

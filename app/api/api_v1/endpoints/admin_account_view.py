@@ -10,6 +10,7 @@ from app.controllers import AdminAccountController
 from app.repositories import (
     AccountRoleRepository,
     AdminAccountRepository,
+    ObjectStorageLogRepository,
     RoleRepository,
     UserAccountRepository,
 )
@@ -27,7 +28,7 @@ from app.schema import (
     UserAuthTokenSchema,
     UserRefreshTokenSchema,
 )
-from app.services import KeycloakAuthService, RedisService
+from app.services import KeycloakAuthService, ObjectStorageService, RedisService
 from app.utils import AuthorizeRequest, query_responses
 
 admin_router = APIRouter()
@@ -43,6 +44,8 @@ obj_graph = pinject.new_object_graph(
         AccountRoleRepository,
         RedisService,
         KeycloakAuthService,
+        ObjectStorageService,
+        ObjectStorageLogRepository,
     ],
 )
 admin_account_controller: AdminAccountController = obj_graph.provide(
@@ -60,7 +63,7 @@ admin_account_controller: AdminAccountController = obj_graph.provide(
     ],
 )
 def get_all_accounts(pagination: Params = Depends()):  # noqa
-    return admin_account_controller.get_all_accounts(page_params=pagination)
+    return admin_account_controller.get_accounts(page_params=pagination)
 
 
 @admin_router.get(
@@ -86,22 +89,24 @@ def get_account(admin_id: uuid.UUID):
         Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.super_admin.value])),
     ],
 )
-def create_account(payload: AdminRegistrationSchema):
-    return admin_account_controller.create_account(obj_data=payload.model_dump())
+def create_account(payload: AdminRegistrationSchema, request: Request):
+    return admin_account_controller.create_account(
+        auth_user=request.state.jwt_payload, obj_data=payload.model_dump()
+    )
 
 
 @admin_router.post(
     "/login", response_model=UserAuthTokenSchema, responses=query_responses
 )
 def login_account(payload: AdminLoginSchema) -> dict:
-    return admin_account_controller.login_account(obj_data=payload.model_dump())
+    return admin_account_controller.login(obj_data=payload.model_dump())
 
 
 @admin_router.post(
     "/refresh-token", response_model=UserAuthTokenSchema, responses=query_responses
 )
 def refresh_access_token(payload: UserRefreshTokenSchema) -> dict:
-    return admin_account_controller.refresh_access_token(obj_data=payload.model_dump())
+    return admin_account_controller.refresh_token(obj_data=payload.model_dump())
 
 
 @admin_router.patch(
