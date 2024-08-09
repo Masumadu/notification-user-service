@@ -4,6 +4,7 @@ from .individual_account_view import (
     individual_account_base_url,
     individual_account_router,
 )
+from .project_view import project_base_url, project_router
 from .quantum_notify_auth_view import (
     quantum_notify_auth_base_url,
     quantum_notify_auth_router,

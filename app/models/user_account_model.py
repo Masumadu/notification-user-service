@@ -1,19 +1,15 @@
 import uuid
 
 import sqlalchemy as sa
-from passlib.context import CryptContext
 from quantum_notify_auth.util import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base, get_db_session
-from app.core.exceptions import AppException
-from app.utils import GUID
+from app.utils import GUID, pwd_context
 
 from .account_role_model import AccountRoleModel
 from .role_model import RoleModel
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class UserAccountModel(Base):
@@ -82,18 +78,6 @@ class UserAccountModel(Base):
     # noinspection PyMethodMayBeStatic
     def verify_password(self, plain_password):
         return pwd_context.verify(plain_password, self._password)
-
-    @classmethod
-    def hash_apikey(cls, value: str):
-        try:
-            return pwd_context.hash(value, salt=cls.gen_salt(value))
-        except Exception:
-            raise AppException.BadRequestException(error_message="api key invalid")
-
-    @classmethod
-    def gen_salt(cls, value: str):
-        salt = "".join(char for char in value if char not in ["-", "_"])
-        return f"{salt[-21:]}e"
 
     @classmethod
     def get_default_super_admin_account(cls):

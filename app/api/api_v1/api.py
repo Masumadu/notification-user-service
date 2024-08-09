@@ -7,6 +7,8 @@ from .endpoints import (
     business_account_router,
     individual_account_base_url,
     individual_account_router,
+    project_base_url,
+    project_router,
     quantum_notify_auth_base_url,
     quantum_notify_auth_router,
     role_base_url,
@@ -27,6 +29,11 @@ def init_api_v1(app: FastAPI):
         router=individual_account_router,
         tags=["Individual Account Management"],
         prefix=individual_account_base_url,
+    )
+    app.include_router(
+        router=project_router,
+        tags=["Project Account Management"],
+        prefix=project_base_url,
     )
     app.include_router(
         router=role_router, tags=["Role Management"], prefix=role_base_url

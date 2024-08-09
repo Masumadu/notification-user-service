@@ -3,9 +3,12 @@ from typing import List
 import jwt
 from fastapi import Request
 from jwt.exceptions import PyJWTError
+from passlib.context import CryptContext
 
 from app.core.exceptions import AppException
 from config import settings
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 class AuthorizeRequest:
@@ -55,3 +58,15 @@ def decode_token(token: str) -> dict:
         return payload
     except PyJWTError as exc:
         raise AppException.BadRequestException(error_message=exc.args)
+
+
+def hash_apikey(value: str):
+    try:
+        return pwd_context.hash(value, salt=gen_salt(value))
+    except Exception:
+        raise AppException.BadRequestException(error_message="api key invalid")
+
+
+def gen_salt(value: str):
+    salt = "".join(char for char in value if char not in ["-", "_"])
+    return f"{salt[-21:]}e"

@@ -28,6 +28,7 @@ from app.utils import (
     decode_token,
     file_exist,
     generate_token,
+    hash_apikey,
     remove_none_fields,
     validate_phone_number,
 )
@@ -223,34 +224,43 @@ class UserManagementController(RoleController):
         iam_data["id"] = user_id
         return iam_data
 
-    def generate_api_key(self, user_id: str) -> dict:
+    def generate_user_api_key(
+        self, user_id: str, object_repository: SQLBaseRepository = None
+    ) -> dict:
         key = secrets.token_urlsafe(32)
         _, _, encrypted_string = encrypt_string(key)
-        user = self.user_account_repository.find_by_id(user_id)
-        result: UserAccountModel = self.user_account_repository.update_by_id(
+        user_repository = object_repository or self.user_account_repository
+        user = user_repository.find_by_id(user_id)
+        result: UserAccountModel = user_repository.update_by_id(
             obj_id=str(user.id),
             obj_in={
-                "api_key": UserAccountModel.hash_apikey(value=key),
+                "api_key": hash_apikey(value=key),
                 "api_key_enabled": True,
             },
         )
-        self.user_account_repository.cache_object(obj_in=result, key=encrypted_string)
+        user_repository.cache_object(obj_in=result, key=encrypted_string)
         return {"key": key}
 
-    def get_user_by_api_key(self, api_key: str) -> UserAccountModel:
+    def get_user_by_api_key(
+        self, api_key: str, object_repository: SQLBaseRepository = None
+    ):
         _, _, encrypted_string = encrypt_string(api_key)
-        result = self.user_account_repository.find(
-            filter_param={"api_key": UserAccountModel.hash_apikey(value=api_key)}
+        user_repository = object_repository or self.user_account_repository
+        result = user_repository.find(
+            filter_param={"api_key": hash_apikey(value=api_key)}
         )
-        self.user_account_repository.cache_object(obj_in=result, key=encrypted_string)
+        user_repository.cache_object(obj_in=result, key=encrypted_string)
         return result
 
-    def toggle_api_key_status(self, user_id: str) -> dict:
-        user: UserAccountModel = self.user_account_repository.find_by_id(user_id)
+    def toggle_user_api_key_status(
+        self, user_id: str, object_repository: SQLBaseRepository = None
+    ) -> dict:
+        user_repository = object_repository or self.user_account_repository
+        user = user_repository.find_by_id(user_id)
         if not user.api_key:
             raise AppException.BadRequestException(error_message="apikey not available")
         api_status = not user.api_key_enabled
-        self.user_account_repository.update_by_id(
+        user_repository.update_by_id(
             obj_id=str(user.id), obj_in={"api_key_enabled": api_status}
         )
         return {"enabled": api_status}
@@ -364,7 +374,7 @@ class UserManagementController(RoleController):
         self, object_repository: SQLBaseRepository, user_id: str, alert=True
     ):
         user = object_repository.update_by_id(
-            obj_id=user_id, obj_in={"status": AccountStatusEnum.deactivated}
+            obj_id=user_id, obj_in={"status": AccountStatusEnum.deactivated.value}
         )
         if alert:
             self._send_email(

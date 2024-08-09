@@ -1,7 +1,7 @@
 import re
 
+from app.constants import RegularExpression
 from app.core.exceptions import AppException
-from app.enums import RegularExpression
 
 
 def validate_phone_number(phone_number: str):
