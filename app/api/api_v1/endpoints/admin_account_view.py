@@ -32,7 +32,7 @@ from app.services import KeycloakAuthService, ObjectStorageService, RedisService
 from app.utils import AuthorizeRequest, query_responses
 
 admin_router = APIRouter()
-admin_base_url = "/user/api/v1/account/admin"
+admin_base_url = "/user/api/v1/admin"
 
 obj_graph = pinject.new_object_graph(
     modules=None,

@@ -188,7 +188,7 @@ class TestIndividualView(BaseTestCase):
                 return_value=self.mock_decode_token(id=self.individual_account_model.id),
             )
             response = test_client.get(
-                f"{individual_account_base_url}/api-key/generate",
+                f"{individual_account_base_url}/apikey/generate",
                 headers=self.headers,
             )
             response_data = response.json()
@@ -204,11 +204,11 @@ class TestIndividualView(BaseTestCase):
                 return_value=self.mock_decode_token(id=self.individual_account_model.id),
             )
             api_key = test_app.get(
-                f"{individual_account_base_url}/api-key/generate",
+                f"{individual_account_base_url}/apikey/generate",
                 headers=self.headers,
             )
             response = test_client.get(
-                f"{individual_account_base_url}/api-key/{api_key.json().get('key')}/info",
+                f"{individual_account_base_url}/apikey/{api_key.json().get('key')}/info",
                 headers=self.headers,
             )
             response_data = response.json()
@@ -224,11 +224,11 @@ class TestIndividualView(BaseTestCase):
                 return_value=self.mock_decode_token(id=self.individual_account_model.id),
             )
             test_client.get(
-                f"{individual_account_base_url}/api-key/generate",
+                f"{individual_account_base_url}/apikey/generate",
                 headers=self.headers,
             )
             response = test_app.get(
-                f"{individual_account_base_url}/api-key/toggle-status",
+                f"{individual_account_base_url}/apikey/toggle-status",
                 headers=self.headers,
             )
             response_data = response.json()

@@ -33,4 +33,4 @@ WORKDIR /app_dir
 
 EXPOSE 8000
 
-CMD "./gunicorn_starter.sh"
+CMD "./start_app.sh"

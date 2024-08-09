@@ -24,7 +24,7 @@ class TestBusinessAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_get_account_by_apikey(self, test_app):
-        response = self.quantum_notify_auth_controller.generate_api_key(
+        response = self.quantum_notify_auth_controller.generate_user_api_key(
             user_id=self.mock_decode_token(
                 str(self.business_admin_account_model.id)
             ).get("id")

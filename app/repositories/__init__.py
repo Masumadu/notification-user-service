@@ -4,5 +4,6 @@ from .business_account_repository import BusinessAccountRepository
 from .business_user_repository import BusinessUserRepository
 from .individual_account_repository import IndividualAccountRepository
 from .object_storage_log_repository import ObjectStorageLogRepository
+from .project_repository import ProjectRepository
 from .role_repository import RoleRepository
 from .user_account_repository import UserAccountRepository

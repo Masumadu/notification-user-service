@@ -38,7 +38,7 @@ from app.utils import AuthorizeRequest, query_responses
 from config import settings
 
 individual_account_router = APIRouter()
-individual_account_base_url = "/user/api/v1/account/individual"
+individual_account_base_url = "/user/api/v1/individual"
 
 obj_graph = pinject.new_object_graph(
     modules=None,
@@ -202,7 +202,7 @@ def account_profile(request: Request):
 
 
 @individual_account_router.get(
-    "/api-key/generate",
+    "/apikey/generate",
     response_model=UserApiKeySchema,
     responses=query_responses,
     dependencies=[
@@ -217,7 +217,7 @@ def generate_api_key(request: Request) -> dict:
 
 
 @individual_account_router.get(
-    "/api-key/{api_key}/info",
+    "/apikey/{api_key}/info",
     response_model=UserAccountSchema,
     responses=query_responses,
 )
@@ -226,7 +226,7 @@ def get_account_by_apikey(api_key):  # noqa
 
 
 @individual_account_router.get(
-    "/api-key/toggle-status",
+    "/apikey/toggle-status",
     response_model=UserApiKeyStatusSchema,
     responses=query_responses,
     dependencies=[

@@ -21,7 +21,7 @@ test:
     - poetry run python -m alembic upgrade head
     - poetry run coverage run -m pytest -v tests
     - poetry run coverage report
-    - ./check_file_coverage.sh
+    - ./check_test_coverage.sh
 
   variables:
     FASTAPI_CONFIG: testing
@@ -128,7 +128,7 @@ deploy:
  #     else
  #       echo "Deploy skipped because this is not the 'specified' branch.";
  #     fi
-      
+
   only:
     - develop
     - uat

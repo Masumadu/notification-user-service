@@ -1,4 +1,5 @@
 import uuid
+from typing import Union
 
 import pinject
 from fastapi import APIRouter
@@ -7,10 +8,11 @@ from app.controllers import QuantumNotifyAuthController
 from app.repositories import (
     AccountRoleRepository,
     ObjectStorageLogRepository,
+    ProjectRepository,
     RoleRepository,
     UserAccountRepository,
 )
-from app.schema import UserAccountSchema
+from app.schema import ProjectSchema, UserAccountSchema
 from app.services import KeycloakAuthService, ObjectStorageService, RedisService
 from app.utils import query_responses
 
@@ -28,6 +30,7 @@ obj_graph = pinject.new_object_graph(
         RedisService,
         ObjectStorageService,
         KeycloakAuthService,
+        ProjectRepository,
     ],
 )
 quantum_auth_controller: QuantumNotifyAuthController = obj_graph.provide(
@@ -37,7 +40,7 @@ quantum_auth_controller: QuantumNotifyAuthController = obj_graph.provide(
 
 @quantum_notify_auth_router.get(
     "/jwt/{account_id}",
-    response_model=UserAccountSchema,
+    response_model=Union[UserAccountSchema, ProjectSchema],
     responses=query_responses,
 )
 def get_account_by_jwt(account_id: uuid.UUID):
@@ -46,7 +49,7 @@ def get_account_by_jwt(account_id: uuid.UUID):
 
 @quantum_notify_auth_router.get(
     "/apikey/{api_key}",
-    response_model=UserAccountSchema,
+    response_model=Union[UserAccountSchema, ProjectSchema],
     responses=query_responses,
 )
 def get_account_by_apikey(api_key):  # noqa

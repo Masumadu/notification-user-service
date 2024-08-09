@@ -303,13 +303,13 @@ class BusinessAccountController(UserManagementController):
         return self.user_account_repository.find_by_id(obj_id=auth_user.get("id"))
 
     def generate_api_key(self, auth_user: dict) -> dict:
-        return super().generate_api_key(user_id=auth_user.get("id"))
+        return self.generate_user_api_key(user_id=auth_user.get("id"))
 
     def get_account_by_api_key(self, api_key: str) -> UserAccountModel:
-        return super().get_user_by_api_key(api_key)
+        return self.get_user_by_api_key(api_key)
 
     def toggle_api_key_status(self, auth_user: dict) -> dict:
-        return super().toggle_api_key_status(user_id=auth_user.get("id"))
+        return self.toggle_user_api_key_status(user_id=auth_user.get("id"))
 
     def reset_password_request(self, email: str) -> dict:
         try:

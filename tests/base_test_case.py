@@ -2,10 +2,12 @@ import fakeredis
 import pytest
 from fastapi.testclient import TestClient
 
+from app import constants
 from app.controllers import (
     AdminAccountController,
     BusinessAccountController,
     IndividualAccountController,
+    ProjectController,
     QuantumNotifyAuthController,
     RoleController,
 )
@@ -15,6 +17,7 @@ from app.models import (
     BusinessAccountModel,
     BusinessUserModel,
     IndividualAccountModel,
+    ProjectModel,
     RoleModel,
     UserAccountModel,
 )
@@ -25,6 +28,7 @@ from app.repositories import (
     BusinessUserRepository,
     IndividualAccountRepository,
     ObjectStorageLogRepository,
+    ProjectRepository,
     RoleRepository,
     UserAccountRepository,
 )
@@ -34,6 +38,7 @@ from tests.data import (
     AdminAccountTestData,
     BusinessAccountTestData,
     IndividualAccountTestData,
+    ProjectTestData,
     RoleTestData,
 )
 from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffects
@@ -44,8 +49,8 @@ class BaseTestCase(MockSideEffects):
     @pytest.fixture
     def test_app(self, app, mocker):
         assert (
-            settings.fastapi_config == "testing"
-        ), f"invalid config {settings.fastapi_config}"
+            settings.fastapi_config == constants.TESTING_ENVIRONMENT
+        ), "set FASTAPI_CONFIG=testing"
         self.access_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"  # noqa: E501
         self.refresh_token = self.access_token
         self.headers = {"Authorization": f"Bearer {self.access_token}"}
@@ -64,6 +69,7 @@ class BaseTestCase(MockSideEffects):
         self.business_account_test_data = BusinessAccountTestData()
         self.admin_account_test_data = AdminAccountTestData()
         self.account_role_test_data = AccountRoleTestData()
+        self.project_test_data = ProjectTestData()
         self.user_role_model = RoleModel(**self.role_data.existing_user_role)
         self.commit_data_model(self.user_role_model)
         self.super_admin_role_model = RoleModel(
@@ -113,6 +119,8 @@ class BaseTestCase(MockSideEffects):
             **self.account_role_test_data.existing_business_admin_account_role
         )
         self.commit_data_model(self.business_admin_account_role_model)
+        self.project_model = ProjectModel(**self.project_test_data.existing_project)
+        self.commit_data_model(self.project_model)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -133,6 +141,7 @@ class BaseTestCase(MockSideEffects):
         self.mock_object_storage = MockObjectStorage()
         self.object_storage_log_repository = ObjectStorageLogRepository()
         self.business_user_repository = BusinessUserRepository(redis_instance)
+        self.project_repository = ProjectRepository(redis_instance)
         self.individual_account_controller = IndividualAccountController(
             user_account_repository=self.user_account_repository,
             individual_account_repository=self.individual_account_repository,
@@ -167,6 +176,16 @@ class BaseTestCase(MockSideEffects):
             user_account_repository=self.user_account_repository,
         )
         self.quantum_notify_auth_controller = QuantumNotifyAuthController(
+            user_account_repository=self.user_account_repository,
+            keycloak_auth_service=self.mock_keycloak_auth,
+            role_repository=self.role_repository,
+            account_role_repository=self.account_role_repository,
+            object_storage_service=self.mock_object_storage,
+            object_storage_log_repository=self.object_storage_log_repository,
+            project_repository=self.project_repository,
+        )
+        self.project_controller = ProjectController(
+            project_repository=self.project_repository,
             user_account_repository=self.user_account_repository,
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,
