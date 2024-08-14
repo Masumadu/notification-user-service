@@ -227,7 +227,9 @@ class UserManagementController(RoleController):
     def generate_user_api_key(
         self, user_id: str, object_repository: SQLBaseRepository = None
     ) -> dict:
-        key = secrets.token_urlsafe(32)
+        key = "".join(
+            char for char in secrets.token_urlsafe(32) if char not in ["-", "_"]
+        )
         _, _, encrypted_string = encrypt_string(key)
         user_repository = object_repository or self.user_account_repository
         user = user_repository.find_by_id(user_id)
