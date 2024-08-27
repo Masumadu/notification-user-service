@@ -84,7 +84,7 @@ build:
     - export PIP_DEFAULT_TIMEOUT=100
     - service docker start
     - docker pull $CI_REGISTRY/quantum-notification-user-server:$CI_COMMIT_BRANCH || true
-    - export SEMVER_VERSION=$(printf "0.0.%s" $CI_PIPELINE_ID)
+    - export SEMVER_VERSION=$(printf "0.2.%s" $CI_PIPELINE_ID)
     - export BRANCH_NAME=$(echo $CI_COMMIT_REF_NAME | tr / -)
     - export COMMIT_HASH=$(echo $CI_COMMIT_SHA | cut -c1-8)
     - export DOCKER_TAG=${BRANCH_NAME}-${COMMIT_HASH}
