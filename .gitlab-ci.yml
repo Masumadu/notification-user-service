@@ -17,7 +17,7 @@ test:
     - pip install poetry==1.4.2
     - poetry config virtualenvs.create false
     - poetry install --no-root
-    - pip install git+https://root:$quantum_notification_auth_token@gitlab.quantumgroupgh.com/root/quantum-notification-auth.git
+    - pip install git+https://$username:$token@gitlab.quantumgroupgh.com/$username/quantum-notification-auth.git
     - poetry run python -m alembic upgrade head
     - poetry run coverage run -m pytest -v tests
     - poetry run coverage report
