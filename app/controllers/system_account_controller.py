@@ -4,12 +4,12 @@ from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
 from quantum_notify_auth.util import AccountStatusEnum, AccountTypeEnum
 
-from app.models import ProjectModel
+from app.models import SystemAccountModel
 from app.repositories import (
     AccountRoleRepository,
     ObjectStorageLogRepository,
-    ProjectRepository,
     RoleRepository,
+    SystemAccountRepository,
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService, ObjectStorageService
@@ -18,10 +18,10 @@ from app.utils import remove_none_fields
 from .user_management_controller import UserManagementController
 
 
-class ProjectController(UserManagementController):
+class SystemAccountController(UserManagementController):
     def __init__(
         self,
-        project_repository: ProjectRepository,
+        system_account_repository: SystemAccountRepository,
         user_account_repository: UserAccountRepository,
         role_repository: RoleRepository,
         account_role_repository: AccountRoleRepository,
@@ -29,7 +29,7 @@ class ProjectController(UserManagementController):
         object_storage_service: ObjectStorageService,
         object_storage_log_repository: ObjectStorageLogRepository,
     ):
-        self.project_repository = project_repository
+        self.system_account_repository = system_account_repository
         self.user_account_repository = user_account_repository
         self.role_repository = role_repository
         self.account_role_repository = account_role_repository
@@ -45,51 +45,52 @@ class ProjectController(UserManagementController):
             role_repository=self.role_repository,
         )
 
-    def get_projects(self, page_params: Params) -> paginate:
-        print("over here")
-        return self.project_repository.index(page_params=page_params, paginate_data=True)
+    def get_systems(self, page_params: Params) -> paginate:
+        return self.system_account_repository.index(
+            page_params=page_params, paginate_data=True
+        )
 
-    def get_project(self, obj_id: str) -> ProjectModel:
-        return self.project_repository.get_by_id(obj_id)
+    def get_system(self, obj_id: str) -> SystemAccountModel:
+        return self.system_account_repository.get_by_id(obj_id)
 
-    def add_project(self, auth_user: dict, obj_data: dict) -> ProjectModel:
+    def add_system(self, auth_user: dict, obj_data: dict) -> SystemAccountModel:
         user_id = auth_user.get("id")
-        return self.project_repository.create(
+        return self.system_account_repository.create(
             obj_in={
                 **remove_none_fields(obj_data),
-                "type": AccountTypeEnum.project.value,
-                "is_active": False,
+                "type": AccountTypeEnum.system.value,
+                "is_active": True,
                 "status": AccountStatusEnum.inactive.value,
                 "created_by": user_id,
                 "updated_by": user_id,
             }
         )
 
-    def update_project(
+    def update_system(
         self, auth_user: dict, obj_id: str, obj_data: dict
-    ) -> ProjectModel:
-        return self.project_repository.update_by_id(
+    ) -> SystemAccountModel:
+        return self.system_account_repository.update_by_id(
             obj_id=obj_id,
             obj_in={**remove_none_fields(obj_data), "updated_by": auth_user.get("id")},
         )
 
     def generate_api_key(self, obj_id: str) -> dict:
         return self.generate_user_api_key(
-            object_repository=self.project_repository, user_id=obj_id
+            object_repository=self.system_account_repository, user_id=obj_id
         )
 
-    def get_project_by_api_key(self, api_key: str) -> ProjectModel:
+    def get_system_by_api_key(self, api_key: str) -> SystemAccountModel:
         return self.get_user_by_api_key(
-            object_repository=self.project_repository, api_key=api_key
+            object_repository=self.system_account_repository, api_key=api_key
         )
 
     def toggle_api_key_status(self, obj_id: str) -> dict:
         return self.toggle_user_api_key_status(
-            object_repository=self.project_repository, user_id=obj_id
+            object_repository=self.system_account_repository, user_id=obj_id
         )
 
-    def delete_project(self, obj_id: str) -> None:
-        self.project_repository.update_by_id(
+    def delete_system(self, obj_id: str) -> None:
+        self.system_account_repository.update_by_id(
             obj_id=obj_id,
             obj_in={
                 "status": AccountStatusEnum.deactivated.value,

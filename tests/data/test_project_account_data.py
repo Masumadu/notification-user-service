@@ -1,7 +1,7 @@
 from quantum_notify_auth.util import AccountStatusEnum, AccountTypeEnum
 
 
-class ProjectTestData:
+class ProjectAccountTestData:
     @property
     def existing_project(self):
         return {

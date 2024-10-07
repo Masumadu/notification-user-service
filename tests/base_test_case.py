@@ -7,9 +7,10 @@ from app.controllers import (
     AdminAccountController,
     BusinessAccountController,
     IndividualAccountController,
-    ProjectController,
+    ProjectAccountController,
     QuantumNotifyAuthController,
     RoleController,
+    SystemAccountController,
 )
 from app.core.database import Base, engine, get_db_session
 from app.models import (
@@ -17,8 +18,9 @@ from app.models import (
     BusinessAccountModel,
     BusinessUserModel,
     IndividualAccountModel,
-    ProjectModel,
+    ProjectAccountModel,
     RoleModel,
+    SystemAccountModel,
     UserAccountModel,
 )
 from app.repositories import (
@@ -28,8 +30,9 @@ from app.repositories import (
     BusinessUserRepository,
     IndividualAccountRepository,
     ObjectStorageLogRepository,
-    ProjectRepository,
+    ProjectAccountRepository,
     RoleRepository,
+    SystemAccountRepository,
     UserAccountRepository,
 )
 from config import settings
@@ -38,8 +41,9 @@ from tests.data import (
     AdminAccountTestData,
     BusinessAccountTestData,
     IndividualAccountTestData,
-    ProjectTestData,
+    ProjectAccountTestData,
     RoleTestData,
+    SystemAccountTestData,
 )
 from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffects
 
@@ -69,7 +73,8 @@ class BaseTestCase(MockSideEffects):
         self.business_account_test_data = BusinessAccountTestData()
         self.admin_account_test_data = AdminAccountTestData()
         self.account_role_test_data = AccountRoleTestData()
-        self.project_test_data = ProjectTestData()
+        self.project_account_test_data = ProjectAccountTestData()
+        self.system_account_test_data = SystemAccountTestData()
         self.user_role_model = RoleModel(**self.role_data.existing_user_role)
         self.commit_data_model(self.user_role_model)
         self.super_admin_role_model = RoleModel(
@@ -98,7 +103,6 @@ class BaseTestCase(MockSideEffects):
             **self.account_role_test_data.existing_individual_account_role
         )
         self.commit_data_model(self.individual_account_role_model)
-
         self.business_account_model = BusinessAccountModel(
             **self.business_account_test_data.existing_business
         )
@@ -119,8 +123,14 @@ class BaseTestCase(MockSideEffects):
             **self.account_role_test_data.existing_business_admin_account_role
         )
         self.commit_data_model(self.business_admin_account_role_model)
-        self.project_model = ProjectModel(**self.project_test_data.existing_project)
-        self.commit_data_model(self.project_model)
+        self.project_account_model = ProjectAccountModel(
+            **self.project_account_test_data.existing_project
+        )
+        self.commit_data_model(self.project_account_model)
+        self.system_account_model = SystemAccountModel(
+            **self.system_account_test_data.existing_system
+        )
+        self.commit_data_model(self.system_account_model)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -141,7 +151,8 @@ class BaseTestCase(MockSideEffects):
         self.mock_object_storage = MockObjectStorage()
         self.object_storage_log_repository = ObjectStorageLogRepository()
         self.business_user_repository = BusinessUserRepository(redis_instance)
-        self.project_repository = ProjectRepository(redis_instance)
+        self.project_account_repository = ProjectAccountRepository(redis_instance)
+        self.system_account_repository = SystemAccountRepository(redis_instance)
         self.individual_account_controller = IndividualAccountController(
             user_account_repository=self.user_account_repository,
             individual_account_repository=self.individual_account_repository,
@@ -182,10 +193,20 @@ class BaseTestCase(MockSideEffects):
             account_role_repository=self.account_role_repository,
             object_storage_service=self.mock_object_storage,
             object_storage_log_repository=self.object_storage_log_repository,
-            project_repository=self.project_repository,
+            project_account_repository=self.project_account_repository,
+            system_account_repository=self.system_account_repository,
         )
-        self.project_controller = ProjectController(
-            project_repository=self.project_repository,
+        self.project_account_controller = ProjectAccountController(
+            project_account_repository=self.project_account_repository,
+            user_account_repository=self.user_account_repository,
+            keycloak_auth_service=self.mock_keycloak_auth,
+            role_repository=self.role_repository,
+            account_role_repository=self.account_role_repository,
+            object_storage_service=self.mock_object_storage,
+            object_storage_log_repository=self.object_storage_log_repository,
+        )
+        self.system_account_controller = SystemAccountController(
+            system_account_repository=self.system_account_repository,
             user_account_repository=self.user_account_repository,
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,

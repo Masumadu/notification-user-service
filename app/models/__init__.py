@@ -4,6 +4,7 @@ from .business_account_model import BusinessAccountModel
 from .business_user_model import BusinessUserModel
 from .individual_account_model import IndividualAccountModel
 from .object_storage_log_model import ObjectStorageLogModel
-from .project_model import ProjectModel
+from .project_account_model import ProjectAccountModel
 from .role_model import RoleModel
+from .system_account_model import SystemAccountModel
 from .user_account_model import UserAccountModel

@@ -3,8 +3,9 @@ from app.models import UserAccountModel
 from app.repositories import (
     AccountRoleRepository,
     ObjectStorageLogRepository,
-    ProjectRepository,
+    ProjectAccountRepository,
     RoleRepository,
+    SystemAccountRepository,
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService, ObjectStorageService
@@ -21,10 +22,12 @@ class QuantumNotifyAuthController(UserManagementController):
         keycloak_auth_service: KeycloakAuthService,
         object_storage_service: ObjectStorageService,
         object_storage_log_repository: ObjectStorageLogRepository,
-        project_repository: ProjectRepository,
+        project_account_repository: ProjectAccountRepository,
+        system_account_repository: SystemAccountRepository,
     ):
         self.user_account_repository = user_account_repository
-        self.project_repository = project_repository
+        self.project_account_repository = project_account_repository
+        self.system_account_repository = system_account_repository
         super().__init__(
             user_account_repository=self.user_account_repository,
             account_role_repository=account_role_repository,
@@ -38,13 +41,22 @@ class QuantumNotifyAuthController(UserManagementController):
         try:
             return self.user_account_repository.get_by_id(obj_id)
         except AppException.NotFoundException:
-            return self.project_repository.get_by_id(obj_id)
+            try:
+                return self.project_account_repository.get_by_id(obj_id)
+            except AppException.NotFoundException:
+                return self.system_account_repository.get_by_id(obj_id)
 
     def get_account_by_api_key(self, api_key: str) -> UserAccountModel:
         try:
             return self.get_user_by_api_key(api_key)
         except AppException.NotFoundException:
-            return self.get_user_by_api_key(
-                api_key=api_key,
-                object_repository=self.project_repository,
-            )
+            try:
+                return self.get_user_by_api_key(
+                    api_key=api_key,
+                    object_repository=self.project_account_repository,
+                )
+            except AppException.NotFoundException:
+                return self.get_user_by_api_key(
+                    api_key=api_key,
+                    object_repository=self.system_account_repository,
+                )

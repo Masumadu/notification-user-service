@@ -6,8 +6,8 @@ from app.core.database import Base
 from app.utils import GUID
 
 
-class ProjectModel(Base):
-    __tablename__ = "projects"
+class SystemAccountModel(Base):
+    __tablename__ = "system_accounts"
     id = sa.Column(GUID, primary_key=True, default=uuid.uuid4)
     name = sa.Column(sa.String, nullable=False)
     description = sa.Column(sa.String, nullable=True)
