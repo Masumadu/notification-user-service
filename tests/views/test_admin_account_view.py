@@ -74,6 +74,46 @@ class TestAdminAccountView(BaseTestCase):
             assert isinstance(response_data, dict)
 
     @pytest.mark.view
+    def test_generate_api_key(self, test_app, mocker):
+        with test_app as test_client:
+            self.jwt_decode = mocker.patch(
+                "app.utils.auth.jwt.decode",
+                return_value=self.mock_decode_token(
+                    id=str(self.super_admin_account_model.id)
+                ),
+            )
+            response = test_client.patch(
+                f"{admin_base_url}/apikey/generate",
+                headers=self.headers,
+            )
+            response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.v
+    def test_toggle_api_key_status(self, test_app, mocker):
+        with test_app as test_client:
+            self.jwt_decode = mocker.patch(
+                "app.utils.auth.jwt.decode",
+                return_value=self.mock_decode_token(
+                    id=str(self.super_admin_account_model.id)
+                ),
+            )
+            test_client.patch(
+                f"{admin_base_url}/apikey/generate",
+                headers=self.headers,
+            )
+            response = test_app.patch(
+                f"{admin_base_url}/apikey/toggle-status",
+                headers=self.headers,
+            )
+            response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
     def test_update_account(self, test_app):
         with test_app as test_client:
             response = test_client.patch(

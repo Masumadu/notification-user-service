@@ -62,6 +62,12 @@ class BaseConfig(BaseSettings):
     object_storage_access_key: str = ""
     object_storage_secret_key: str = ""
     object_storage_bucket: str = ""
+    # QUANTUM NOTIFICATION SERVER
+    quantum_notification_server_url: str = ""
+    quantum_notification_api_key: str = ""
+    quantum_notification_email_sender: str = ""
+    quantum_notification_sms_sender: str = ""
+    quantum_notification_ssl: bool = True
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa

@@ -220,8 +220,12 @@ class BaseTestCase(MockSideEffects):
             "app.services.redis_service.redis_conn",
             fakeredis.FakeStrictRedis(decode_responses=True),
         )
-        mocker.patch("app.notifications.email_notification_handler.publish_to_kafka")
-        mocker.patch("app.notifications.sms_notification_handler.publish_to_kafka")
+        mocker.patch(
+            "app.notifications.email_notification_handler.http_request_with_exc_handler"
+        )
+        mocker.patch(
+            "app.notifications.sms_notification_handler.http_request_with_exc_handler"
+        )
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
             return_value=self.mock_decode_token(str(self.super_admin_account_model.id)),

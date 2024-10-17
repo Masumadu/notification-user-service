@@ -25,6 +25,8 @@ from app.schema import (
     AdminRegistrationSchema,
     UserAccountIdSchema,
     UserAccountSchema,
+    UserApiKeySchema,
+    UserApiKeyStatusSchema,
     UserAuthTokenSchema,
     UserRefreshTokenSchema,
 )
@@ -128,6 +130,34 @@ def refresh_access_token(payload: UserRefreshTokenSchema) -> dict:
 def update_account_profile(payload: AdminProfileUpdateSchema, request: Request):
     return admin_account_controller.update_account(
         auth_user=request.state.jwt_payload, obj_data=payload.model_dump()
+    )
+
+
+@admin_router.patch(
+    "/apikey/generate",
+    response_model=UserApiKeySchema,
+    responses=query_responses,
+    dependencies=[
+        Depends(JwtAuthentication()),
+        Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.super_admin.value])),
+    ],
+)
+def generate_api_key(request: Request) -> dict:
+    return admin_account_controller.generate_api_key(auth_user=request.state.jwt_payload)
+
+
+@admin_router.patch(
+    "/apikey/toggle-status",
+    response_model=UserApiKeyStatusSchema,
+    responses=query_responses,
+    dependencies=[
+        Depends(JwtAuthentication()),
+        Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.super_admin.value])),
+    ],
+)
+def toggle_apikey_status(request: Request):
+    return admin_account_controller.toggle_api_key_status(
+        auth_user=request.state.jwt_payload
     )
 
 

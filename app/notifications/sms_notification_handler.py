@@ -6,9 +6,7 @@ from jinja2 import FileSystemLoader
 
 from app.core.exceptions import AppException
 from app.core.notifications import NotificationHandler
-from app.models import UserAccountModel
-from app.producer import publish_to_kafka
-from app.utils import create_directory
+from app.utils import create_directory, http_request_with_exc_handler
 from config import settings
 
 
@@ -31,17 +29,23 @@ class SMSNotificationHandler(NotificationHandler):
         )
 
     def send(self) -> None:
-        """
-        Send SMS notification.
-        """
-        data = {
-            "user_id": str(UserAccountModel.get_default_super_admin_account().id),
-            "recipients": self.recipients,
-            "sender": settings.default_sms_sender,
-            "message": self.message(),
-        }
-        publish_to_kafka(topic=settings.kafka_sms_topic, value=data)
-        return None
+        try:
+            http_request_with_exc_handler(
+                url=f"{settings.quantum_notification_server_url}/sms/api/v1/bulk",
+                method="POST",
+                headers={
+                    "Content-Type": "application/json",
+                    "X-API-KEY": settings.quantum_notification_api_key,
+                },
+                json={
+                    "sender": settings.quantum_notification_sms_sender,
+                    "recipients": self.recipients,
+                    "message": self.message(),
+                },
+                verify=settings.quantum_notification_ssl,
+            )
+        except AppException.InternalServerException:
+            return None
 
     def message(self):
         try:
@@ -49,5 +53,5 @@ class SMSNotificationHandler(NotificationHandler):
             return template.render(**self.metadata)
         except jinja2.exceptions.TemplateNotFound:
             raise AppException.InternalServerException(
-                error_message=f"template {self.template} not found"
+                error_message=f"Template({self.template}) Not Found"
             )

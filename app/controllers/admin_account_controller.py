@@ -97,6 +97,12 @@ class AdminAccountController(UserManagementController):
             token=obj_data.get("refresh_token"),
         )
 
+    def generate_api_key(self, auth_user: dict) -> dict:
+        return self.generate_user_api_key(user_id=auth_user.get("id"))
+
+    def toggle_api_key_status(self, auth_user: dict) -> dict:
+        return self.toggle_user_api_key_status(user_id=auth_user.get("id"))
+
     def reset_password_request(self, obj_data: dict) -> dict:
         user_id = str(obj_data.get("id"))
         temporal_password: str = obj_data.get("temporal_password")

@@ -54,6 +54,43 @@ class TestAdminAccountController(BaseTestCase):
         assert isinstance(result, dict)
 
     @pytest.mark.controller
+    def test_generate_api_key(self, test_app):
+        result = self.admin_account_controller.generate_api_key(
+            auth_user=self.mock_decode_token(str(self.super_admin_account_model.id))
+        )
+        assert result
+        assert isinstance(result, dict)
+
+    @pytest.mark.controller
+    def test_generate_api_key_bad_request(self, test_app):
+        with pytest.raises(AppException.NotFoundException) as exception:
+            self.admin_account_controller.generate_api_key(
+                auth_user=self.mock_decode_token(
+                    str(self.business_user_account_model.id)
+                )
+            )
+        assert exception.value.status_code == 404
+
+    @pytest.mark.cd
+    def test_toggle_api_key_status(self, test_app):
+        self.admin_account_controller.generate_api_key(
+            auth_user=self.mock_decode_token(str(self.super_admin_account_model.id))
+        )
+        result = self.admin_account_controller.toggle_api_key_status(
+            auth_user=self.mock_decode_token(str(self.super_admin_account_model.id))
+        )
+        assert result
+        assert isinstance(result, dict)
+
+    @pytest.mark.controller
+    def test_toggle_api_key_status_notfound_exc(self, test_app):
+        with pytest.raises(AppException.NotFoundException) as exception:
+            self.admin_account_controller.toggle_api_key_status(
+                auth_user=self.mock_decode_token(str(uuid.uuid4()))
+            )
+        assert exception.value.status_code == 404
+
+    @pytest.mark.controller
     def test_reset_password_request(self, test_app):
         result = self.admin_account_controller.reset_password_request(
             obj_data={
