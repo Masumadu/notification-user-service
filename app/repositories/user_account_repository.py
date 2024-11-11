@@ -13,13 +13,6 @@ class UserAccountRepository(SQLBaseRepository):
         self.redis_service = redis_service
         super().__init__()
 
-    def create(self, obj_in: dict):
-        server_data: UserAccountModel = super().create(obj_in)
-        try:
-            return self.cache_object(obj_in=server_data, key=str(server_data.id))
-        except HTTPException:
-            return server_data
-
     def get_by_id(self, obj_id: str):
         server_data: UserAccountModel = super().find_by_id(obj_id)
         try:
@@ -33,10 +26,7 @@ class UserAccountRepository(SQLBaseRepository):
     def update_by_id(self, obj_id: str, obj_in: dict):
         server_data: UserAccountModel = super().update_by_id(obj_id, obj_in)
         try:
-            data_in_cache: str = self.redis_service.get(obj_id)
-            if data_in_cache:
-                self.redis_service.delete(obj_id)
-            self.cache_object(obj_in=server_data, key=obj_id)
+            self.refresh_cache(obj_id)
             return server_data
         except HTTPException:
             return server_data
@@ -46,3 +36,7 @@ class UserAccountRepository(SQLBaseRepository):
             name=key, value=UserAccountSchema.model_validate(obj_in).model_dump_json()
         )
         return obj_in
+
+    def refresh_cache(self, obj_id: str):
+        self.redis_service.delete(obj_id)
+        return self.get_by_id(obj_id)

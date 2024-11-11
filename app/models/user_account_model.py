@@ -3,12 +3,12 @@ import uuid
 import sqlalchemy as sa
 from quantum_notify_auth.util import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import relationship
 
 from app.core.database import Base, get_db_session
 from app.utils import GUID, pwd_context
 
 from .account_role_model import AccountRoleModel
+from .business_account_model import BusinessAccountModel
 from .role_model import RoleModel
 
 
@@ -51,18 +51,6 @@ class UserAccountModel(Base):
     is_deleted = sa.Column(sa.Boolean, nullable=False, default=False)
     deleted_by = sa.Column(GUID)
     deleted_at = sa.Column(sa.DateTime)
-    personal_profile = relationship(
-        "IndividualAccountModel", backref="account", lazy="joined", uselist=False
-    )
-    business_profile = relationship(
-        "BusinessAccountModel", backref="admin", lazy="joined", uselist=False
-    )
-    admin_profile = relationship(
-        "AdminAccountModel", backref="account", lazy="joined", uselist=False
-    )
-    account_role = relationship(
-        "AccountRoleModel", backref="account", lazy="joined", uselist=False
-    )
 
     def __repr__(self):
         return f"UserAccount({self.email})"
@@ -111,3 +99,24 @@ class UserAccountModel(Base):
     def get_account(cls, account_id: str):
         with get_db_session() as db_session:
             return db_session.query(cls).filter(cls.id == account_id).first()
+
+    @property
+    def profile(self):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(BusinessAccountModel)
+                .filter(BusinessAccountModel.user_id == self.id)
+                .first()
+            )
+        return result
+
+    @property
+    def role(self):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(RoleModel)
+                .join(AccountRoleModel, AccountRoleModel.role_id == RoleModel.id)
+                .filter(AccountRoleModel.user_account_id == self.id)
+                .first()
+            )
+        return result

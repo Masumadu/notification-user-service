@@ -15,7 +15,6 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.schema import (
-    AdminAccountSchema,
     AdminChangePasswordSchema,
     AdminLoginSchema,
     AdminPasswordRequestSchema,
@@ -57,7 +56,7 @@ admin_account_controller: AdminAccountController = obj_graph.provide(
 
 @admin_router.get(
     "",
-    response_model=Page[AdminAccountSchema],
+    response_model=Page[UserAccountSchema],
     responses=query_responses,
     dependencies=[
         Depends(JwtAuthentication()),
@@ -70,7 +69,7 @@ def get_all_accounts(pagination: Params = Depends()):  # noqa
 
 @admin_router.get(
     "/{admin_id}",
-    response_model=AdminAccountSchema,
+    response_model=UserAccountSchema,
     responses=query_responses,
     dependencies=[
         Depends(JwtAuthentication()),

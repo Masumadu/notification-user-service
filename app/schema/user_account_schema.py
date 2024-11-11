@@ -9,7 +9,8 @@ from typing_extensions import Annotated
 
 from app.utils import validate_password, validate_phone_number
 
-from .role_schema import AccountRoleSchema
+from .business_account_schema import BusinessSchema
+from .role_schema import RoleSchema
 
 
 class UserAccountSchema(BaseModel):
@@ -25,13 +26,14 @@ class UserAccountSchema(BaseModel):
     type: Optional[AccountTypeEnum]
     comment: Optional[dict]
     status: AccountStatusEnum
+    profile: Union[BusinessSchema, None]
+    role: Union[RoleSchema, None]
     created_at: datetime
     updated_by: Optional[uuid.UUID]
     updated_at: datetime
     is_deleted: bool
     deleted_by: Optional[uuid.UUID]
     deleted_at: Optional[datetime]
-    account_role: Union[AccountRoleSchema, None]
 
     class Config:
         from_attributes = True

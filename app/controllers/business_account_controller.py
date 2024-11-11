@@ -17,6 +17,7 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService, ObjectStorageService
+from app.utils import remove_none_fields
 
 from .user_management_controller import UserManagementController
 
@@ -52,7 +53,11 @@ class BusinessAccountController(UserManagementController):
 
     def get_accounts(self, page_params: Params, business_id: str) -> paginate:
         if business_id:
-            return self.business_account_repository.find_by_id(business_id)
+            return self.business_account_repository.find_all(
+                filter_param={"id": business_id},
+                page_params=page_params,
+                paginate_data=True,
+            )
         return self.business_account_repository.index(
             page_params=page_params, paginate_data=True
         )
@@ -73,6 +78,10 @@ class BusinessAccountController(UserManagementController):
 
     def get_admin(self, business_id: str) -> UserAccountModel:
         business = self.business_account_repository.find_by_id(business_id)
+        if not business.user_id:
+            raise AppException.NotFoundException(
+                error_message=f"(business, {business_id}) admin does not exist"
+            )
         return self.user_account_repository.find_by_id(business.user_id)
 
     def register(
@@ -125,6 +134,13 @@ class BusinessAccountController(UserManagementController):
             obj_id=obj_data.get("business_id"), obj_in=obj_data
         )
 
+    def update_business(self, obj_id: str, obj_data: dict) -> BusinessAccountModel:
+        business = self.business_account_repository.update_by_id(
+            obj_id, remove_none_fields(obj_data)
+        )
+        self.user_account_repository.refresh_cache(str(business.user_id))
+        return business
+
     def create_admin_account(
         self, auth_user: dict, business_id: str, obj_data: dict, verification_url: str
     ) -> UserAccountModel:
@@ -162,7 +178,7 @@ class BusinessAccountController(UserManagementController):
             user_id=str(account.id),
             verification_url=verification_url,
         )
-        return account
+        return self.user_account_repository.refresh_cache(obj_id=str(account.id))
 
     def create_user_account(
         self, auth_user: dict, business_id: str, obj_data: dict, verification_url: str

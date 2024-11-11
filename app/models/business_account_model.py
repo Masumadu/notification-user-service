@@ -3,8 +3,10 @@ import uuid
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
-from app.core.database import Base
+from app.core.database import Base, get_db_session
 from app.utils import GUID
+
+from .business_user_model import BusinessUserModel
 
 
 class BusinessAccountModel(Base):
@@ -17,6 +19,7 @@ class BusinessAccountModel(Base):
         index=True,
     )
     legal_name = sa.Column(sa.String, nullable=False, unique=True, index=True)
+    trade_name = sa.Column(sa.String, nullable=True, unique=True, index=True)
     office_address = sa.Column(sa.String, nullable=False)
     postal_address = sa.Column(sa.String, nullable=False)
     head_office_address = sa.Column(sa.String)
@@ -44,3 +47,13 @@ class BusinessAccountModel(Base):
         server_default=sa.func.now(),
         onupdate=sa.func.now(),
     )
+
+    @property
+    def users(self):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(BusinessUserModel)
+                .filter(BusinessUserModel.business_id == self.id)
+                .all()
+            )
+        return result

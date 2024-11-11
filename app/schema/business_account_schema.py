@@ -9,8 +9,7 @@ from typing_extensions import Annotated
 
 from app.utils import validate_password, validate_phone_number
 
-from .role_schema import AccountRoleSchema
-from .user_account_schema import UserAccountSchema
+from .role_schema import RoleSchema
 
 
 class BusinessContactPersonSchema(BaseModel):
@@ -23,6 +22,7 @@ class BusinessContactPersonSchema(BaseModel):
 
 class BusinessRegistrationSchema(BaseModel):
     legal_name: str
+    trade_name: str
     office_address: str
     postal_address: str
     head_office_address: Union[str, None]
@@ -36,6 +36,14 @@ class BusinessRegistrationSchema(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class BusinessUpdateSchema(BaseModel):
+    trade_name: Optional[str] = None
+    office_address: Optional[str] = None
+    head_office_address: Optional[str] = None
+    director_names: List[str] = None
+    contact_person: BusinessContactPersonSchema = None
 
 
 class BusinessUserSchema(BaseModel):
@@ -57,7 +65,7 @@ class BusinessUserSchema(BaseModel):
     is_deleted: bool
     deleted_by: Optional[uuid.UUID]
     deleted_at: Optional[datetime]
-    account_role: Union[AccountRoleSchema, None]
+    role: Union[RoleSchema, None]
 
     class Config:
         from_attributes = True
@@ -93,6 +101,7 @@ class BusinessUserResetTemporalPasswordSchema(BaseModel):
 
 class BusinessSchema(BusinessRegistrationSchema):
     id: uuid.UUID
+    trade_name: Union[str, None]
     created_by: Union[uuid.UUID, None]
     created_at: datetime
     approved: bool
@@ -103,12 +112,11 @@ class BusinessSchema(BusinessRegistrationSchema):
     rejected_at: Union[datetime, None]
     updated_by: Union[uuid.UUID, None]
     updated_at: Union[datetime, None]
-    admin: Union[UserAccountSchema, None]
-    users: List[BusinessUserSchema]
 
 
 class BusinessAccountSchema(BusinessRegistrationSchema):
     id: uuid.UUID
+    trade_name: Optional[str]
     created_by: Union[uuid.UUID, None]
     created_at: datetime
     approved: bool

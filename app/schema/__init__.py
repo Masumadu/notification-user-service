@@ -1,5 +1,4 @@
 from .admin_account_schema import (
-    AdminAccountSchema,
     AdminChangePasswordSchema,
     AdminLoginSchema,
     AdminPasswordRequestSchema,
@@ -14,6 +13,7 @@ from .business_account_schema import (
     BusinessRegistrationApprovalSchema,
     BusinessRegistrationSchema,
     BusinessSchema,
+    BusinessUpdateSchema,
     BusinessUserAccountSchema,
     BusinessUserLoginSchema,
     BusinessUserResetTemporalPasswordSchema,

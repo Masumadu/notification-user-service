@@ -78,6 +78,27 @@ class TestBusinessAccountController(BaseTestCase):
         assert exception.value.status_code == 404
 
     @pytest.mark.controller
+    def test_update_business_account(self, test_app):
+        self.business_account_repository.update_by_id(
+            self.business_account_model.id,
+            {"user_id": self.business_admin_account_model.id},
+        )
+        result = self.business_account_controller.update_business(
+            obj_data={"trade_mark": "name"}, obj_id=str(self.business_account_model.id)
+        )
+        assert result
+        assert isinstance(result, BusinessAccountModel)
+
+    @pytest.mark.controller
+    def test_update_business_notfound_exc(self, test_app):
+        with pytest.raises(AppException.NotFoundException) as exception:
+            self.business_account_controller.update_business(
+                obj_data={"trade_mark": "mark"},
+                obj_id=str(self.business_admin_account_model.id),
+            )
+        assert exception.value.status_code == 404
+
+    @pytest.mark.controller
     def test_create_admin_account(self, test_app):
         self.business_account_repository.update_by_id(
             obj_id=self.business_account_model.id, obj_in={"approved": True}

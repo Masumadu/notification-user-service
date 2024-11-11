@@ -105,6 +105,23 @@ class TestUserView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
+    def test_update_business(self, test_app):
+        with test_app as test_client:
+            self.business_account_repository.update_by_id(
+                self.business_account_model.id,
+                {"user_id": self.business_admin_account_model.id},
+            )
+            response = test_client.patch(
+                f"{business_account_base_url}/{self.business_account_model.id}/update",
+                json={"trade_name": "business"},
+                headers=self.headers,
+            )
+            response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)
+
+    @pytest.mark.view
     @mock.patch("app.services.keycloak_service.KeycloakAuthService.create_user")
     def test_create_admin_account(self, mock_create_user, test_app):
         with test_app as test_client:

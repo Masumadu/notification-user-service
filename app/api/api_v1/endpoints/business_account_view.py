@@ -24,6 +24,7 @@ from app.schema import (
     BusinessRegistrationApprovalSchema,
     BusinessRegistrationSchema,
     BusinessSchema,
+    BusinessUpdateSchema,
     BusinessUserAccountSchema,
     BusinessUserLoginSchema,
     BusinessUserResetTemporalPasswordSchema,
@@ -148,6 +149,25 @@ def approve_business_registration(
 ):
     return business_account_controller.registration_approval(
         auth_user=request.state.jwt_payload,
+        obj_data=payload.model_dump(),
+    )
+
+
+@business_account_router.patch(
+    "/{business_id}/update",
+    response_model=BusinessAccountSchema,
+    status_code=status.HTTP_200_OK,
+    responses=query_responses,
+    dependencies=[
+        Depends(JwtAuthentication()),
+        Depends(AuthorizeRequest(allowed_roles=AccountRoleEnum.super_admin.value)),
+    ],
+)
+def update_business(
+    business_id: uuid.UUID, payload: BusinessUpdateSchema, request: Request
+):
+    return business_account_controller.update_business(
+        obj_id=str(business_id),
         obj_data=payload.model_dump(),
     )
 

@@ -8,7 +8,7 @@ from tests.base_test_case import BaseTestCase
 
 class TestAdminAccountView(BaseTestCase):
     @pytest.mark.view
-    def test_get_all_accounts(self, test_app, mocker):
+    def test_get_all_accounts(self, test_app):
         with test_app as test_client:
             response = test_client.get(f"{admin_base_url}", headers=self.headers)
             response_data = response.json()

@@ -51,6 +51,7 @@ class BusinessAccountTestData:
     def register_business(self):
         return {
             "legal_name": "new name",
+            "trade_name": "trade name",
             "office_address": "string",
             "postal_address": "string",
             "head_office_address": "string",

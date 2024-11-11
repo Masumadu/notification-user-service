@@ -28,10 +28,7 @@ class AuthorizeRequest:
             user: UserAccountModel = BusinessUserModel.get_account(
                 request.state.jwt_payload.get("id")
             )
-        if (
-            self.allowed_roles
-            and user.account_role.role.name.value not in self.allowed_roles
-        ):
+        if self.allowed_roles and user.role.name.value not in self.allowed_roles:
             raise AppException.PermissionException(error_message="permission denied")
         if self.allowed_accounts and user.type.value not in self.allowed_accounts:
             raise AppException.PermissionException(error_message="permission denied")
