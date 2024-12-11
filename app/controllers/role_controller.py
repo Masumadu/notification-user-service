@@ -32,7 +32,7 @@ class RoleController(Notifier):
         user_id: str = obj_data.get("user_id")
         role = self.get_role(obj_data.get("role_id"))
         self.account_role_repository.update(
-            filter_params={"user_account_id": user_id},
+            filter_params={"user_id": user_id},
             obj_in={
                 "role_id": obj_data.get("role_id"),
                 "updated_by": auth_user.get("id"),
@@ -52,13 +52,11 @@ class RoleController(Notifier):
         self,
         auth_user: dict,
         role_id: str,
-        user_account_id: str = None,
-        business_user_id: str = None,
+        user_id: str = None,
     ):
         return self.account_role_repository.create(
             obj_in={
-                "user_account_id": user_account_id,
-                "business_user_id": business_user_id,
+                "user_id": user_id,
                 "role_id": role_id,
                 "created_by": auth_user.get("id"),
                 "updated_by": auth_user.get("id"),
@@ -86,6 +84,7 @@ class RoleController(Notifier):
         self.notify(
             EmailNotificationHandler(
                 recipients=obj_data.get("email"),
+                type_=obj_data.get("type"),
                 template_name=obj_data.get("template_name"),
                 metadata=obj_data.get("metadata"),
             )

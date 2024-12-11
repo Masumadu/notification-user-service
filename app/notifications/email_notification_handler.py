@@ -14,11 +14,13 @@ class EmailNotificationHandler(NotificationHandler):
     def __init__(
         self,
         recipients: Union[str, List[str]],
+        type_: str,
         template_name: Union[str, None],
         metadata: Union[dict, None],
         plain_text: str = None,
     ):
         self.recipients: list = recipients
+        self.type_ = type_
         self.template = template_name
         self.plain_text = plain_text
         self.metadata = metadata if metadata else {}
@@ -33,20 +35,21 @@ class EmailNotificationHandler(NotificationHandler):
     def send(self) -> None:
         try:
             http_request_with_exc_handler(
-                url=f"{settings.quantum_notification_server_url}/email/api/v1/bulk",
+                url=f"{settings.notification_base_url}/send",
                 method="POST",
                 headers={
                     "Content-Type": "application/json",
-                    "X-API-KEY": settings.quantum_notification_api_key,
+                    "X-API-KEY": settings.notification_api_key,
                 },
                 json={
                     "sender": settings.default_mail_sender_address,
+                    "type": self.type_,
                     "subject": self.metadata.get("subject"),
                     "recipients": self._recipients(),
                     "html_body": self.html_text(),
                     "text_body": self.plain_text,
                 },
-                verify=settings.quantum_notification_ssl,
+                verify=settings.notification_ssl,
             )
         except AppException.InternalServerException:
             return None

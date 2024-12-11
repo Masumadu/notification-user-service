@@ -3,7 +3,6 @@ from unittest import mock
 import pytest
 
 from app.api.api_v1.endpoints import individual_account_base_url
-from config import settings
 from tests.base_test_case import BaseTestCase
 
 
@@ -66,7 +65,7 @@ class TestIndividualView(BaseTestCase):
                 f"{individual_account_base_url}/verify/phone",
                 params={
                     "phone": self.individual_account_model.phone,
-                    "otp": settings.master_otp_code,
+                    "otp": self.random_choices(),
                 },
             )
         assert response.status_code == 200
@@ -102,31 +101,6 @@ class TestIndividualView(BaseTestCase):
                 f"{individual_account_base_url}/profile",
                 headers=self.headers,
                 json=self.individual_account_test_data.update_profile,
-            )
-            response_data = response.json()
-        assert response_data
-        assert response.status_code == 200
-        assert isinstance(response_data, dict)
-
-    @pytest.mark.view
-    @mock.patch(
-        "app.services.object_storage_service.ObjectStorageService.pre_signed_get"
-    )
-    @mock.patch("app.services.object_storage_service.ObjectStorageService.upload")
-    def test_setup_avatar(self, mock_object_upload, mock_object_get, test_app, mocker):
-        with test_app as test_client:
-            self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
-                return_value=self.mock_decode_token(
-                    id=str(self.individual_account_model.id)
-                ),
-            )
-            mock_object_upload.side_effect = self.mock_object_storage.upload
-            mock_object_get.side_effect = self.mock_object_storage.pre_signed_get
-            response = test_client.patch(
-                url=f"{individual_account_base_url}/profile/avatar",
-                headers=self.headers,
-                files={"file": ("testing.jpg", "image/jpeg")},
             )
             response_data = response.json()
         assert response_data
@@ -263,7 +237,7 @@ class TestIndividualView(BaseTestCase):
                 f"{individual_account_base_url}/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": settings.master_otp_code,
+                    "otp_code": self.random_choices(),
                     "id": str(self.individual_account_model.id),
                 },
             )
@@ -318,7 +292,7 @@ class TestIndividualView(BaseTestCase):
                 f"{individual_account_base_url}/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": settings.master_otp_code,
+                    "otp_code": self.random_choices(),
                     "id": str(self.individual_account_model.id),
                 },
             )
@@ -376,7 +350,7 @@ class TestIndividualView(BaseTestCase):
                 f"{individual_account_base_url}/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": settings.master_otp_code,
+                    "otp_code": self.random_choices(),
                     "id": str(self.individual_account_model.id),
                 },
             )

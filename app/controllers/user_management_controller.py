@@ -1,7 +1,6 @@
 import mimetypes
 import os
 import secrets
-import uuid
 from datetime import datetime, timedelta
 from random import choices
 from string import digits
@@ -13,16 +12,10 @@ from jinja2 import FileSystemLoader
 from quantum_notify_auth.util import AccountStatusEnum, encrypt_string
 
 from app.core.exceptions import AppException
-from app.core.repository import SQLBaseRepository
 from app.models import UserAccountModel
 from app.notifications import SMSNotificationHandler
-from app.repositories import (
-    AccountRoleRepository,
-    ObjectStorageLogRepository,
-    RoleRepository,
-    UserAccountRepository,
-)
-from app.services import KeycloakAuthService, ObjectStorageService
+from app.repositories import AccountRoleRepository, RoleRepository, UserAccountRepository
+from app.services import KeycloakAuthService
 from app.utils import (
     create_directory,
     decode_token,
@@ -49,14 +42,10 @@ class UserManagementController(RoleController):
         role_repository: RoleRepository,
         account_role_repository: AccountRoleRepository,
         keycloak_auth_service: KeycloakAuthService,
-        object_storage_service: ObjectStorageService,
-        object_storage_log_repository: ObjectStorageLogRepository,
     ):
         self.user_account_repository = user_account_repository
         self.account_role_repository = account_role_repository
         self.keycloak_auth_service = keycloak_auth_service
-        self.object_storage_service = object_storage_service
-        self.object_storage_log_repository = object_storage_log_repository
         self.role_repository = role_repository
         self.jinja2_environment = Jinja2Environment(
             loader=FileSystemLoader(
@@ -71,19 +60,19 @@ class UserManagementController(RoleController):
             user_account_repository=self.user_account_repository,
         )
 
-    def create_user(self, object_repository: SQLBaseRepository, user_data: dict):
-        user = object_repository.create(obj_in=user_data)
+    def create_user(self, user_data: dict):
+        user = self.user_account_repository.create(obj_in=user_data)
         iam_user: dict = self.keycloak_auth_service.create_user(
             obj_data={"username": str(user.id), "password": user_data.get("password")}
         )
-        return object_repository.update_by_id(
+        return self.user_account_repository.update_by_id(
             obj_id=str(user.id), obj_in={"auth_provider_id": iam_user.get("id")}
         )
 
-    def verify_user_email(self, object_repository: SQLBaseRepository, token: str) -> str:
+    def verify_user_email(self, token: str) -> str:
         try:
             payload: dict = decode_token(token)
-            user = object_repository.update_by_id(
+            user = self.user_account_repository.update_by_id(
                 obj_id=payload.get("id"), obj_in={"is_email_verified": True}
             )
             response_template = file_exist(
@@ -100,23 +89,19 @@ class UserManagementController(RoleController):
             template = self.jinja2_environment.get_template(name=response_template)
             return template.render()
 
-    def verify_user_phone(
-        self, object_repository: SQLBaseRepository, phone: str, otp: str
-    ) -> dict:
-        user: UserAccountModel = object_repository.find(
+    def verify_user_phone(self, phone: str, otp: str) -> dict:
+        user: UserAccountModel = self.user_account_repository.find(
             filter_param={"phone": validate_phone_number(phone)}
         )
         result = self.confirm_user_otp(user_id=str(user.id), otp_code=otp)
         self._confirm_sec_code(user_id=result.get("id"), sec_code=result.get("sec_code"))
-        object_repository.update_by_id(
+        self.user_account_repository.update_by_id(
             obj_id=str(user.id), obj_in={"is_phone_verified": True}
         )
         return {"id": user.id}
 
-    def send_user_verification_link(
-        self, object_repository: SQLBaseRepository, user_id: str, verification_url: str
-    ):
-        user = object_repository.find_by_id(user_id)
+    def send_user_verification_link(self, user_id: str, verification_url: str):
+        user = self.user_account_repository.find_by_id(user_id)
         if user.is_email_verified:
             raise AppException.BadRequestException(
                 error_message="email already verified"
@@ -141,33 +126,6 @@ class UserManagementController(RoleController):
         )
         return user
 
-    def setup_user_avatar(
-        self, object_repository: SQLBaseRepository, user_id: str, file: UploadFile
-    ):
-        obj_storage_key = f"{user_id}/{uuid.uuid4()}"
-        _, content_type = self._validate_extension(
-            file=file, allowed_extensions=["jpg", "png", "jpeg"]
-        )
-        self._validate_file_size(file=file, allowed_size_in_mb=5)
-        self.object_storage_service.upload(key=obj_storage_key, file=file.file)
-        self.object_storage_log_repository.create(
-            obj_in={
-                "user_id": user_id,
-                "bucket": settings.object_storage_bucket,
-                "key": obj_storage_key,
-                "name": file.filename,
-                "description": "account profile picture",
-                "content_type": content_type,
-                "created_by": user_id,
-                "updated_by": user_id,
-            }
-        )
-        user = object_repository.update_by_id(
-            obj_id=user_id, obj_in={"avatar_id": obj_storage_key}
-        )
-        user.avatar_id = self.object_storage_service.pre_signed_get(key=obj_storage_key)
-        return user
-
     # noinspection PyMethodMayBeStatic
     def _validate_extension(self, allowed_extensions: List[str], file: UploadFile):
         file_extension = file.filename.split(".")[-1]
@@ -187,11 +145,9 @@ class UserManagementController(RoleController):
             raise AppException.BadRequestException(error_message="file too large")
         return file_size
 
-    def user_login(
-        self, object_repository: SQLBaseRepository, filter_param: dict, password: str
-    ) -> dict:
+    def user_login(self, filter_param: dict, password: str) -> dict:
         try:
-            user = object_repository.find(filter_param)
+            user = self.user_account_repository.find(filter_param)
         except AppException.NotFoundException:
             raise AppException.BadRequestException(error_message="invalid credentials")
         self._deny_temporal_password(account=user)
@@ -211,80 +167,69 @@ class UserManagementController(RoleController):
             )
 
     def _verify_account_status(self, account: UserAccountModel):
-        if account.status not in [AccountStatusEnum.inactive, AccountStatusEnum.active]:
+        if account.status not in [
+            AccountStatusEnum.inactive.value,
+            AccountStatusEnum.active.value,
+        ]:
             raise AppException.BadRequestException(
-                error_message=f"account is {account.status.value}"
+                error_message=f"account is {account.status}"
             )
 
-    def refresh_access_token(
-        self, object_repository: SQLBaseRepository, user_id: str, token: str
-    ) -> dict:
-        object_repository.find_by_id(user_id)
+    def refresh_access_token(self, user_id: str, token: str) -> dict:
+        self.user_account_repository.find_by_id(user_id)
         iam_data: dict = self.keycloak_auth_service.refresh_token(refresh_token=token)
         iam_data["id"] = user_id
         return iam_data
 
-    def generate_user_api_key(
-        self, user_id: str, object_repository: SQLBaseRepository = None
-    ) -> dict:
+    def generate_user_api_key(self, user_id: str) -> dict:
         key = "".join(
             char for char in secrets.token_urlsafe(32) if char not in ["-", "_"]
         )
         _, _, encrypted_string = encrypt_string(key)
-        user_repository = object_repository or self.user_account_repository
-        user = user_repository.find_by_id(user_id)
-        result: UserAccountModel = user_repository.update_by_id(
+        user = self.user_account_repository.find_by_id(user_id)
+        result: UserAccountModel = self.user_account_repository.update_by_id(
             obj_id=str(user.id),
             obj_in={
                 "api_key": hash_apikey(value=key),
                 "api_key_enabled": True,
             },
         )
-        user_repository.cache_object(obj_in=result, key=encrypted_string)
+        self.user_account_repository.cache_object(obj_in=result, key=encrypted_string)
         return {"key": key}
 
-    def get_user_by_api_key(
-        self, api_key: str, object_repository: SQLBaseRepository = None
-    ):
+    def get_user_by_api_key(self, api_key: str):
         _, _, encrypted_string = encrypt_string(api_key)
-        user_repository = object_repository or self.user_account_repository
-        result = user_repository.find(
+        result = self.user_account_repository.find(
             filter_param={"api_key": hash_apikey(value=api_key)}
         )
-        user_repository.cache_object(obj_in=result, key=encrypted_string)
+        self.user_account_repository.cache_object(obj_in=result, key=encrypted_string)
         return result
 
-    def toggle_user_api_key_status(
-        self, user_id: str, object_repository: SQLBaseRepository = None
-    ) -> dict:
-        user_repository = object_repository or self.user_account_repository
-        user = user_repository.find_by_id(user_id)
+    def toggle_user_api_key_status(self, user_id: str) -> dict:
+        user = self.user_account_repository.find_by_id(user_id)
         if not user.api_key:
             raise AppException.BadRequestException(error_message="apikey not available")
         api_status = not user.api_key_enabled
-        user_repository.update_by_id(
+        self.user_account_repository.update_by_id(
             obj_id=str(user.id), obj_in={"api_key_enabled": api_status}
         )
         return {"enabled": api_status}
 
-    def reset_user_password_request(
-        self, object_repository: SQLBaseRepository, email: str = None, phone: str = None
-    ) -> dict:
-        user = object_repository.find(
+    def reset_user_password_request(self, email: str = None, phone: str = None) -> dict:
+        user = self.user_account_repository.find(
             remove_none_fields({"email": email, "phone": phone})
         )
-        self.send_user_otp(object_repository=object_repository, phone=phone, email=email)
+        self.send_user_otp(phone=phone, email=email)
         return {"id": user.id}
 
     def reset_user_temporal_password(
         self,
-        object_repository: SQLBaseRepository,
         filter_params: dict,
         temp_password: str,
         new_password: str,
     ) -> dict:
         try:
-            user = object_repository.find(filter_params)
+            user = self.user_account_repository.find(filter_params)
         except AppException.NotFoundException:
             raise AppException.BadRequestException(error_message="invalid credentials")
         if not user.temporal_password:
@@ -293,7 +238,7 @@ class UserManagementController(RoleController):
             )
         if not user.verify_password(temp_password):
             raise AppException.BadRequestException(error_message="invalid credential")
-        object_repository.update_by_id(
+        self.user_account_repository.update_by_id(
             obj_id=str(user.id),
             obj_in={"password": new_password, "temporal_password": False},
         )
@@ -304,15 +249,14 @@ class UserManagementController(RoleController):
 
     def reset_user_password(
         self,
-        object_repository: SQLBaseRepository,
         user_id: str,
         new_password: str,
         sec_code: str,
         alert: bool = True,
     ) -> dict:
-        user = object_repository.find_by_id(user_id)
+        user = self.user_account_repository.find_by_id(user_id)
         self._confirm_sec_code(user_id=user_id, sec_code=sec_code)
-        object_repository.update_by_id(
+        self.user_account_repository.update_by_id(
             obj_id=str(user.id), obj_in={"password": new_password}
         )
         self.keycloak_auth_service.change_password(
@@ -332,27 +276,24 @@ class UserManagementController(RoleController):
             )
         return {"id": user.id}
 
-    def change_user_password_request(
-        self, object_repository: SQLBaseRepository, user_id: str
-    ) -> dict:
-        user = object_repository.find_by_id(user_id)
+    def change_user_password_request(self, user_id: str) -> dict:
+        user = self.user_account_repository.find_by_id(user_id)
         self._email_otp(user_id=str(user.id), email=user.email)
         return {"id": user.id}
 
     def change_user_password(
         self,
-        object_repository: SQLBaseRepository,
         user_id: str,
         old_password: str,
         new_password: str,
         sec_code: str,
         alert: bool = True,
     ) -> dict:
-        user = object_repository.find_by_id(obj_id=user_id)
+        user = self.user_account_repository.find_by_id(obj_id=user_id)
         if not user.verify_password(old_password):
             raise AppException.BadRequestException(error_message="invalid credentials")
         self._confirm_sec_code(user_id=user.id, sec_code=sec_code)
-        object_repository.update_by_id(
+        self.user_account_repository.update_by_id(
             obj_id=str(user.id), obj_in={"password": new_password}
         )
         self.keycloak_auth_service.change_password(
@@ -372,10 +313,8 @@ class UserManagementController(RoleController):
             )
         return {"id": user.id}
 
-    def deactivate_user(
-        self, object_repository: SQLBaseRepository, user_id: str, alert=True
-    ):
-        user = object_repository.update_by_id(
+    def deactivate_user(self, user_id: str, alert=True):
+        user = self.user_account_repository.update_by_id(
             obj_id=user_id, obj_in={"status": AccountStatusEnum.deactivated.value}
         )
         if alert:
@@ -392,13 +331,11 @@ class UserManagementController(RoleController):
             )
         return user
 
-    def send_user_otp(
-        self, object_repository: SQLBaseRepository, phone: str = None, email: str = None
-    ) -> dict:
+    def send_user_otp(self, phone: str = None, email: str = None) -> dict:
         filter_param: dict = remove_none_fields({"email": email, "phone": phone})
         if not filter_param:
             raise AppException.BadRequestException(error_message="invalid otp channel")
-        user = object_repository.find(filter_param)
+        user = self.user_account_repository.find(filter_param)
         if phone:
             self._sms_otp(user_id=str(user.id), phone_number=user.phone)
         if email:
@@ -411,7 +348,7 @@ class UserManagementController(RoleController):
         )
         if not result:
             raise AppException.BadRequestException(error_message="otp code has expired")
-        if otp_code != result and otp_code not in settings.master_otp_code:
+        if otp_code != result:
             raise AppException.BadRequestException(error_message="invalid otp code")
         sec_code: str = self._create_sec_code_record(
             user_id=user_id,
@@ -504,6 +441,7 @@ class UserManagementController(RoleController):
         self.notify(
             SMSNotificationHandler(
                 recipients=[obj_data.get("phone")],
+                type_=obj_data.get("type"),
                 template_name=obj_data.get("template_name"),
                 metadata=obj_data.get("metadata"),
             )

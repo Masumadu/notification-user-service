@@ -1,4 +1,3 @@
-import tempfile
 import uuid
 
 import pytest
@@ -7,7 +6,6 @@ from quantum_notify_auth.util import AccountStatusEnum
 
 from app.core.exceptions import AppException
 from app.models import IndividualAccountModel, UserAccountModel
-from config import settings
 from tests.base_test_case import BaseTestCase
 
 
@@ -66,7 +64,7 @@ class TestIndividualAccountController(BaseTestCase):
             obj_data={"phone": self.individual_account_model.phone}
         )
         result = self.individual_account_controller.verify_phone(
-            phone=self.individual_account_model.phone, otp=settings.master_otp_code
+            phone=self.individual_account_model.phone, otp=self.random_choices()
         )
         assert result
         assert isinstance(result, dict)
@@ -78,7 +76,7 @@ class TestIndividualAccountController(BaseTestCase):
                 obj_data={"phone": self.individual_account_model.phone}
             )
             self.individual_account_controller.verify_phone(
-                phone="0200909090", otp=settings.master_otp_code
+                phone="0200909090", otp=self.random_choices()
             )
         assert exception.value.status_code == 404
 
@@ -119,51 +117,6 @@ class TestIndividualAccountController(BaseTestCase):
                 obj_data=self.individual_account_test_data.update_profile,
             )
         assert exception.value.status_code == 404
-
-    @pytest.mark.controller
-    def test_setup_avatar(self, test_app):
-        with tempfile.NamedTemporaryFile(delete=False) as temp_file:
-            temp_file.write("data".encode("utf-8"))
-            result = self.individual_account_controller.setup_avatar(
-                auth_user=self.mock_decode_token(str(self.individual_account_model.id)),
-                file=self.individual_account_test_data.avatar(
-                    file=temp_file, filename="testing.jpg"
-                ),
-            )
-
-        assert result
-        assert isinstance(result, UserAccountModel)
-
-    @pytest.mark.controller
-    def test_setup_profile_avatar_invalid_file_ext(self, test_app):
-        with pytest.raises(AppException.BadRequestException) as exception:
-            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
-                temp_file.write("data".encode("utf-8"))
-                self.individual_account_controller.setup_avatar(
-                    auth_user=self.mock_decode_token(
-                        str(self.individual_account_model.id)
-                    ),
-                    file=self.individual_account_test_data.avatar(
-                        file=temp_file, filename="testing.pdf"
-                    ),
-                )
-        assert exception.value.status_code == 400
-
-    @pytest.mark.controller
-    def test_setup_profile_avatar_invalid_file_size(self, test_app):
-        with pytest.raises(AppException.BadRequestException) as exception:
-            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
-                data = b"\x00" * 1024 * 1024 * 6
-                temp_file.write(data)
-                self.individual_account_controller.setup_avatar(
-                    auth_user=self.mock_decode_token(
-                        str(self.individual_account_model.id)
-                    ),
-                    file=self.individual_account_test_data.avatar(
-                        file=temp_file, filename="testing.jpg"
-                    ),
-                )
-        assert exception.value.status_code == 400
 
     @pytest.mark.controller
     def test_account_login(self, test_app):
@@ -302,7 +255,7 @@ class TestIndividualAccountController(BaseTestCase):
     def test_reset_password_request_notfound_exc(self, test_app):
         with pytest.raises(AppException.NotFoundException) as exception:
             self.individual_account_controller.reset_password_request(
-                obj_data={"phone": self.business_user_account_model.phone}
+                obj_data={"phone": "invalid"}
             )
         assert exception.value.status_code == 404
 
@@ -314,7 +267,7 @@ class TestIndividualAccountController(BaseTestCase):
         otp_confirmation = self.individual_account_controller.confirm_one_time_password(
             obj_data={
                 "id": str(self.individual_account_model.id),
-                "otp_code": settings.master_otp_code,
+                "otp_code": self.random_choices(),
             }
         )
         result = self.individual_account_controller.reset_password(
@@ -348,7 +301,7 @@ class TestIndividualAccountController(BaseTestCase):
             self.individual_account_controller.confirm_one_time_password(
                 obj_data={
                     "id": str(self.individual_account_model.id),
-                    "otp_code": settings.master_otp_code,
+                    "otp_code": self.random_choices(),
                 }
             )
             self.individual_account_controller.reset_password(
@@ -396,7 +349,7 @@ class TestIndividualAccountController(BaseTestCase):
         otp_confirmation = self.individual_account_controller.confirm_one_time_password(
             obj_data={
                 "id": str(self.individual_account_model.id),
-                "otp_code": settings.master_otp_code,
+                "otp_code": self.random_choices(),
             }
         )
         result = self.individual_account_controller.change_password(
@@ -420,7 +373,7 @@ class TestIndividualAccountController(BaseTestCase):
         otp_confirmation = self.individual_account_controller.confirm_one_time_password(
             obj_data={
                 "id": self.individual_account_model.id,
-                "otp_code": settings.master_otp_code,
+                "otp_code": self.random_choices(),
             }
         )
         with pytest.raises(AppException.BadRequestException) as exception:
@@ -507,7 +460,7 @@ class TestIndividualAccountController(BaseTestCase):
         )
         result = self.individual_account_controller.confirm_one_time_password(
             obj_data={
-                "otp_code": settings.master_otp_code,
+                "otp_code": self.random_choices(),
                 "id": self.individual_account_model.id,
             }
         )

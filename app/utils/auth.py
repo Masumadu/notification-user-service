@@ -19,18 +19,18 @@ class AuthorizeRequest:
         self.allowed_accounts = allowed_accounts
 
     async def __call__(self, request: Request):
-        from app.models import BusinessUserModel, UserAccountModel
+        from app.models import BusinessAccountUserModel, UserAccountModel
 
         user: UserAccountModel = UserAccountModel.get_account(
             request.state.jwt_payload.get("id")
         )
         if not user:
-            user: UserAccountModel = BusinessUserModel.get_account(
+            user: UserAccountModel = BusinessAccountUserModel.get_account(
                 request.state.jwt_payload.get("id")
             )
-        if self.allowed_roles and user.role.name.value not in self.allowed_roles:
+        if self.allowed_roles and user.role.name not in self.allowed_roles:
             raise AppException.PermissionException(error_message="permission denied")
-        if self.allowed_accounts and user.type.value not in self.allowed_accounts:
+        if self.allowed_accounts and user.type not in self.allowed_accounts:
             raise AppException.PermissionException(error_message="permission denied")
         return user
 

@@ -445,7 +445,7 @@ class KeycloakAuthService(AuthServiceInterface):
             )
             if response.status_code >= 300:
                 raise AppException.InternalServerException(
-                    error_message=response.json(),
+                    error_message=f"KeycloakError({response.json()})",
                     context=get_error_context(
                         module=__name__,
                         method=inspect.currentframe().f_code.co_name,

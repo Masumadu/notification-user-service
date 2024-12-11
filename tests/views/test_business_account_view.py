@@ -3,11 +3,10 @@ from unittest import mock
 import pytest
 
 from app.api.api_v1.endpoints import business_account_base_url
-from config import settings
 from tests.base_test_case import BaseTestCase
 
 
-class TestUserView(BaseTestCase):
+class TestBusinessView(BaseTestCase):
     @pytest.mark.view
     def test_get_business_accounts(self, test_app):
         with test_app as test_client:
@@ -194,7 +193,7 @@ class TestUserView(BaseTestCase):
                 f"{business_account_base_url}/{self.business_account_model.id}/account/verify-phone",
                 params={
                     "phone": self.business_user_account_model.phone,
-                    "otp": settings.master_otp_code,
+                    "otp": self.random_choices(),
                 },
             )
         assert response.status_code == 200
@@ -337,7 +336,7 @@ class TestUserView(BaseTestCase):
                 f"{business_account_base_url}/account/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": settings.master_otp_code,
+                    "otp_code": self.random_choices(),
                     "id": str(self.business_user_account_model.id),
                 },
             )
@@ -396,7 +395,7 @@ class TestUserView(BaseTestCase):
                 f"{business_account_base_url}/account/otp/confirm",
                 headers=self.headers,
                 json={
-                    "otp_code": settings.master_otp_code,
+                    "otp_code": self.random_choices(),
                     "id": str(self.business_user_account_model.id),
                 },
             )
@@ -462,7 +461,7 @@ class TestUserView(BaseTestCase):
             response = test_client.post(
                 f"{business_account_base_url}/account/otp/confirm",
                 json={
-                    "otp_code": settings.master_otp_code,
+                    "otp_code": self.random_choices(),
                     "id": str(self.business_user_account_model.id),
                 },
             )

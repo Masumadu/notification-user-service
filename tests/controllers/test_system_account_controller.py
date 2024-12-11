@@ -4,7 +4,7 @@ import pytest
 from fastapi_pagination import Page, Params
 
 from app.core.exceptions import AppException
-from app.models import SystemAccountModel
+from app.models import SystemAccountModel, UserAccountModel
 from tests.base_test_case import BaseTestCase
 
 
@@ -80,7 +80,7 @@ class TestSystemAccountController(BaseTestCase):
             api_key=response.get("key")
         )
         assert result
-        assert isinstance(result, SystemAccountModel)
+        assert isinstance(result, UserAccountModel)
 
     @pytest.mark.controller
     def test_get_system_by_apikey_notfound_exc(self, test_app):

@@ -1,22 +1,20 @@
 from datetime import datetime
 from typing import Union
 
-from fastapi import UploadFile
 from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
 from quantum_notify_auth.util import AccountRoleEnum, AccountTypeEnum
 
 from app.core.exceptions import AppException
-from app.models import BusinessAccountModel, BusinessUserModel, UserAccountModel
+from app.models import BusinessAccountModel, BusinessAccountUserModel, UserAccountModel
 from app.repositories import (
     AccountRoleRepository,
     BusinessAccountRepository,
-    BusinessUserRepository,
-    ObjectStorageLogRepository,
+    BusinessAccountUserRepository,
     RoleRepository,
     UserAccountRepository,
 )
-from app.services import KeycloakAuthService, ObjectStorageService
+from app.services import KeycloakAuthService
 from app.utils import remove_none_fields
 
 from .user_management_controller import UserManagementController
@@ -30,24 +28,18 @@ class BusinessAccountController(UserManagementController):
         role_repository: RoleRepository,
         account_role_repository: AccountRoleRepository,
         keycloak_auth_service: KeycloakAuthService,
-        object_storage_service: ObjectStorageService,
-        object_storage_log_repository: ObjectStorageLogRepository,
-        business_user_repository: BusinessUserRepository,
+        business_account_user_repository: BusinessAccountUserRepository,
     ):
         self.user_account_repository = user_account_repository
         self.business_account_repository = business_account_repository
         self.role_repository = role_repository
         self.account_role_repository = account_role_repository
         self.keycloak_auth_service = keycloak_auth_service
-        self.object_storage_service = object_storage_service
-        self.object_storage_log_repository = object_storage_log_repository
-        self.business_user_repository = business_user_repository
+        self.business_account_user_repository = business_account_user_repository
         super().__init__(
             user_account_repository=self.user_account_repository,
             account_role_repository=self.account_role_repository,
             keycloak_auth_service=self.keycloak_auth_service,
-            object_storage_service=self.object_storage_service,
-            object_storage_log_repository=self.object_storage_log_repository,
             role_repository=self.role_repository,
         )
 
@@ -65,12 +57,12 @@ class BusinessAccountController(UserManagementController):
     def get_users(self, page_params: Params, business_id: str, user_id: str) -> paginate:
         self.business_account_repository.find_by_id(business_id)
         if user_id:
-            return self.business_user_repository.find_all(
+            return self.business_account_user_repository.find_all(
                 filter_param={"id": user_id},
                 paginate_data=True,
                 page_params=page_params,
             )
-        return self.business_user_repository.find_all(
+        return self.business_account_user_repository.find_all(
             filter_param={"business_id": business_id},
             paginate_data=True,
             page_params=page_params,
@@ -88,14 +80,13 @@ class BusinessAccountController(UserManagementController):
         self, obj_data: dict, auth_user: Union[dict, None]
     ) -> BusinessAccountModel:
         if auth_user:
-            user_id = auth_user.get("id")
             obj_data.update(
                 {
                     "approved": True,
-                    "approved_by": user_id,
+                    "approved_by": auth_user.get("id"),
                     "approved_at": datetime.utcnow(),
-                    "created_by": user_id,
-                    "updated_by": user_id,
+                    "created_by": auth_user.get("id"),
+                    "updated_by": auth_user.get("id"),
                 }
             )
         return self.business_account_repository.create(obj_in=obj_data)
@@ -115,6 +106,7 @@ class BusinessAccountController(UserManagementController):
                     "rejected": False,
                     "rejected_by": None,
                     "rejected_at": None,
+                    "created_by": user_id,
                     "updated_by": user_id,
                 }
             )
@@ -127,6 +119,7 @@ class BusinessAccountController(UserManagementController):
                     "approved": False,
                     "approved_by": None,
                     "approved_at": None,
+                    "created_by": user_id,
                     "updated_by": user_id,
                 }
             )
@@ -154,27 +147,23 @@ class BusinessAccountController(UserManagementController):
                 error_message="business awaiting approval"
             )
         account = self.create_user(
-            object_repository=self.user_account_repository,
             user_data={
                 "phone": obj_data.get("phone"),
                 "email": obj_data.get("email"),
                 "password": obj_data.get("password"),
                 "temporal_password": True,
-                "type": AccountTypeEnum.business,
+                "type": AccountTypeEnum.business_account_user.value,
+                "created_by": auth_user.get("id"),
+                "updated_by": auth_user.get("id"),
             },
         )
-        role = self.role_repository.find({"name": AccountRoleEnum.admin})
-        self.assign_role(
-            auth_user=auth_user, role_id=role.id, user_account_id=account.id
-        )
+        role = self.role_repository.find({"name": AccountRoleEnum.admin.value})
+        self.assign_role(auth_user=auth_user, role_id=role.id, user_id=account.id)
         self.business_account_repository.update_by_id(
             obj_id=business_id, obj_in={"user_id": account.id}
         )
-        self.send_user_otp(
-            object_repository=self.user_account_repository, phone=account.phone
-        )
+        self.send_user_otp(phone=account.phone)
         self.send_user_verification_link(
-            object_repository=self.user_account_repository,
             user_id=str(account.id),
             verification_url=verification_url,
         )
@@ -182,9 +171,9 @@ class BusinessAccountController(UserManagementController):
 
     def create_user_account(
         self, auth_user: dict, business_id: str, obj_data: dict, verification_url: str
-    ) -> BusinessUserModel:
+    ) -> BusinessAccountUserModel:
         self.business_account_repository.find_by_id(business_id)
-        business_users = self.business_user_repository.find_all(
+        business_users = self.business_account_user_repository.find_all(
             filter_param={"business_id": business_id}
         )
         if len(business_users) == 2:
@@ -192,25 +181,28 @@ class BusinessAccountController(UserManagementController):
                 error_message="business user account limit reached"
             )
         account = self.create_user(
-            object_repository=self.business_user_repository,
             user_data={
-                "business_id": business_id,
                 "phone": obj_data.get("phone"),
                 "email": obj_data.get("email"),
                 "password": obj_data.get("password"),
                 "temporal_password": True,
-                "type": AccountTypeEnum.business,
+                "type": AccountTypeEnum.business_account_user.value,
+                "created_by": auth_user.get("id"),
+                "updated_by": auth_user.get("id"),
             },
         )
+        self.business_account_user_repository.create(
+            obj_in={
+                "user_id": account.id,
+                "business_id": business_id,
+                "created_by": auth_user.get("id"),
+                "updated_by": auth_user.get("id"),
+            }
+        )
         role = self.role_repository.find({"name": AccountRoleEnum.user.value})
-        self.assign_role(
-            auth_user=auth_user, role_id=role.id, business_user_id=account.id
-        )
-        self.send_user_otp(
-            object_repository=self.business_user_repository, phone=account.phone
-        )
+        self.assign_role(auth_user=auth_user, role_id=role.id, user_id=account.id)
+        self.send_user_otp(phone=account.phone)
         self.send_user_verification_link(
-            object_repository=self.business_user_repository,
             user_id=str(account.id),
             verification_url=verification_url,
         )
@@ -229,93 +221,43 @@ class BusinessAccountController(UserManagementController):
         return account
 
     def verify_email(self, token: str, **kwargs) -> str:
-        try:
-            return self.verify_user_email(
-                object_repository=self.user_account_repository, token=token
-            )
-        except AppException.NotFoundException:
-            return self.verify_user_email(
-                object_repository=self.business_user_repository, token=token
-            )
+        return self.verify_user_email(token=token)
 
     def verify_phone(self, phone: str, otp: str, **kwargs) -> dict:
         try:
-            return self.verify_user_phone(
-                object_repository=self.user_account_repository, phone=phone, otp=otp
-            )
+            return self.verify_user_phone(phone=phone, otp=otp)
         except AppException.NotFoundException:
-            return self.verify_user_phone(
-                object_repository=self.business_user_repository, phone=phone, otp=otp
-            )
+            return self.verify_user_phone(phone=phone, otp=otp)
 
     def send_email_verification_link(
         self, auth_user: dict, verification_url: str
-    ) -> Union[UserAccountModel, BusinessUserModel]:
-        try:
-            return self.send_user_verification_link(
-                object_repository=self.user_account_repository,
-                user_id=auth_user.get("id"),
-                verification_url=verification_url,
-            )
-        except AppException.NotFoundException:
-            return self.send_user_verification_link(
-                object_repository=self.business_user_repository,
-                user_id=auth_user.get("id"),
-                verification_url=verification_url,
-            )
-
-    def setup_avatar(self, auth_user: dict, file: UploadFile) -> dict:
-        try:
-            return self.setup_user_avatar(
-                object_repository=self.user_account_repository,
-                user_id=auth_user.get("id"),
-                file=file,
-            )
-        except AppException.NotFoundException:
-            return self.setup_user_avatar(
-                object_repository=self.business_user_repository,
-                user_id=auth_user.get("id"),
-                file=file,
-            )
+    ) -> Union[UserAccountModel, BusinessAccountUserModel]:
+        return self.send_user_verification_link(
+            user_id=auth_user.get("id"),
+            verification_url=verification_url,
+        )
 
     def login(self, obj_data: dict) -> dict:
-        try:
-            return self.user_login(
-                object_repository=self.user_account_repository,
-                filter_param={
-                    "email": obj_data.get("email"),
-                    "type": AccountTypeEnum.business.value,
-                },
-                password=obj_data.get("password"),
-            )
-        except AppException.NotFoundException:
-            return self.user_login(
-                object_repository=self.business_user_repository,
-                filter_param={
-                    "email": obj_data.get("email"),
-                    "type": AccountTypeEnum.business.value,
-                },
-                password=obj_data.get("password"),
-            )
+        return self.user_login(
+            filter_param={
+                "email": obj_data.get("email"),
+                "type": AccountTypeEnum.business.value,
+            },
+            password=obj_data.get("password"),
+        )
 
     def refresh_token(self, obj_data: dict) -> dict:
-        try:
-            return self.refresh_access_token(
-                object_repository=self.user_account_repository,
-                user_id=obj_data.get("id"),
-                token=obj_data.get("refresh_token"),
-            )
-        except AppException.NotFoundException:
-            return self.refresh_access_token(
-                object_repository=self.business_user_repository,
-                user_id=obj_data.get("id"),
-                token=obj_data.get("refresh_token"),
-            )
+        return self.refresh_access_token(
+            user_id=obj_data.get("id"),
+            token=obj_data.get("refresh_token"),
+        )
 
-    def user_profile(self, auth_user: dict) -> BusinessUserModel:
-        return self.business_user_repository.find_by_id(obj_id=auth_user.get("id"))
+    def user_profile(self, auth_user: dict) -> BusinessAccountUserModel:
+        return self.business_account_user_repository.find_by_id(
+            obj_id=auth_user.get("id")
+        )
 
-    def admin_profile(self, auth_user: dict) -> BusinessUserModel:
+    def admin_profile(self, auth_user: dict) -> BusinessAccountUserModel:
         return self.user_account_repository.find_by_id(obj_id=auth_user.get("id"))
 
     def generate_api_key(self, auth_user: dict) -> dict:
@@ -328,109 +270,53 @@ class BusinessAccountController(UserManagementController):
         return self.toggle_user_api_key_status(user_id=auth_user.get("id"))
 
     def reset_password_request(self, email: str) -> dict:
-        try:
-            return self.reset_user_password_request(
-                object_repository=self.user_account_repository, email=email
-            )
-        except AppException.NotFoundException:
-            return self.reset_user_password_request(
-                object_repository=self.business_user_repository, email=email
-            )
+        return self.reset_user_password_request(email=email)
 
     def reset_temporal_password(self, obj_data: dict) -> dict:
-        try:
-            return self.reset_user_temporal_password(
-                object_repository=self.user_account_repository,
-                filter_params={"email": obj_data.get("email")},
-                temp_password=obj_data.get("temporal_password"),
-                new_password=obj_data.get("new_password"),
-            )
-        except AppException.NotFoundException:
-            return self.reset_user_temporal_password(
-                object_repository=self.business_user_repository,
-                filter_params={"email": obj_data.get("email")},
-                temp_password=obj_data.get("temporal_password"),
-                new_password=obj_data.get("new_password"),
-            )
+        return self.reset_user_temporal_password(
+            filter_params={"email": obj_data.get("email")},
+            temp_password=obj_data.get("temporal_password"),
+            new_password=obj_data.get("new_password"),
+        )
 
     def reset_password(self, obj_data: dict) -> dict:
-        try:
-            return self.reset_user_password(
-                object_repository=self.user_account_repository,
-                user_id=obj_data.get("id"),
-                new_password=obj_data.get("new_password"),
-                sec_code=obj_data.get("sec_code"),
-            )
-        except AppException.NotFoundException:
-            return self.reset_user_password(
-                object_repository=self.business_user_repository,
-                user_id=obj_data.get("id"),
-                new_password=obj_data.get("new_password"),
-                sec_code=obj_data.get("sec_code"),
-            )
+        return self.reset_user_password(
+            user_id=obj_data.get("id"),
+            new_password=obj_data.get("new_password"),
+            sec_code=obj_data.get("sec_code"),
+        )
 
     def change_password_request(self, auth_user: dict) -> dict:
-        try:
-            return self.change_user_password_request(
-                object_repository=self.user_account_repository,
-                user_id=auth_user.get("id"),
-            )
-        except AppException.NotFoundException:
-            return self.change_user_password_request(
-                object_repository=self.business_user_repository,
-                user_id=auth_user.get("id"),
-            )
+        return self.change_user_password_request(user_id=auth_user.get("id"))
 
     def change_password(self, auth_user: dict, obj_data: dict) -> dict:
-        try:
-            return self.change_user_password(
-                object_repository=self.user_account_repository,
-                user_id=auth_user.get("id"),
-                old_password=obj_data.get("old_password"),
-                new_password=obj_data.get("new_password"),
-                sec_code=obj_data.get("sec_code"),
-            )
-        except AppException.NotFoundException:
-            return self.change_user_password(
-                object_repository=self.business_user_repository,
-                user_id=auth_user.get("id"),
-                old_password=obj_data.get("old_password"),
-                new_password=obj_data.get("new_password"),
-                sec_code=obj_data.get("sec_code"),
-            )
+        return self.change_user_password(
+            user_id=auth_user.get("id"),
+            old_password=obj_data.get("old_password"),
+            new_password=obj_data.get("new_password"),
+            sec_code=obj_data.get("sec_code"),
+        )
 
     def deactivate_user_account(self, auth_user: dict, account_id: str) -> None:
-        self.deactivate_user(
-            object_repository=self.business_user_repository, user_id=account_id
-        )
+        self.deactivate_user(user_id=account_id)
         return None
 
     def deactivate_admin_account(self, auth_user: dict, account_id: str) -> None:
-        account = self.deactivate_user(
-            object_repository=self.user_account_repository, user_id=account_id
-        )
-        business_users: [BusinessUserModel] = self.business_user_repository.find_all(
-            filter_param={"business_id": account.id}
+        business_account = self.deactivate_user(user_id=account_id)
+        business_users: [
+            BusinessAccountUserModel
+        ] = self.business_account_user_repository.find_all(
+            filter_param={"business_id": business_account.id}
         )
         for user in business_users:
-            self.deactivate_user(
-                object_repository=self.business_user_repository, user_id=user.id
-            )
+            self.deactivate_user(user_id=user.id)
         return None
 
     def send_one_time_password(self, obj_data: dict) -> dict:
-        try:
-            return self.send_user_otp(
-                object_repository=self.user_account_repository,
-                phone=obj_data.get("phone"),
-                email=obj_data.get("email"),
-            )
-        except AppException.NotFoundException:
-            return self.send_user_otp(
-                object_repository=self.business_user_repository,
-                phone=obj_data.get("phone"),
-                email=obj_data.get("email"),
-            )
+        return self.send_user_otp(
+            phone=obj_data.get("phone"),
+            email=obj_data.get("email"),
+        )
 
     def confirm_one_time_password(self, obj_data: dict) -> dict:
         return self.confirm_user_otp(

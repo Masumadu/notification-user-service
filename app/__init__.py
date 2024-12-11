@@ -1,5 +1,4 @@
 from logging.config import dictConfig
-from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
@@ -11,14 +10,11 @@ from sqlalchemy.exc import DBAPIError
 
 from app import api
 from app.core.exceptions import AppException, AppExceptionCase, app_exception_handler
-from app.core.extensions import celery
 from app.core.log import log_config
 from app.services import RedisService
 from config import settings
 
 dictConfig(log_config())
-
-APP_ROOT = Path(__file__).parent.parent
 
 
 def create_app():
@@ -26,7 +22,7 @@ def create_app():
         title="Quantum Notification User Service",
         description="provides identity and authentication",
         version="1.0.0",
-        docs_url="/user/",
+        docs_url="/user",
         openapi_url="/user/openapi.json",
     )
     register_api_routers(app)
@@ -40,7 +36,7 @@ def register_api_routers(app: FastAPI):
 
     @app.get("/", include_in_schema=False)
     def index():
-        return RedirectResponse("/user/")
+        return RedirectResponse("/user")
 
     return None
 
@@ -77,12 +73,3 @@ def register_extensions(app: FastAPI):
         return app_exception_handler.validation_exception_handler(exc)
 
     return None
-
-
-def init_celery():
-    class ContextTask(celery.Task):
-        def __call__(self, *args, **kwargs):
-            return self.run(*args, **kwargs)
-
-    celery.Task = ContextTask
-    return celery

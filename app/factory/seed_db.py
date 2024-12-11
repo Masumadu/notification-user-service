@@ -11,7 +11,9 @@ from config import settings
 def seed_role(account_id: uuid.UUID, db_session):
     super_admin = None
     for role in AccountRoleEnum:
-        model_obj = RoleModel(name=role, created_by=account_id, updated_by=account_id)
+        model_obj = RoleModel(
+            name=role.value, created_by=account_id, updated_by=account_id
+        )
         db_session.add(model_obj)
         db_session.commit()
         db_session.refresh(model_obj)
@@ -21,7 +23,9 @@ def seed_role(account_id: uuid.UUID, db_session):
 
 
 def super_admin_account(db_session):
+    id_ = str(uuid.uuid4())
     model_obj = UserAccountModel(
+        id=id_,
         username=validate_required_field(settings.super_admin_username),
         email=validate_required_field(settings.super_admin_email),
         phone=validate_phone_number(phone_number=settings.super_admin_phone),
@@ -30,7 +34,9 @@ def super_admin_account(db_session):
         is_default=True,
         is_email_verified=True,
         is_phone_verified=True,
-        type=AccountTypeEnum.admin,
+        type=AccountTypeEnum.admin.value,
+        created_by=id_,
+        updated_by=id_,
     )
     db_session.add(model_obj)
     db_session.commit()
@@ -40,7 +46,7 @@ def super_admin_account(db_session):
 
 def assign_super_admin_role(user_id: uuid.UUID, role_id: uuid.UUID, db_session):
     model_obj = AccountRoleModel(
-        user_account_id=user_id, role_id=role_id, created_by=user_id, updated_by=user_id
+        user_id=user_id, role_id=role_id, created_by=user_id, updated_by=user_id
     )
     db_session.add(model_obj)
     db_session.commit()

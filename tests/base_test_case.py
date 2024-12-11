@@ -7,7 +7,6 @@ from app.controllers import (
     AdminAccountController,
     BusinessAccountController,
     IndividualAccountController,
-    ProjectAccountController,
     QuantumNotifyAuthController,
     RoleController,
     SystemAccountController,
@@ -16,9 +15,8 @@ from app.core.database import Base, engine, get_db_session
 from app.models import (
     AccountRoleModel,
     BusinessAccountModel,
-    BusinessUserModel,
+    BusinessAccountUserModel,
     IndividualAccountModel,
-    ProjectAccountModel,
     RoleModel,
     SystemAccountModel,
     UserAccountModel,
@@ -27,10 +25,8 @@ from app.repositories import (
     AccountRoleRepository,
     AdminAccountRepository,
     BusinessAccountRepository,
-    BusinessUserRepository,
+    BusinessAccountUserRepository,
     IndividualAccountRepository,
-    ObjectStorageLogRepository,
-    ProjectAccountRepository,
     RoleRepository,
     SystemAccountRepository,
     UserAccountRepository,
@@ -41,20 +37,17 @@ from tests.data import (
     AdminAccountTestData,
     BusinessAccountTestData,
     IndividualAccountTestData,
-    ProjectAccountTestData,
     RoleTestData,
     SystemAccountTestData,
 )
-from tests.utils import MockKeycloakAuthService, MockObjectStorage, MockSideEffects
+from tests.utils import MockKeycloakAuthService, MockSideEffects
 
 
 @pytest.mark.usefixtures("app")
 class BaseTestCase(MockSideEffects):
     @pytest.fixture
     def test_app(self, app, mocker):
-        assert (
-            settings.fastapi_config == constants.TESTING_ENVIRONMENT
-        ), "set FASTAPI_CONFIG=testing"
+        assert settings.app_env == constants.TESTING_ENVIRONMENT, "set APP_ENV=testing"
         self.access_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"  # noqa: E501
         self.refresh_token = self.access_token
         self.headers = {"Authorization": f"Bearer {self.access_token}"}
@@ -73,7 +66,6 @@ class BaseTestCase(MockSideEffects):
         self.business_account_test_data = BusinessAccountTestData()
         self.admin_account_test_data = AdminAccountTestData()
         self.account_role_test_data = AccountRoleTestData()
-        self.project_account_test_data = ProjectAccountTestData()
         self.system_account_test_data = SystemAccountTestData()
         self.user_role_model = RoleModel(**self.role_data.existing_user_role)
         self.commit_data_model(self.user_role_model)
@@ -107,10 +99,14 @@ class BaseTestCase(MockSideEffects):
             **self.business_account_test_data.existing_business
         )
         self.commit_data_model(self.business_account_model)
-        self.business_user_account_model = BusinessUserModel(
+        self.business_user_account_model = UserAccountModel(
             **self.business_account_test_data.existing_business_user
         )
         self.commit_data_model(self.business_user_account_model)
+        self.business_user_profile_model = BusinessAccountUserModel(
+            **self.business_account_test_data.existing_business_user_profile
+        )
+        self.commit_data_model(self.business_user_profile_model)
         self.business_user_account_role_model = AccountRoleModel(
             **self.account_role_test_data.existing_business_user_account_role
         )
@@ -123,10 +119,6 @@ class BaseTestCase(MockSideEffects):
             **self.account_role_test_data.existing_business_admin_account_role
         )
         self.commit_data_model(self.business_admin_account_role_model)
-        self.project_account_model = ProjectAccountModel(
-            **self.project_account_test_data.existing_project
-        )
-        self.commit_data_model(self.project_account_model)
         self.system_account_model = SystemAccountModel(
             **self.system_account_test_data.existing_system
         )
@@ -148,10 +140,7 @@ class BaseTestCase(MockSideEffects):
         self.individual_account_repository = IndividualAccountRepository()
         self.business_account_repository = BusinessAccountRepository()
         self.mock_keycloak_auth = MockKeycloakAuthService(redis_instance)
-        self.mock_object_storage = MockObjectStorage()
-        self.object_storage_log_repository = ObjectStorageLogRepository()
-        self.business_user_repository = BusinessUserRepository(redis_instance)
-        self.project_account_repository = ProjectAccountRepository(redis_instance)
+        self.business_user_repository = BusinessAccountUserRepository(redis_instance)
         self.system_account_repository = SystemAccountRepository(redis_instance)
         self.individual_account_controller = IndividualAccountController(
             user_account_repository=self.user_account_repository,
@@ -159,8 +148,6 @@ class BaseTestCase(MockSideEffects):
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,
             account_role_repository=self.account_role_repository,
-            object_storage_service=self.mock_object_storage,
-            object_storage_log_repository=self.object_storage_log_repository,
         )
         self.business_account_controller = BusinessAccountController(
             user_account_repository=self.user_account_repository,
@@ -168,9 +155,7 @@ class BaseTestCase(MockSideEffects):
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,
             account_role_repository=self.account_role_repository,
-            object_storage_service=self.mock_object_storage,
-            object_storage_log_repository=self.object_storage_log_repository,
-            business_user_repository=self.business_user_repository,
+            business_account_user_repository=self.business_user_repository,
         )
         self.admin_account_controller = AdminAccountController(
             user_account_repository=self.user_account_repository,
@@ -178,8 +163,6 @@ class BaseTestCase(MockSideEffects):
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,
             account_role_repository=self.account_role_repository,
-            object_storage_service=self.mock_object_storage,
-            object_storage_log_repository=self.object_storage_log_repository,
         )
         self.role_controller = RoleController(
             role_repository=self.role_repository,
@@ -191,28 +174,15 @@ class BaseTestCase(MockSideEffects):
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,
             account_role_repository=self.account_role_repository,
-            object_storage_service=self.mock_object_storage,
-            object_storage_log_repository=self.object_storage_log_repository,
-            project_account_repository=self.project_account_repository,
             system_account_repository=self.system_account_repository,
         )
-        self.project_account_controller = ProjectAccountController(
-            project_account_repository=self.project_account_repository,
-            user_account_repository=self.user_account_repository,
-            keycloak_auth_service=self.mock_keycloak_auth,
-            role_repository=self.role_repository,
-            account_role_repository=self.account_role_repository,
-            object_storage_service=self.mock_object_storage,
-            object_storage_log_repository=self.object_storage_log_repository,
-        )
+
         self.system_account_controller = SystemAccountController(
             system_account_repository=self.system_account_repository,
             user_account_repository=self.user_account_repository,
             keycloak_auth_service=self.mock_keycloak_auth,
             role_repository=self.role_repository,
             account_role_repository=self.account_role_repository,
-            object_storage_service=self.mock_object_storage,
-            object_storage_log_repository=self.object_storage_log_repository,
         )
 
     def setup_patches(self, mocker, **kwargs):
@@ -229,4 +199,7 @@ class BaseTestCase(MockSideEffects):
         self.jwt_decode = mocker.patch(
             "app.utils.auth.jwt.decode",
             return_value=self.mock_decode_token(str(self.super_admin_account_model.id)),
+        )
+        mocker.patch(
+            "app.controllers.user_management_controller.choices", self.random_choices
         )

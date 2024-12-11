@@ -1,56 +1,44 @@
 import uuid
 
 import sqlalchemy as sa
-from quantum_notify_auth.util import AccountRoleEnum, AccountStatusEnum, AccountTypeEnum
+from quantum_notify_auth.util import AccountRoleEnum, AccountStatusEnum
 from sqlalchemy.dialects.postgresql import JSONB
 
 from app.core.database import Base, get_db_session
-from app.utils import GUID, pwd_context
+from app.utils import pwd_context
 
 from .account_role_model import AccountRoleModel
+from .base_model import BaseModel
 from .business_account_model import BusinessAccountModel
 from .role_model import RoleModel
 
 
-class UserAccountModel(Base):
+class UserAccountModel(Base, BaseModel):
     __tablename__ = "user_accounts"
-    id = sa.Column(GUID, primary_key=True, default=uuid.uuid4)
-    username = sa.Column(sa.String, unique=True)
-    email = sa.Column(sa.String, nullable=False, unique=True, index=True)
-    phone = sa.Column(sa.String, nullable=False, unique=True, index=True)
-    _password = sa.Column("password", sa.String, nullable=False)
+    id = sa.Column(sa.UUID, primary_key=True, default=uuid.uuid4)
+    username = sa.Column(sa.String, unique=True, nullable=True)
+    email = sa.Column(sa.String, nullable=True, unique=True, index=True)
+    phone = sa.Column(sa.String, nullable=True, unique=True, index=True)
+    _password = sa.Column("password", sa.String, nullable=True)
     password_expiry = sa.Column(sa.DateTime(timezone=True))
     temporal_password = sa.Column(sa.Boolean, nullable=False, default=False)
-    avatar_id = sa.Column(sa.String)
-    auth_provider_id = sa.Column(GUID, unique=True)
-    is_email_verified = sa.Column(sa.Boolean, default=False)
-    is_phone_verified = sa.Column(sa.Boolean, default=False)
-    is_default = sa.Column(sa.Boolean, default=False)
-    api_key = sa.Column(sa.String)
+    avatar_id = sa.Column(sa.String, nullable=True)
+    auth_provider_id = sa.Column(sa.String, nullable=True, unique=True)
+    is_email_verified = sa.Column(sa.Boolean, nullable=False, default=False)
+    is_phone_verified = sa.Column(sa.Boolean, nullable=False, default=False)
+    is_default = sa.Column(sa.Boolean, nullable=False, default=False)
+    api_key = sa.Column(sa.String, nullable=True)
     api_key_enabled = sa.Column(sa.Boolean, nullable=False, default=False)
-    last_active = sa.Column(sa.DateTime)
-    type = sa.Column(sa.Enum(AccountTypeEnum, name="account_type"), nullable=False)
-    comment = sa.Column(JSONB)
-    security_token = sa.Column(sa.String)
-    security_token_expiration = sa.Column(sa.DateTime(timezone=True))
+    last_active = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    type = sa.Column(sa.String, nullable=False)
+    comment = sa.Column(JSONB, nullable=True)
+    security_token = sa.Column(sa.String, nullable=True)
+    security_token_expiration = sa.Column(sa.DateTime(timezone=True), nullable=True)
     status = sa.Column(
-        sa.Enum(AccountStatusEnum, name="account_status"),
-        default=AccountStatusEnum.inactive,
+        sa.String,
+        default=AccountStatusEnum.inactive.value,
         nullable=False,
     )
-    created_at = sa.Column(
-        sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
-    )
-    updated_by = sa.Column(GUID)
-    updated_at = sa.Column(
-        sa.DateTime(timezone=True),
-        nullable=False,
-        server_default=sa.func.now(),
-        onupdate=sa.func.now(),
-    )
-    is_deleted = sa.Column(sa.Boolean, nullable=False, default=False)
-    deleted_by = sa.Column(GUID)
-    deleted_at = sa.Column(sa.DateTime)
 
     def __repr__(self):
         return f"UserAccount({self.email})"
@@ -72,11 +60,11 @@ class UserAccountModel(Base):
         with get_db_session() as db_session:
             result = (
                 db_session.query(cls)
-                .join(AccountRoleModel, cls.id == AccountRoleModel.user_account_id)
+                .join(AccountRoleModel, cls.id == AccountRoleModel.user_id)
                 .join(RoleModel, AccountRoleModel.role_id == RoleModel.id)
                 .filter(
                     cls.is_default == True,  # noqa
-                    RoleModel.name == AccountRoleEnum.super_admin,  # noqa
+                    RoleModel.name == AccountRoleEnum.super_admin.value,  # noqa
                 )
                 .first()
             )
@@ -89,7 +77,7 @@ class UserAccountModel(Base):
                 db_session.query(cls)
                 .join(AccountRoleModel, cls.id == AccountRoleModel.user_account_id)
                 .join(RoleModel, AccountRoleModel.role_id == RoleModel.id)
-                .filter(RoleModel.name == AccountRoleEnum.super_admin)
+                .filter(RoleModel.name == AccountRoleEnum.super_admin.value)
                 .all()
             )
         return result
@@ -116,7 +104,7 @@ class UserAccountModel(Base):
             result = (
                 db_session.query(RoleModel)
                 .join(AccountRoleModel, AccountRoleModel.role_id == RoleModel.id)
-                .filter(AccountRoleModel.user_account_id == self.id)
+                .filter(AccountRoleModel.user_id == self.id)
                 .first()
             )
         return result

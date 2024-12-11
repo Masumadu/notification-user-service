@@ -1,7 +1,7 @@
 import uuid
 
 import pinject
-from fastapi import APIRouter, Depends, Request, UploadFile, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi_pagination import Page, Params
 from quantum_notify_auth.authentication import JwtAuthentication
@@ -11,7 +11,6 @@ from app.controllers import IndividualAccountController
 from app.repositories import (
     AccountRoleRepository,
     IndividualAccountRepository,
-    ObjectStorageLogRepository,
     RoleRepository,
     UserAccountRepository,
 )
@@ -33,7 +32,7 @@ from app.schema import (
     UserResetPasswordSchema,
     UserSendOtpSchema,
 )
-from app.services import KeycloakAuthService, ObjectStorageService, RedisService
+from app.services import KeycloakAuthService, RedisService
 from app.utils import AuthorizeRequest, query_responses
 from config import settings
 
@@ -48,10 +47,8 @@ obj_graph = pinject.new_object_graph(
         IndividualAccountRepository,
         RoleRepository,
         AccountRoleRepository,
-        ObjectStorageLogRepository,
         RedisService,
         KeycloakAuthService,
-        ObjectStorageService,
     ],
 )
 individual_account_controller: IndividualAccountController = obj_graph.provide(
@@ -154,21 +151,6 @@ def resend_email_verification(request: Request):
 def update_profile(payload: IndividualProfileUpdateSchema, request: Request):
     return individual_account_controller.update_profile(
         auth_user=request.state.jwt_payload, obj_data=payload.model_dump()
-    )
-
-
-@individual_account_router.patch(
-    "/profile/avatar",
-    response_model=UserAccountSchema,
-    responses=query_responses,
-    dependencies=[
-        Depends(JwtAuthentication()),
-        Depends(AuthorizeRequest(allowed_roles=[AccountRoleEnum.user.value])),
-    ],
-)
-def update_avatar(file: UploadFile, request: Request):
-    return individual_account_controller.setup_avatar(
-        auth_user=request.state.jwt_payload, file=file
     )
 
 

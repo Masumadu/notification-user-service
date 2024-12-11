@@ -14,10 +14,12 @@ class SMSNotificationHandler(NotificationHandler):
     def __init__(
         self,
         recipients: List[str],
+        type_: str,
         template_name: Union[str, None],
         metadata: Union[dict, None],
     ):
         self.recipients: list = recipients
+        self.type_ = type_
         self.template = template_name
         self.metadata = metadata if metadata else {}
         self.jinja2_environment = Jinja2Environment(
@@ -31,18 +33,19 @@ class SMSNotificationHandler(NotificationHandler):
     def send(self) -> None:
         try:
             http_request_with_exc_handler(
-                url=f"{settings.quantum_notification_server_url}/sms/api/v1/bulk",
+                url=f"{settings.notification_base_url}/send",
                 method="POST",
                 headers={
                     "Content-Type": "application/json",
-                    "X-API-KEY": settings.quantum_notification_api_key,
+                    "X-API-KEY": settings.notification_api_key,
                 },
                 json={
-                    "sender": settings.quantum_notification_sms_sender,
+                    "sender": settings.notification_sms_sender,
                     "recipients": self.recipients,
                     "message": self.message(),
+                    "type": self.type_,
                 },
-                verify=settings.quantum_notification_ssl,
+                verify=settings.notification_ssl,
             )
         except AppException.InternalServerException:
             return None

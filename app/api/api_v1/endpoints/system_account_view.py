@@ -9,7 +9,6 @@ from quantum_notify_auth.util import AccountRoleEnum, AccountTypeEnum
 from app.controllers import SystemAccountController
 from app.repositories import (
     AccountRoleRepository,
-    ObjectStorageLogRepository,
     RoleRepository,
     SystemAccountRepository,
     UserAccountRepository,
@@ -20,8 +19,9 @@ from app.schema import (
     SystemApiKeySchema,
     SystemApiKeyStatusSchema,
     UpdateSystemSchema,
+    UserAccountSchema,
 )
-from app.services import KeycloakAuthService, ObjectStorageService, RedisService
+from app.services import KeycloakAuthService, RedisService
 from app.utils import AuthorizeRequest, query_responses
 
 system_router = APIRouter()
@@ -34,11 +34,9 @@ obj_graph = pinject.new_object_graph(
         UserAccountRepository,
         RoleRepository,
         AccountRoleRepository,
-        ObjectStorageLogRepository,
         SystemAccountRepository,
         RedisService,
         KeycloakAuthService,
-        ObjectStorageService,
     ],
 )
 system_controller: SystemAccountController = obj_graph.provide(SystemAccountController)
@@ -133,7 +131,7 @@ def generate_api_key(system_id: uuid.UUID) -> dict:
 
 @system_router.get(
     "/apikey/{api_key}",
-    response_model=SystemAccountSchema,
+    response_model=UserAccountSchema,
     responses=query_responses,
     dependencies=[
         Depends(JwtAuthentication()),

@@ -24,6 +24,8 @@ class BusinessAccountTestData:
             },
             "business_nature": "string",
             "regulatory_bodies": ["string"],
+            "created_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
+            "updated_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
         }
 
     @property
@@ -33,18 +35,31 @@ class BusinessAccountTestData:
             "phone": "+233246989709",
             "email": "admin@example.com",
             "password": "P@$$w0rd",
-            "type": AccountTypeEnum.business,
+            "type": AccountTypeEnum.business.value,
+            "created_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
+            "updated_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
         }
 
     @property
     def existing_business_user(self):
         return {
             "id": "fbb59276-24e2-4704-86d1-2764d7bce6f0",
-            "business_id": self.existing_business.get("id"),
             "phone": "+233245678900",
             "email": "sampleemail@example.com",
             "password": "P@$$w0rd",
-            "type": AccountTypeEnum.business,
+            "type": AccountTypeEnum.business.value,
+            "created_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
+            "updated_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
+        }
+
+    @property
+    def existing_business_user_profile(self):
+        return {
+            "id": "fbb59276-24e2-4704-86d1-2764d7bce6f0",
+            "user_id": self.existing_business_user.get("id"),
+            "business_id": self.existing_business.get("id"),
+            "created_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
+            "updated_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
         }
 
     @property
@@ -75,7 +90,7 @@ class BusinessAccountTestData:
         return {
             "business_id": self.existing_business.get("id"),
             "email": "user@example.com",
-            "phone": "0245678900",
+            "phone": "0245678980",
             "password": "P@$$w0rd",
         }
 
@@ -109,58 +124,3 @@ class BusinessAccountTestData:
             "temporal_password": self.existing_business_admin.get("password"),
             "new_password": "N3wp@$$w0rd",
         }
-
-
-#
-#     @property
-#     def register_business(self):
-#         return {
-#             "phone": "0500000000",
-#             "email": "usser@example.com",
-#             "password": "String@123",
-#             "bus_name": "string",
-#         }
-#
-#     @property
-#     def register_admin(self):
-#         return {
-#             "username": "admin",
-#             "phone": "0500000000",
-#             "email": "usser@example.com",
-#             "password": "String@123",
-#             "first_name": "string",
-#             "last_name": "string",
-#         }
-#
-#     @property
-#     def login_admin(self):
-#         return {
-#             "username": "string1",
-#             "password": "String@12345",
-#         }
-#
-#     @property
-#     def user_login(self):
-#         return {
-#             "phone": self.existing_individual.get("phone"),
-#             "password": self.existing_individual.get("password"),
-#         }
-#
-#     @property
-#     def non_existing_user_login(self):
-#         return {"phone": "string5363", "password": "123"}
-#
-#     @property
-#     def update_individual_profile(self):
-#         return {"first_name": "string", "last_name": "string"}
-#
-#     @property
-#     def update_business_profile(self):
-#         return {"bus_name": "string", "bus_category": "string"}
-#
-#     def profile_avatar(self, file, filename):
-#         return UploadFile(
-#             file=file,
-#             filename=filename,
-#             headers={"content-type": "image/jpg"},
-#         )

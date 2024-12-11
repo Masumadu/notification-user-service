@@ -1,6 +1,3 @@
-from quantum_notify_auth.util import AccountStatusEnum, AccountTypeEnum
-
-
 class SystemAccountTestData:
     @property
     def existing_system(self):
@@ -8,9 +5,6 @@ class SystemAccountTestData:
             "id": "9b0f799e-186e-494d-a2dc-9a67009fd279",
             "name": "test syste",
             "description": "test system",
-            "type": AccountTypeEnum.system.value,
-            "is_active": True,
-            "status": AccountStatusEnum.inactive.value,
             "created_by": "9b0f799e-186e-494d-a2dc-9a67009fd279",
             "updated_by": "9b0f799e-186e-494d-a2dc-9a67009fd279",
         }

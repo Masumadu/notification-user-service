@@ -65,9 +65,7 @@ class TestAdminAccountController(BaseTestCase):
     def test_generate_api_key_bad_request(self, test_app):
         with pytest.raises(AppException.NotFoundException) as exception:
             self.admin_account_controller.generate_api_key(
-                auth_user=self.mock_decode_token(
-                    str(self.business_user_account_model.id)
-                )
+                auth_user=self.mock_decode_token(str(uuid.uuid4()))
             )
         assert exception.value.status_code == 404
 

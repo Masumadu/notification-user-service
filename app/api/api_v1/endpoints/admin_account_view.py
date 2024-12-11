@@ -10,7 +10,6 @@ from app.controllers import AdminAccountController
 from app.repositories import (
     AccountRoleRepository,
     AdminAccountRepository,
-    ObjectStorageLogRepository,
     RoleRepository,
     UserAccountRepository,
 )
@@ -29,7 +28,7 @@ from app.schema import (
     UserAuthTokenSchema,
     UserRefreshTokenSchema,
 )
-from app.services import KeycloakAuthService, ObjectStorageService, RedisService
+from app.services import KeycloakAuthService, RedisService
 from app.utils import AuthorizeRequest, query_responses
 
 admin_router = APIRouter()
@@ -45,8 +44,6 @@ obj_graph = pinject.new_object_graph(
         AccountRoleRepository,
         RedisService,
         KeycloakAuthService,
-        ObjectStorageService,
-        ObjectStorageLogRepository,
     ],
 )
 admin_account_controller: AdminAccountController = obj_graph.provide(

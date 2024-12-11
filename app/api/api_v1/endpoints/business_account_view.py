@@ -12,9 +12,8 @@ from app.controllers import BusinessAccountController
 from app.repositories import (
     AccountRoleRepository,
     BusinessAccountRepository,
-    BusinessUserRepository,
+    BusinessAccountUserRepository,
     IndividualAccountRepository,
-    ObjectStorageLogRepository,
     RoleRepository,
     UserAccountRepository,
 )
@@ -41,7 +40,7 @@ from app.schema import (
     UserResetPasswordSchema,
     UserSendOtpSchema,
 )
-from app.services import KeycloakAuthService, ObjectStorageService, RedisService
+from app.services import KeycloakAuthService, RedisService
 from app.utils import AuthorizeRequest, query_responses
 from config import settings
 
@@ -57,11 +56,9 @@ obj_graph = pinject.new_object_graph(
         BusinessAccountRepository,
         RoleRepository,
         AccountRoleRepository,
-        ObjectStorageLogRepository,
-        BusinessUserRepository,
+        BusinessAccountUserRepository,
         RedisService,
         KeycloakAuthService,
-        ObjectStorageService,
     ],
 )
 business_account_controller: BusinessAccountController = obj_graph.provide(
@@ -196,7 +193,7 @@ def create_admin_account(
 
 @business_account_router.post(
     "/{business_id}/user",
-    response_model=BusinessUserSchema,
+    response_model=UserAccountSchema,
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
     dependencies=[Depends(JwtAuthentication())],

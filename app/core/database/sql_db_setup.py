@@ -4,20 +4,18 @@ from sqlalchemy import create_engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.exceptions import AppException
 from config import settings
 
-# reminder: for establishing a connection to postgres
-engine = create_engine(
-    settings.SQLALCHEMY_DATABASE_URI,
-    pool_size=15,
-    max_overflow=5,
-    connect_args={"sslmode": "require" if settings.db_ssl else "prefer"},
-    pool_pre_ping=True,
-)
+db_uri = f"{settings.SQLALCHEMY_DATABASE_URI}?application_name={settings.app_name}"
 
-# reminder: for communicating or talking to postgres
+if settings.db_connection_pool:
+    engine = create_engine(db_uri, pool_size=15, max_overflow=5, pool_pre_ping=True)
+else:
+    engine = create_engine(db_uri, poolclass=NullPool)
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()

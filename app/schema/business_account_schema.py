@@ -4,12 +4,9 @@ from typing import List, Optional, Union
 
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
-from quantum_notify_auth.util import AccountStatusEnum, AccountTypeEnum
 from typing_extensions import Annotated
 
 from app.utils import validate_password, validate_phone_number
-
-from .role_schema import RoleSchema
 
 
 class BusinessContactPersonSchema(BaseModel):
@@ -48,24 +45,14 @@ class BusinessUpdateSchema(BaseModel):
 
 class BusinessUserSchema(BaseModel):
     id: uuid.UUID
+    user_id: uuid.UUID
     business_id: uuid.UUID
-    email: EmailStr
-    phone: str
-    avatar_id: Optional[str]
-    auth_provider_id: Optional[uuid.UUID]
-    is_email_verified: bool
-    is_phone_verified: bool
-    last_active: Optional[datetime]
-    type: Optional[AccountTypeEnum]
-    comment: Optional[dict]
-    status: AccountStatusEnum
     created_at: datetime
     updated_by: Optional[uuid.UUID]
     updated_at: datetime
     is_deleted: bool
     deleted_by: Optional[uuid.UUID]
     deleted_at: Optional[datetime]
-    role: Union[RoleSchema, None]
 
     class Config:
         from_attributes = True

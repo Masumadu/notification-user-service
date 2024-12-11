@@ -1,7 +1,6 @@
 from .admin_account_controller import AdminAccountController
 from .business_account_controller import BusinessAccountController
 from .Individual_account_controller import IndividualAccountController
-from .project_account_controller import ProjectAccountController
 from .quantum_notify_auth_controller import QuantumNotifyAuthController
 from .role_controller import RoleController
 from .system_account_controller import SystemAccountController

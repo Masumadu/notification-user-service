@@ -10,7 +10,9 @@ class IndividualAccountTestData:
             "phone": "+233570000000",
             "email": "individual@example.com",
             "password": "String@123",
-            "type": AccountTypeEnum.individual,
+            "type": AccountTypeEnum.individual.value,
+            "created_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
+            "updated_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
         }
 
     @property

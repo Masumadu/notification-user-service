@@ -11,8 +11,6 @@ from app.utils import validate_password, validate_phone_number
 class AdminProfileSchema(BaseModel):
     first_name: str
     last_name: str
-    other_email: Optional[EmailStr]
-    other_phone: Optional[str]
 
     class Config:
         from_attributes = True
@@ -35,8 +33,6 @@ class AdminLoginSchema(BaseModel):
 class AdminProfileUpdateSchema(BaseModel):
     first_name: Optional[str]
     last_name: Optional[str]
-    other_email: Optional[EmailStr]
-    other_phone: Optional[Annotated[str, BeforeValidator(validate_phone_number)]]
 
 
 class AdminPasswordRequestSchema(BaseModel):

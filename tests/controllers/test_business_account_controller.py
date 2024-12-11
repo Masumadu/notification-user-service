@@ -1,4 +1,3 @@
-import tempfile
 import uuid
 
 import pytest
@@ -6,8 +5,7 @@ from fastapi_pagination import Page, Params
 from quantum_notify_auth.util import AccountStatusEnum
 
 from app.core.exceptions import AppException
-from app.models import BusinessAccountModel, BusinessUserModel, UserAccountModel
-from config import settings
+from app.models import BusinessAccountModel, BusinessAccountUserModel, UserAccountModel
 from tests.base_test_case import BaseTestCase
 
 
@@ -37,7 +35,7 @@ class TestBusinessAccountController(BaseTestCase):
         assert result
         assert isinstance(result, Page)
         assert isinstance(result.items, list)
-        assert all([isinstance(obj, BusinessUserModel) for obj in result.items])
+        assert all([isinstance(obj, BusinessAccountUserModel) for obj in result.items])
 
     @pytest.mark.controller
     def test_register(self, test_app):
@@ -168,7 +166,7 @@ class TestBusinessAccountController(BaseTestCase):
             auth_user=self.mock_decode_token(str(self.business_admin_account_model.id)),
         )
         assert result
-        assert isinstance(result, BusinessUserModel)
+        assert isinstance(result, UserAccountModel)
 
     @pytest.mark.controller
     def test_create_user_account_notfound_exc(self, test_app):
@@ -206,7 +204,7 @@ class TestBusinessAccountController(BaseTestCase):
         )
         result = self.business_account_controller.verify_phone(
             phone=self.business_user_account_model.phone,
-            otp=settings.master_otp_code,
+            otp=self.random_choices(),
         )
         assert result
         assert isinstance(result, dict)
@@ -218,7 +216,7 @@ class TestBusinessAccountController(BaseTestCase):
                 obj_data={"phone": self.business_user_account_model.phone}
             )
             self.business_account_controller.verify_phone(
-                phone="0245670098", otp=settings.master_otp_code
+                phone="0245670098", otp=self.random_choices()
             )
         assert exception.value.status_code == 404
 
@@ -229,7 +227,7 @@ class TestBusinessAccountController(BaseTestCase):
             verification_url="http",
         )
         assert result
-        assert isinstance(result, BusinessUserModel)
+        assert isinstance(result, UserAccountModel)
 
     @pytest.mark.controller
     def test_send_verification_link_account_notfound_exc(self, test_app):
@@ -239,53 +237,6 @@ class TestBusinessAccountController(BaseTestCase):
                 verification_url="http",
             )
         assert exception.value.status_code == 404
-
-    @pytest.mark.controller
-    def test_setup_avatar(self, test_app):
-        with tempfile.NamedTemporaryFile(delete=False) as temp_file:
-            temp_file.write("data".encode("utf-8"))
-            result = self.business_account_controller.setup_avatar(
-                auth_user=self.mock_decode_token(
-                    str(self.business_admin_account_model.id)
-                ),
-                file=self.business_account_test_data.avatar(
-                    file=temp_file, filename="testing.jpg"
-                ),
-            )
-
-        assert result
-        assert isinstance(result, UserAccountModel)
-
-    @pytest.mark.controller
-    def test_setup_avatar_invalid_file_ext(self, test_app):
-        with pytest.raises(AppException.BadRequestException) as exception:
-            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
-                temp_file.write("data".encode("utf-8"))
-                self.business_account_controller.setup_avatar(
-                    auth_user=self.mock_decode_token(
-                        str(self.business_admin_account_model.id)
-                    ),
-                    file=self.business_account_test_data.avatar(
-                        file=temp_file, filename="testing.pdf"
-                    ),
-                )
-        assert exception.value.status_code == 400
-
-    @pytest.mark.controller
-    def test_setup_avatar_invalid_file_size(self, test_app):
-        with pytest.raises(AppException.BadRequestException) as bad_request:
-            with tempfile.NamedTemporaryFile(delete=False) as temp_file:
-                data = b"\x00" * 1024 * 1024 * 6
-                temp_file.write(data)
-                self.business_account_controller.setup_avatar(
-                    auth_user=self.mock_decode_token(
-                        str(self.business_account_model.id)
-                    ),
-                    file=self.business_account_test_data.avatar(
-                        file=temp_file, filename="testing.jpg"
-                    ),
-                )
-        assert bad_request.value.status_code == 400
 
     @pytest.mark.controller
     def test_login(self, test_app):
@@ -348,10 +299,10 @@ class TestBusinessAccountController(BaseTestCase):
     @pytest.mark.controller
     def test_user_profile(self, test_app):
         result = self.business_account_controller.user_profile(
-            auth_user=self.mock_decode_token(self.business_user_account_model.id)
+            auth_user=self.mock_decode_token(self.business_user_profile_model.id)
         )
         assert result
-        assert isinstance(result, BusinessUserModel)
+        assert isinstance(result, BusinessAccountUserModel)
 
     @pytest.mark.controller
     def test_user_profile_notfound_exc(self, test_app):
@@ -389,9 +340,7 @@ class TestBusinessAccountController(BaseTestCase):
     def test_generate_api_key_bad_request(self, test_app):
         with pytest.raises(AppException.NotFoundException) as exception:
             self.business_account_controller.generate_api_key(
-                auth_user=self.mock_decode_token(
-                    str(self.business_user_account_model.id)
-                )
+                auth_user=self.mock_decode_token(str(uuid.uuid4()))
             )
         assert exception.value.status_code == 404
 
@@ -499,7 +448,7 @@ class TestBusinessAccountController(BaseTestCase):
         otp_confirmation = self.business_account_controller.confirm_one_time_password(
             obj_data={
                 "id": str(self.business_admin_account_model.id),
-                "otp_code": settings.master_otp_code,
+                "otp_code": self.random_choices(),
             }
         )
         result = self.business_account_controller.reset_password(
@@ -533,7 +482,7 @@ class TestBusinessAccountController(BaseTestCase):
             self.business_account_controller.confirm_one_time_password(
                 obj_data={
                     "id": str(self.business_user_account_model.id),
-                    "otp_code": settings.master_otp_code,
+                    "otp_code": self.random_choices(),
                 }
             )
             self.business_account_controller.reset_password(
@@ -581,7 +530,7 @@ class TestBusinessAccountController(BaseTestCase):
         otp_confirmation = self.business_account_controller.confirm_one_time_password(
             obj_data={
                 "id": str(self.business_user_account_model.id),
-                "otp_code": settings.master_otp_code,
+                "otp_code": self.random_choices(),
             }
         )
         result = self.business_account_controller.change_password(
@@ -605,7 +554,7 @@ class TestBusinessAccountController(BaseTestCase):
         otp_confirmation = self.business_account_controller.confirm_one_time_password(
             obj_data={
                 "id": self.business_user_account_model.id,
-                "otp_code": settings.master_otp_code,
+                "otp_code": self.random_choices(),
             }
         )
         with pytest.raises(AppException.BadRequestException) as exception:
@@ -711,7 +660,7 @@ class TestBusinessAccountController(BaseTestCase):
         )
         result = self.business_account_controller.confirm_one_time_password(
             obj_data={
-                "otp_code": settings.master_otp_code,
+                "otp_code": self.random_choices(),
                 "id": self.business_admin_account_model.id,
             }
         )

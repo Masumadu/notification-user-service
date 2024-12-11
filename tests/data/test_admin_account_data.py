@@ -10,8 +10,10 @@ class AdminAccountTestData:
             "phone": "+233249000001",
             "email": "superadmin@example.com",
             "password": "String@12345",
-            "type": AccountTypeEnum.admin,
+            "type": AccountTypeEnum.admin.value,
             "is_default": True,
+            "created_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
+            "updated_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
         }
 
     @property
@@ -39,7 +41,5 @@ class AdminAccountTestData:
         return {
             "first_name": "string",
             "last_name": "string",
-            "other_phone": "0249000001",
-            "other_email": "admin@example.com",
             "user_id": self.existing_super_admin.get("id"),
         }
