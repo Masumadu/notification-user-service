@@ -35,7 +35,7 @@ class BusinessAccountTestData:
             "phone": "+233246989709",
             "email": "admin@example.com",
             "password": "P@$$w0rd",
-            "type": AccountTypeEnum.business.value,
+            "type": AccountTypeEnum.business_account_user.value,
             "created_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
             "updated_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
         }
@@ -47,7 +47,7 @@ class BusinessAccountTestData:
             "phone": "+233245678900",
             "email": "sampleemail@example.com",
             "password": "P@$$w0rd",
-            "type": AccountTypeEnum.business.value,
+            "type": AccountTypeEnum.business_account_user.value,
             "created_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
             "updated_by": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
         }
