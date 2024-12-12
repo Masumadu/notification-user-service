@@ -22,11 +22,18 @@ class BaseConfig(BaseSettings):
     super_admin_password: str = ""
     super_admin_phone: str = ""
     maintainer_mail_address: str = ""
-    # database configuration
-    db_uri: str = ""
+    # database server configuration
+    db_host: str = ""
+    db_user: str = ""
+    db_password: str = ""
+    db_name: str = ""
+    db_port: int = 5432
+    db_ssl: bool = True
     db_connection_pool: bool = True
     # redis server configuration
-    redis_uri: str = ""
+    redis_server: str = ""
+    redis_port: int = 6379
+    redis_password: str = ""
     # mail server configuration
     mail_server: str = ""
     mail_server_port: str = ""
@@ -51,7 +58,13 @@ class BaseConfig(BaseSettings):
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa
-        return self.db_uri
+        return "postgresql+psycopg2://{db_user}:{password}@{host}:{port}/{db_name}".format(  # noqa
+            db_user=self.db_user,
+            host=self.db_host,
+            password=self.db_password,
+            port=self.db_port,
+            db_name=self.db_name,
+        )
 
     class Config:
         env_file = ".env"
@@ -71,11 +84,22 @@ class ProductionConfig(BaseConfig):
 
 
 class TestingConfig(BaseConfig):
-    test_db_uri: str = ""
+    test_db_host: str = ""
+    test_db_user: str = ""
+    test_db_password: str = ""
+    test_db_name: str = ""
+    test_db_port: str = ""
+    db_ssl: bool = False
 
     @property
     def SQLALCHEMY_DATABASE_URI(self):  # noqa
-        return self.test_db_uri
+        return "postgresql+psycopg2://{db_user}:{password}@{host}:{port}/{db_name}".format(  # noqa
+            db_user=self.test_db_user,
+            host=self.test_db_host,
+            password=self.test_db_password,
+            port=self.test_db_port,
+            db_name=self.test_db_name,
+        )
 
 
 def get_settings():

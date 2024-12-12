@@ -241,7 +241,7 @@ class BusinessAccountController(UserManagementController):
         return self.user_login(
             filter_param={
                 "email": obj_data.get("email"),
-                "type": AccountTypeEnum.business.value,
+                "type": AccountTypeEnum.business_account_user.value,
             },
             password=obj_data.get("password"),
         )
