@@ -102,7 +102,7 @@ def register_account(payload: IndividualRegistrationSchema, request: Request):
     )
     return individual_account_controller.register(
         obj_data=payload.model_dump(),
-        verification_url=f"{host_uri}/user/api/v1/users/verify/email",
+        verification_url=f"{host_uri}{individual_account_base_url}/verify/email",
     )
 
 
@@ -135,7 +135,7 @@ def resend_email_verification(request: Request):
     )
     return individual_account_controller.send_verification_link(
         auth_user=request.state.jwt_payload,
-        verification_url=f"{host_uri}/user/api/v1/account/individual/verify/email",
+        verification_url=f"{host_uri}{individual_account_base_url}/verify/email",
     )
 
 
