@@ -53,8 +53,8 @@ jobs:
           gcr.io/kaniko-project/executor:debug \
           --context=/workspace \
           --dockerfile=/workspace/Dockerfile \
-          --build-arg username=${{ secrets.GIT_USERNAME }} \
-          --build-arg token=${{ secrets.GIT_TOKEN }} \
+          --build-arg username=${{ secrets.USERNAME }} \
+          --build-arg token=${{ secrets.TOKEN }} \
           --destination=ghcr.io/blueray-automation/quantum-notification-user-service:$CI_TAG \
           --cache=true \
           --cache-dir=/cache \
