@@ -61,11 +61,11 @@ jobs:
         docker buildx build \
           --platform linux/amd64,linux/arm64 \
           --output "type=registry,push=true" \
-          --cache-to=type=registry,ref=ghcr.io/blueray-automation/quantum-notification-user-service:cache,mode=max \
-          --cache-from=type=registry,ref=ghcr.io/blueray-automation/quantum-notification-user-service:cache \
+          --cache-to=type=registry,ref=privatedr.quantumgroupgh.com/quantum-notification-user-service:cache,mode=max \
+          --cache-from=type=registry,ref=privatedr.quantumgroupgh.com/quantum-notification-user-service:cache \
           --build-arg username=${{ secrets.USERNAME }} \
           --build-arg token=${{ secrets.TOKEN }} \
           --build-arg repo=${{ secrets.REPO }} \
-          -t ghcr.io/blueray-automation/quantum-notification-user-service:$CI_TAG \
-          -t ghcr.io/blueray-automation/quantum-notification-user-service:latest \
+          -t privatedr.quantumgroupgh.com/quantum-notification-user-service:$CI_TAG \
+          -t privatedr.quantumgroupgh.com/quantum-notification-user-service:latest \
           .
