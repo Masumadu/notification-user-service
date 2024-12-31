@@ -47,10 +47,12 @@ jobs:
     
     
     - name: Docker Login to Private Registry
+      if: github.ref_name == 'develop'
       run: |
         echo "${{ secrets.CI_REGISTRY_PASSWORD }}" | docker login privatedr.quantumgroupgh.com -u ${{ secrets.CI_REGISTRY_USER }} --password-stdin
     
     - name: Build and Push Docker Image with Buildx
+      if: github.ref_name == 'develop'
       run: |
         export SEMVER_VERSION=$(printf "0.3.%s" ${{ github.run_id }})
         export BRANCH_NAME=$(echo ${{ github.ref_name }} | tr / -)
