@@ -72,6 +72,7 @@ class RoleController(Notifier):
             obj_data={
                 "email": mail_addresses,
                 "template_name": "new_super_admin.html",
+                "type": "alert",
                 "metadata": {
                     "assignee_email": assignee.email,
                     "assigner_email": assigner.email,
