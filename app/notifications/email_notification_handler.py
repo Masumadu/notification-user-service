@@ -35,7 +35,7 @@ class EmailNotificationHandler(NotificationHandler):
     def send(self) -> None:
         try:
             http_request_with_exc_handler(
-                url=f"{settings.notification_base_url}/email/api/v1/gateway/send",
+                url=f"{settings.notification_base_url}/email/gateway/api/v1/send",
                 method="POST",
                 headers={
                     "Content-Type": "application/json",
