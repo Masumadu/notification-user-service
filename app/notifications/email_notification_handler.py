@@ -42,7 +42,7 @@ class EmailNotificationHandler(NotificationHandler):
                     "X-API-KEY": settings.notification_api_key,
                 },
                 json={
-                    "sender": settings.default_mail_sender_address,
+                    "sender": settings.notification_email_sender,
                     "type": self.type_,
                     "subject": self.metadata.get("subject"),
                     "recipients": self._recipients(),
