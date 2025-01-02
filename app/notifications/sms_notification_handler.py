@@ -14,12 +14,12 @@ class SMSNotificationHandler(NotificationHandler):
     def __init__(
         self,
         recipients: List[str],
-        type_: str,
         template_name: Union[str, None],
         metadata: Union[dict, None],
+        type_: Union[str, None] = None,
     ):
         self.recipients: list = recipients
-        self.type_ = type_
+        self.type_ = type_ or "generic"
         self.template = template_name
         self.metadata = metadata if metadata else {}
         self.jinja2_environment = Jinja2Environment(

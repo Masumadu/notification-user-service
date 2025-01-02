@@ -209,7 +209,6 @@ class BusinessAccountController(UserManagementController):
         self._send_email(
             obj_data={
                 "email": account.email,
-                "type": "credential",
                 "template_name": "account_temporal_password.html",
                 "metadata": {
                     "user_id": str(account.id),

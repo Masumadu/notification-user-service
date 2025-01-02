@@ -116,7 +116,6 @@ class UserManagementController(RoleController):
             obj_data={
                 "email": user.email,
                 "template_name": "email_verification.html",
-                "type": "verification",
                 "metadata": {
                     "user_id": str(user.id),
                     "email": user.email,
@@ -268,7 +267,6 @@ class UserManagementController(RoleController):
                 obj_data={
                     "email": user.email,
                     "template_name": "account_password_reset.html",
-                    "type": "credential",
                     "metadata": {
                         "user_id": str(user.id),
                         "email": user.email,
@@ -306,7 +304,6 @@ class UserManagementController(RoleController):
                 obj_data={
                     "email": user.email,
                     "template_name": "account_password_reset.html",
-                    "type": "credential",
                     "metadata": {
                         "user_id": str(user.id),
                         "email": user.email,
@@ -325,7 +322,6 @@ class UserManagementController(RoleController):
                 obj_data={
                     "email": user.email,
                     "template_name": "account_deactivation.html",
-                    "type": "deactivation",
                     "metadata": {
                         "user_id": str(user.id),
                         "email": user.email,
@@ -371,7 +367,6 @@ class UserManagementController(RoleController):
             obj_data={
                 "phone": phone_number,
                 "template_name": "account_otp_code.txt",
-                "type": "otp",
                 "metadata": {
                     "user_id": user_id,
                     "otp": otp_code,
@@ -387,7 +382,6 @@ class UserManagementController(RoleController):
             obj_data={
                 "email": email,
                 "template_name": "account_otp_code.html",
-                "type": "otp",
                 "metadata": {
                     "user_id": user_id,
                     "email": email,
@@ -447,7 +441,6 @@ class UserManagementController(RoleController):
         self.notify(
             SMSNotificationHandler(
                 recipients=[obj_data.get("phone")],
-                type_=obj_data.get("type"),
                 template_name=obj_data.get("template_name"),
                 metadata=obj_data.get("metadata"),
             )

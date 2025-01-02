@@ -104,9 +104,7 @@ class AdminAccountController(UserManagementController):
         self.notify(
             EmailNotificationHandler(
                 recipients=[user_account.email],
-                type_="credential",
                 template_name="account_temporal_password.html",
-                plain_text=None,
                 metadata={
                     "user_id": str(user_account.id),
                     "username": user_account.username,

@@ -72,7 +72,6 @@ class RoleController(Notifier):
             obj_data={
                 "email": mail_addresses,
                 "template_name": "new_super_admin.html",
-                "type": "alert",
                 "metadata": {
                     "assignee_email": assignee.email,
                     "assigner_email": assigner.email,
@@ -85,7 +84,6 @@ class RoleController(Notifier):
         self.notify(
             EmailNotificationHandler(
                 recipients=obj_data.get("email"),
-                type_=obj_data.get("type"),
                 template_name=obj_data.get("template_name"),
                 metadata=obj_data.get("metadata"),
             )

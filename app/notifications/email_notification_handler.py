@@ -14,13 +14,13 @@ class EmailNotificationHandler(NotificationHandler):
     def __init__(
         self,
         recipients: Union[str, List[str]],
-        type_: str,
         template_name: Union[str, None],
         metadata: Union[dict, None],
         plain_text: str = None,
+        type_: str = None,
     ):
         self.recipients: list = recipients
-        self.type_ = type_
+        self.type_ = type_ or "generic"
         self.template = template_name
         self.plain_text = plain_text
         self.metadata = metadata if metadata else {}
