@@ -89,7 +89,7 @@ class UserAccountModel(Base, BaseModel):
             return db_session.query(cls).filter(cls.id == account_id).first()
 
     @property
-    def profile(self):
+    def business(self):
         with get_db_session() as db_session:
             result = (
                 db_session.query(BusinessAccountModel)

@@ -26,13 +26,6 @@ from .individual_account_schema import (
     IndividualRegistrationSchema,
     IndividualSchema,
 )
-from .project_account_schema import (
-    AddProjectSchema,
-    ProjectAccountSchema,
-    ProjectApiKeySchema,
-    ProjectApiKeyStatusSchema,
-    UpdateProjectSchema,
-)
 from .role_schema import AssignAccountRoleSchema, CreateRoleSchema, RoleSchema
 from .system_account_schema import (
     AddSystemSchema,

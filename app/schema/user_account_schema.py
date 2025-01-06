@@ -26,7 +26,7 @@ class UserAccountSchema(BaseModel):
     type: Optional[AccountTypeEnum]
     comment: Optional[dict]
     status: AccountStatusEnum
-    profile: Union[BusinessSchema, None]
+    business: Union[BusinessSchema, None]
     role: Union[RoleSchema, None]
     created_at: datetime
     updated_by: Optional[uuid.UUID]
