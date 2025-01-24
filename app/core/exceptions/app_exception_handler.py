@@ -2,7 +2,9 @@ from fastapi import status
 from fastapi.responses import JSONResponse
 
 
-def exception_message(error: str, message: str, status_code: int):
+def exception_message(
+    error: str, message: str, status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
+):
     """
     Exception message returned by the application when an error occurs
     :param error: the type error type

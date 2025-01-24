@@ -1,47 +1,43 @@
-import redis
+from fastapi.logger import logger
 from redis.exceptions import RedisError
 
-from app.core.exceptions import HTTPException
+from app.core.exceptions import exception_message
 from app.core.service_interfaces import CacheServiceInterface
+from app.providers import RedisGenericProvider, RedisSentinelProvider
 from config import settings
-
-redis_conn = redis.Redis(
-    host=settings.redis_server,
-    port=settings.redis_port,
-    db=0,
-    password=f"{settings.redis_password}",
-    decode_responses=True,
-)
 
 
 class RedisService(CacheServiceInterface):
+    def __init__(self):
+        if settings.redis_sentinel:
+            self.redis = RedisSentinelProvider()
+        else:
+            self.redis = RedisGenericProvider()
+
     def set(self, name: str, value: str, ex: int = None):
         try:
-            redis_conn.set(name=self.stringify(name), value=value, ex=ex)
+            self.redis.set(name, value, ex)
+            return True
         except RedisError as exc:
-            raise HTTPException(
-                status_code=500, error_message=str(exc), context=f"RedisError({exc})"
-            )
+            logger.critical(msg=exception_message(error="RedisError", message=str(exc)))
+            return False
 
     def get(self, name: str):
         try:
-            data = redis_conn.get(self.stringify(name))
+            data = self.redis.get(self.stringify(name))
             return data if data else None
         except RedisError as exc:
-            raise HTTPException(
-                status_code=500, error_message=str(exc), context=f"RedisError({exc})"
-            )
+            logger.critical(msg=exception_message(error="RedisError", message=str(exc)))
+            return False
 
     def delete(self, name: str):
         try:
-            redis_conn.delete(self.stringify(name))
+            self.redis.delete(self.stringify(name))
+            return True
         except RedisError as exc:
-            raise HTTPException(
-                status_code=500, error_message=str(exc), context=f"RedisError({exc})"
-            )
+            logger.critical(msg=exception_message(error="RedisError", message=str(exc)))
+            return False
 
     # noinspection PyMethodMayBeStatic
     def stringify(self, key: str):
-        if not isinstance(key, str):
-            return str(key)
-        return key
+        return str(key) if not isinstance(key, str) else key

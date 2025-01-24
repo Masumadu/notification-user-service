@@ -187,7 +187,7 @@ class BaseTestCase(MockSideEffects):
 
     def setup_patches(self, mocker, **kwargs):
         self.redis = mocker.patch(
-            "app.services.redis_service.redis_conn",
+            "app.services.redis_service.RedisService",
             fakeredis.FakeStrictRedis(decode_responses=True),
         )
         mocker.patch(

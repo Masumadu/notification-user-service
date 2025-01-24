@@ -34,6 +34,9 @@ class BaseConfig(BaseSettings):
     redis_server: str = ""
     redis_port: int = 6379
     redis_password: str = ""
+    redis_sentinel: str = ""
+    redis_sentinel_master: str = ""
+    redis_sentinel_timeout: float = 0.1
     # mail server configuration
     mail_server: str = ""
     mail_server_port: str = ""
