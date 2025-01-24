@@ -16,10 +16,8 @@ class SMSNotificationHandler(NotificationHandler):
         recipients: List[str],
         template_name: Union[str, None],
         metadata: Union[dict, None],
-        type_: Union[str, None] = None,
     ):
         self.recipients: list = recipients
-        self.type_ = type_ or "generic"
         self.template = template_name
         self.metadata = metadata if metadata else {}
         self.jinja2_environment = Jinja2Environment(
@@ -43,7 +41,7 @@ class SMSNotificationHandler(NotificationHandler):
                     "sender": settings.notification_sms_sender,
                     "recipients": self.recipients,
                     "message": self.message(),
-                    "type": self.type_,
+                    "priority": "high",
                 },
                 verify=settings.notification_ssl,
             )

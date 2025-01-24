@@ -17,10 +17,8 @@ class EmailNotificationHandler(NotificationHandler):
         template_name: Union[str, None],
         metadata: Union[dict, None],
         plain_text: str = None,
-        type_: str = None,
     ):
         self.recipients: list = recipients
-        self.type_ = type_ or "generic"
         self.template = template_name
         self.plain_text = plain_text
         self.metadata = metadata if metadata else {}
@@ -43,7 +41,7 @@ class EmailNotificationHandler(NotificationHandler):
                 },
                 json={
                     "sender": settings.notification_email_sender,
-                    "type": self.type_,
+                    "priority": "high",
                     "subject": self.metadata.get("subject"),
                     "recipients": self._recipients(),
                     "html_body": self.html_text(),
