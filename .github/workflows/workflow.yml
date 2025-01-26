@@ -24,6 +24,7 @@ jobs:
         echo "Logging in Github Container Registry..."
         echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
         echo "Logging in Private Registry..."
+        echo "${{ secrets.CI_REGISTRY_PASSWORD }}" | docker login privatedr.quantumgroupgh.com -u ${{ secrets.CI_REGISTRY_USER }} --password-stdin
     
 
     - name: Build and Push Docker Image with Buildx
