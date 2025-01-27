@@ -35,6 +35,7 @@ class RedisSentinelProvider(CacheServiceInterface):
             [tuple(sentinel.split(":")) for sentinel in self.sentinels],
             sentinel_kwargs={"password": self.password},
             socket_timeout=settings.redis_sentinel_timeout,
+            decode_responses=True,
         )
 
     def set(self, name: str, value: str, ex: int = None):
