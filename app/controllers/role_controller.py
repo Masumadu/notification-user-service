@@ -1,4 +1,4 @@
-from quantum_notify_auth.util import AccountRoleEnum
+from quantum_notify_auth.constants import AccountRoleEnum
 
 from app.core.notifications import Notifier
 from app.models import UserAccountModel

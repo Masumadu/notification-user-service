@@ -1,7 +1,7 @@
 from fastapi.logger import logger
+from quantum_notify_auth.exceptions import exception_message
 from redis.exceptions import RedisError
 
-from app.core.exceptions import exception_message
 from app.core.service_interfaces import CacheServiceInterface
 from app.providers import RedisGenericProvider, RedisSentinelProvider
 from config import settings

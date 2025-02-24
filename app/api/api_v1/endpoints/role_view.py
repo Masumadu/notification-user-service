@@ -3,8 +3,8 @@ from typing import List
 
 import pinject
 from fastapi import APIRouter, Depends, Request
-from quantum_notify_auth.authentication import JwtAuthentication
-from quantum_notify_auth.util import AccountRoleEnum, AccountTypeEnum
+from quantum_notify_auth.auth.authentication import JwtAuthentication
+from quantum_notify_auth.constants import AccountRoleEnum, AccountTypeEnum
 
 from app.controllers import RoleController
 from app.repositories import AccountRoleRepository, RoleRepository, UserAccountRepository

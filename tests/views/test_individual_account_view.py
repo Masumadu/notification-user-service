@@ -74,7 +74,7 @@ class TestIndividualView(BaseTestCase):
     def test_resend_verification_link(self, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(
                     id=str(self.individual_account_model.id)
                 ),
@@ -92,7 +92,7 @@ class TestIndividualView(BaseTestCase):
     def test_update_profile(self, mocker, test_app):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(
                     id=str(self.individual_account_model.id)
                 ),
@@ -142,7 +142,7 @@ class TestIndividualView(BaseTestCase):
     def test_individual_account(self, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(id=self.individual_account_model.id),
             )
             response = test_client.get(
@@ -158,7 +158,7 @@ class TestIndividualView(BaseTestCase):
     def test_generate_api_key(self, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(id=self.individual_account_model.id),
             )
             response = test_client.get(
@@ -174,7 +174,7 @@ class TestIndividualView(BaseTestCase):
     def test_get_account_by_apikey(self, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(id=self.individual_account_model.id),
             )
             api_key = test_app.get(
@@ -194,7 +194,7 @@ class TestIndividualView(BaseTestCase):
     def test_toggle_api_key_status(self, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(id=self.individual_account_model.id),
             )
             test_client.get(
@@ -259,7 +259,7 @@ class TestIndividualView(BaseTestCase):
     def test_change_password_request(self, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(id=self.individual_account_model.id),
             )
             response = test_client.get(
@@ -276,7 +276,7 @@ class TestIndividualView(BaseTestCase):
     def test_change_password(self, mock_change_password, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(id=self.individual_account_model.id),
             )
             mock_change_password.return_value = self.mock_keycloak_auth.change_password()

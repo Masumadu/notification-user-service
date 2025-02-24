@@ -77,7 +77,7 @@ class TestAdminAccountView(BaseTestCase):
     def test_generate_api_key(self, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(
                     id=str(self.super_admin_account_model.id)
                 ),
@@ -95,7 +95,7 @@ class TestAdminAccountView(BaseTestCase):
     def test_toggle_api_key_status(self, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(
                     id=str(self.super_admin_account_model.id)
                 ),

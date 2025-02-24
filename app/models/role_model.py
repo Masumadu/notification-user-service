@@ -1,7 +1,7 @@
 import uuid
 
 import sqlalchemy as sa
-from quantum_notify_auth.util import AccountRoleEnum
+from quantum_notify_auth.constants import AccountRoleEnum
 
 from app.core.database import Base, get_db_session
 

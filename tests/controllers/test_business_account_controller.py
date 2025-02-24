@@ -2,9 +2,9 @@ import uuid
 
 import pytest
 from fastapi_pagination import Page, Params
-from quantum_notify_auth.util import AccountStatusEnum
+from quantum_notify_auth.constants import AccountStatusEnum
+from quantum_notify_auth.exceptions import AppException
 
-from app.core.exceptions import AppException
 from app.models import BusinessAccountModel, BusinessAccountUserModel, UserAccountModel
 from tests.base_test_case import BaseTestCase
 
@@ -191,7 +191,7 @@ class TestBusinessAccountController(BaseTestCase):
     def test_verify_email_account_notfound_exc(self, test_app, mocker):
         with pytest.raises(AppException.NotFoundException) as exception:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(id=str(uuid.uuid4())),
             )
             self.business_account_controller.verify_email(token=self.access_token)

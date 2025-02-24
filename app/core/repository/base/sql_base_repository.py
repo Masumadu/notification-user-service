@@ -3,13 +3,13 @@ from typing import Dict, List, Union
 import sqlalchemy as sa
 from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
+from quantum_notify_auth.constants import SortOrderEnum
+from quantum_notify_auth.exceptions import AppException
 from sqlalchemy import inspect
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Query
 
-from app.constants import SortOrderEnum
 from app.core.database import Base, get_db_session
-from app.core.exceptions import AppException
 
 from .crud_repository_interface import CRUDRepositoryInterface
 

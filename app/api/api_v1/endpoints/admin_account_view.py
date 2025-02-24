@@ -3,8 +3,8 @@ import uuid
 import pinject
 from fastapi import APIRouter, Depends, Request, status
 from fastapi_pagination import Page, Params
-from quantum_notify_auth.authentication import JwtAuthentication
-from quantum_notify_auth.util import AccountRoleEnum
+from quantum_notify_auth.auth.authentication import JwtAuthentication
+from quantum_notify_auth.constants import AccountRoleEnum
 
 from app.controllers import AdminAccountController
 from app.repositories import (

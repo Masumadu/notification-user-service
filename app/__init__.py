@@ -6,15 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi_pagination import add_pagination
 from quantum_notify_auth import QuantumNotifyAuth
+from quantum_notify_auth.exceptions import AppExceptionCase, app_exception_handler
+from quantum_notify_auth.log import log_config
 from sqlalchemy.exc import DBAPIError
 
 from app import api
-from app.core.exceptions import AppException, AppExceptionCase, app_exception_handler
-from app.core.log import log_config
 from app.services import RedisService
 from config import settings
 
-dictConfig(log_config())
+dictConfig(log_config(settings))
 
 
 def create_app():

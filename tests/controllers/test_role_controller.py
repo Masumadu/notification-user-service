@@ -1,8 +1,8 @@
 import uuid
 
 import pytest
+from quantum_notify_auth.exceptions import AppException
 
-from app.core.exceptions import AppException
 from app.models import RoleModel
 from tests.base_test_case import BaseTestCase
 

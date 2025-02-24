@@ -1,6 +1,8 @@
 import os
 
-from app import constants, create_app
+from quantum_notify_auth import constants
+
+from app import create_app
 
 assert (
     os.getenv("APP_ENV") != constants.TESTING_ENVIRONMENT

@@ -1,12 +1,12 @@
 from contextlib import contextmanager
 
+from quantum_notify_auth.exceptions import AppException
 from sqlalchemy import create_engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
-from app.core.exceptions import AppException
 from config import settings
 
 connect_args = {

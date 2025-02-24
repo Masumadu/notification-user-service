@@ -4,11 +4,12 @@ from logging.config import dictConfig
 
 from alembic import command
 from alembic.config import Config
+from quantum_notify_auth.exceptions import AppException
+from quantum_notify_auth.log import log_config
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.exceptions import AppException
-from app.core.log import log_config
 from app.factory import run_seed
+from config import settings
 
 
 def run_alembic_migration():
@@ -17,7 +18,7 @@ def run_alembic_migration():
 
 
 def log_error(level: int, message: object, exec_info: bool = False):
-    dictConfig(log_config())
+    dictConfig(log_config(settings))
     logger = logging.getLogger(__name__)
     logger.log(level, message, exc_info=exec_info)
     sys.exit(1)

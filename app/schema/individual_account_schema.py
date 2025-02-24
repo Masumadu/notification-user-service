@@ -3,9 +3,8 @@ from typing import Union
 
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
+from quantum_notify_auth.utils import validate_password, validate_phone_number
 from typing_extensions import Annotated
-
-from app.utils import validate_password, validate_phone_number
 
 
 class IndividualSchema(BaseModel):

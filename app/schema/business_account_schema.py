@@ -4,9 +4,8 @@ from typing import List, Optional, Union
 
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
+from quantum_notify_auth.utils import validate_password, validate_phone_number
 from typing_extensions import Annotated
-
-from app.utils import validate_password, validate_phone_number
 
 
 class BusinessContactPersonSchema(BaseModel):

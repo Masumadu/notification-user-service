@@ -1,4 +1,5 @@
-from app.core.exceptions import AppException
+from quantum_notify_auth.exceptions import AppException
+
 from app.models import UserAccountModel
 from app.repositories import (
     AccountRoleRepository,

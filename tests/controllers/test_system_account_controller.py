@@ -2,8 +2,8 @@ import uuid
 
 import pytest
 from fastapi_pagination import Page, Params
+from quantum_notify_auth.exceptions import AppException
 
-from app.core.exceptions import AppException
 from app.models import SystemAccountModel, UserAccountModel
 from tests.base_test_case import BaseTestCase
 

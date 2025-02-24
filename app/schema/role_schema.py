@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional, Union
 
 from pydantic import BaseModel
-from quantum_notify_auth.util import AccountRoleEnum
+from quantum_notify_auth.constants import AccountRoleEnum
 
 
 class RoleSchema(BaseModel):

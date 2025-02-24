@@ -1,10 +1,14 @@
 import uuid
 
-from quantum_notify_auth.util import AccountRoleEnum, AccountTypeEnum
+from quantum_notify_auth.constants import AccountRoleEnum, AccountTypeEnum
+from quantum_notify_auth.utils import (
+    validate_password,
+    validate_phone_number,
+    validate_required_field,
+)
 
 from app.core.database import get_db_session
 from app.models import AccountRoleModel, RoleModel, UserAccountModel
-from app.utils import validate_password, validate_phone_number, validate_required_field
 from config import settings
 
 

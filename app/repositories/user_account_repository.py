@@ -1,4 +1,5 @@
-from app.core.exceptions import HTTPException
+from quantum_notify_auth.exceptions import HTTPException
+
 from app.core.repository import SQLBaseRepository
 from app.models import UserAccountModel
 from app.schema import UserAccountSchema

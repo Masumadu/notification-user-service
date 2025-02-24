@@ -1,6 +1,7 @@
 from fastapi_pagination import Params
 from fastapi_pagination.ext.sqlalchemy import paginate
-from quantum_notify_auth.util import AccountRoleEnum, AccountTypeEnum
+from quantum_notify_auth.constants import AccountRoleEnum, AccountTypeEnum
+from quantum_notify_auth.utils import remove_none_fields
 
 from app.models import UserAccountModel
 from app.repositories import (
@@ -10,7 +11,6 @@ from app.repositories import (
     UserAccountRepository,
 )
 from app.services import KeycloakAuthService
-from app.utils import remove_none_fields
 
 from .user_management_controller import UserManagementController
 

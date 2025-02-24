@@ -1,8 +1,8 @@
 import fakeredis
 import pytest
 from fastapi.testclient import TestClient
+from quantum_notify_auth import constants
 
-from app import constants
 from app.controllers import (
     AdminAccountController,
     BusinessAccountController,
@@ -197,7 +197,7 @@ class BaseTestCase(MockSideEffects):
             "app.notifications.sms_notification_handler.http_request_with_exc_handler"
         )
         self.jwt_decode = mocker.patch(
-            "app.utils.auth.jwt.decode",
+            "quantum_notify_auth.utils.util.jwt.decode",
             return_value=self.mock_decode_token(str(self.super_admin_account_model.id)),
         )
         mocker.patch(

@@ -5,8 +5,8 @@ from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi_pagination import Page, Params
 from pydantic import EmailStr
-from quantum_notify_auth.authentication import JwtAuthentication
-from quantum_notify_auth.util import AccountRoleEnum
+from quantum_notify_auth.auth.authentication import JwtAuthentication
+from quantum_notify_auth.constants import AccountRoleEnum
 
 from app.controllers import BusinessAccountController
 from app.repositories import (

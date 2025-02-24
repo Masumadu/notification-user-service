@@ -9,22 +9,24 @@ from typing import List
 from fastapi import UploadFile
 from jinja2 import Environment as Jinja2Environment
 from jinja2 import FileSystemLoader
-from quantum_notify_auth.util import AccountStatusEnum, encrypt_string
+from quantum_notify_auth.constants import AccountStatusEnum
+from quantum_notify_auth.exceptions import AppException
+from quantum_notify_auth.utils import (
+    create_directory,
+    decode_raw_token,
+    encrypt_string,
+    file_exist,
+    generate_raw_token,
+    hash_data,
+    remove_none_fields,
+    validate_phone_number,
+)
 
-from app.core.exceptions import AppException
 from app.models import UserAccountModel
 from app.notifications import SMSNotificationHandler
 from app.repositories import AccountRoleRepository, RoleRepository, UserAccountRepository
 from app.services import KeycloakAuthService
-from app.utils import (
-    create_directory,
-    decode_token,
-    file_exist,
-    generate_token,
-    hash_apikey,
-    remove_none_fields,
-    validate_phone_number,
-)
+from app.utils import pwd_context
 from config import settings
 
 from .role_controller import RoleController
@@ -71,7 +73,7 @@ class UserManagementController(RoleController):
 
     def verify_user_email(self, token: str) -> str:
         try:
-            payload: dict = decode_token(token)
+            payload: dict = decode_raw_token(token, settings)
             user = self.user_account_repository.update_by_id(
                 obj_id=payload.get("id"), obj_in={"is_email_verified": True}
             )
@@ -106,11 +108,12 @@ class UserManagementController(RoleController):
             raise AppException.BadRequestException(
                 error_message="email already verified"
             )
-        token = generate_token(
+        token = generate_raw_token(
             payload={
                 "id": str(user.id),
                 "exp": datetime.utcnow() + timedelta(minutes=5),
-            }
+            },
+            config=settings,
         )
         self._send_email(
             obj_data={
@@ -190,7 +193,7 @@ class UserManagementController(RoleController):
         result: UserAccountModel = self.user_account_repository.update_by_id(
             obj_id=str(user.id),
             obj_in={
-                "api_key": hash_apikey(value=key),
+                "api_key": hash_data(value=key, pwd_context=pwd_context),
                 "api_key_enabled": True,
             },
         )
@@ -200,7 +203,7 @@ class UserManagementController(RoleController):
     def get_user_by_api_key(self, api_key: str):
         _, _, encrypted_string = encrypt_string(api_key)
         result = self.user_account_repository.find(
-            filter_param={"api_key": hash_apikey(value=api_key)}
+            filter_param={"api_key": hash_data(value=api_key, pwd_context=pwd_context)}
         )
         self.user_account_repository.cache_object(obj_in=result, key=encrypted_string)
         return result

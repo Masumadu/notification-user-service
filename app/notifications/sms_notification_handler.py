@@ -3,10 +3,10 @@ from typing import List, Union
 import jinja2
 from jinja2 import Environment as Jinja2Environment
 from jinja2 import FileSystemLoader
+from quantum_notify_auth.exceptions import AppException
+from quantum_notify_auth.utils import create_directory, http_request_with_exc_handler
 
-from app.core.exceptions import AppException
 from app.core.notifications import NotificationHandler
-from app.utils import create_directory, http_request_with_exc_handler
 from config import settings
 
 

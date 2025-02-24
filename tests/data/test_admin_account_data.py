@@ -1,4 +1,4 @@
-from quantum_notify_auth.util import AccountTypeEnum
+from quantum_notify_auth.constants import AccountTypeEnum
 
 
 class AdminAccountTestData:

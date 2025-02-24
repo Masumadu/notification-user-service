@@ -23,7 +23,7 @@ class TestQuantumNotifyAuthView(BaseTestCase):
     def test_get_account_by_apikey(self, test_app, mocker):
         with test_app as test_client:
             self.jwt_decode = mocker.patch(
-                "app.utils.auth.jwt.decode",
+                "quantum_notify_auth.utils.util.jwt.decode",
                 return_value=self.mock_decode_token(
                     id=str(self.business_admin_account_model.id)
                 ),
