@@ -25,7 +25,7 @@ jobs:
         echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
         echo "Logging in Private Registry..."
         echo "${{ secrets.CI_REGISTRY_PASSWORD }}" | docker login privatedr.quantumgroupgh.com -u ${{ secrets.CI_REGISTRY_USER }} --password-stdin
-    
+
 
     - name: Build and Push Docker Image with Buildx
       run: |
@@ -40,9 +40,9 @@ jobs:
           --output "type=registry,push=true" \
           --cache-to=type=registry,ref=ghcr.io/blueray-automation/quantum-notification-user-service:cache,mode=max \
           --cache-from=type=registry,ref=ghcr.io/blueray-automation/quantum-notification-user-service:cache \
-          --build-arg username=${{ secrets.USERNAME }} \
           --build-arg token=${{ secrets.TOKEN }} \
           --build-arg repo=${{ secrets.REPO }} \
+          --build-arg branch=$BRANCH_NAME \
           -t ghcr.io/blueray-automation/quantum-notification-user-service:$CI_TAG \
           -t privatedr.quantumgroupgh.com/quantum-notification-user-service:$CI_TAG \
           .
