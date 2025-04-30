@@ -38,7 +38,9 @@ jobs:
               poetry --version
 
       - name: Install dependencies
-        run: poetry install --no-root
+        run: |
+              poetry update --no-cache typing-extensions
+              poetry install --no-root
 
 
       - name: Run DB migrations
