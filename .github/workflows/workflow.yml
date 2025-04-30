@@ -62,18 +62,25 @@ jobs:
         continue-on-error: true
         run: |
           poetry run coverage run -m pytest -v tests
-          poetry run coverage report
-          poetry run coverage xml
 
       - name: Generate Coverage Reports
         if: always()
         run: |
           poetry run coverage xml
-          poetry run coverage report
+          poetry run coverage report -m > coverage-report.txt
+          poetry run coverage html
 
-      - name: Upload coverage reports
+      - name: Copy Coverage Files to Artifact Dir
+        if: always()
+        run: |
+          mkdir -p artifacts
+          cp coverage.xml artifacts/
+          cp coverage-report.txt artifacts/
+          cp -r htmlcov/ artifacts/
+
+      - name: Upload Coverage Files
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coverage-data
-          path: coverage.xml
+          path: artifacts
