@@ -8,14 +8,23 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    env:  # Set env vars once here for all steps
+      APP_ENV: testing
+      TEST_DB_NAME: testdb
+      TEST_DB_HOST: localhost
+      TEST_DB_PORT: 5432
+      TEST_DB_USER: postgres
+      TEST_DB_PASSWORD: postgres
+
     services:
       postgres:
         image: postgres:latest
         env:
-          POSTGRES_DB: ${{ vars.POSTGRES_DB || 'testdb' }}
-          POSTGRES_USER: ${{ vars.POSTGRES_USER || 'postgres' }}
-          POSTGRES_PASSWORD: ${{ vars.POSTGRES_PASSWORD || 'postgres' }}
-          POSTGRES_HOST_AUTH_METHOD: ${{ vars.POSTGRES_HOST_AUTH_METHOD || 'trust' }}
+          POSTGRES_DB: testdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -23,6 +32,7 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -34,62 +44,32 @@ jobs:
 
       - name: Install Poetry
         run: |
-              pip install poetry
-              poetry --version
+          pip install poetry
+          poetry --version
 
       - name: Add Notification Auth
         run: |
-              poetry add cryptography@^43.0.3
-              poetry add git+https://${{ secrets.TOKEN }}@github.com/Blueray-Automation/quantum-notification-auth.git
+          poetry add cryptography@^43.0.3
+          poetry add git+https://${{ secrets.TOKEN }}@github.com/Blueray-Automation/quantum-notification-auth.git
 
       # - name: Install Dependencies
       #   run: poetry install --no-root
-              
 
       - name: Run DB migrations
-        run: |
-          export APP_ENV=${{ vars.APP_ENV || 'testing' }}
-          export TEST_DB_NAME=${{ vars.TEST_DB_NAME || 'testdb' }}
-          export TEST_DB_HOST=${{ vars.TEST_DB_HOST || 'localhost' }}
-          export TEST_DB_PORT=${{ vars.TEST_DB_PORT || '5432' }}
-          export TEST_DB_USER=${{ vars.TEST_DB_USER || 'postgres' }}
-          export TEST_DB_PASSWORD=${{ vars.TEST_DB_PASSWORD || 'postgres' }}
-          poetry run python -m alembic upgrade head
-        env:
-          APP_ENV: ${{ vars.APP_ENV || 'testing' }}
-          TEST_DB_NAME: ${{ vars.TEST_DB_NAME || 'testdb' }}
-          TEST_DB_HOST: ${{ vars.TEST_DB_HOST || 'localhost' }}
-          TEST_DB_PORT: ${{ vars.TEST_DB_PORT || '5432' }}
-          TEST_DB_USER: ${{ vars.TEST_DB_USER || 'postgres' }}
-          TEST_DB_PASSWORD: ${{ vars.TEST_DB_PASSWORD || 'postgres' }}
+        run: poetry run python -m alembic upgrade head
 
       - name: Run Tests with Coverage
         continue-on-error: true
         run: |
-          export APP_ENV=${{ vars.APP_ENV || 'testing' }}
-          export TEST_DB_NAME=${{ vars.TEST_DB_NAME || 'testdb' }}
-          export TEST_DB_HOST=${{ vars.TEST_DB_HOST || 'localhost' }}
-          export TEST_DB_PORT=${{ vars.TEST_DB_PORT || '5432' }}
-          export TEST_DB_USER=${{ vars.TEST_DB_USER || 'postgres' }}
-          export TEST_DB_PASSWORD=${{ vars.TEST_DB_PASSWORD || 'postgres' }}
           poetry run coverage run -m pytest -v tests
           poetry run coverage report
           poetry run coverage xml
-        env:
-          APP_ENV: ${{ vars.APP_ENV || 'testing' }}
-          TEST_DB_NAME: ${{ vars.TEST_DB_NAME || 'testdb' }}
-          TEST_DB_HOST: ${{ vars.TEST_DB_HOST || 'localhost' }}
-          TEST_DB_PORT: ${{ vars.TEST_DB_PORT || '5432' }}
-          TEST_DB_USER: ${{ vars.TEST_DB_USER || 'postgres' }}
-          TEST_DB_PASSWORD: ${{ vars.TEST_DB_PASSWORD || 'postgres' }}
 
       - name: Generate Coverage Reports
         if: always()
         run: |
-          poetry run coverage xml  # Ensure coverage.xml is generated even if tests fail
-          poetry run coverage report  # Optional: for debugging
-        env:
-          FASTAPI_CONFIG: ${{ vars.APP_ENV || 'testing' }}
+          poetry run coverage xml
+          poetry run coverage report
 
       - name: Upload coverage reports
         if: always()
