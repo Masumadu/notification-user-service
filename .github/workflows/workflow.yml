@@ -30,12 +30,15 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.10.13'
 
       - name: Install Poetry
         run: |
               pip install poetry
               poetry --version
+
+      - name: Set Notification Auth Token
+        run: poetry config http-basic.github __token__ ${{ secrets.TOKEN }}
 
       - name: Regenerate Poetry Lock File
         run: poetry lock --no-cache --regenerate
