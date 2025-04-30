@@ -61,7 +61,7 @@ jobs:
       - name: Run Tests with Coverage
         continue-on-error: true
         run: |
-          poetry run coverage run -m pytest -v tests
+          poetry run coverage run --source=app -m pytest -v tests
 
       - name: Generate Coverage Reports
         if: always()
