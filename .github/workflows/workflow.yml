@@ -38,7 +38,9 @@ jobs:
               poetry --version
 
       - name: Add Notification Auth
-        run: poetry add git+https://${{ secrets.TOKEN }}@github.com/Blueray-Automation/quantum-notification-auth.git
+        run: |
+              poetry add cryptography@^43.0.3
+              poetry add git+https://${{ secrets.TOKEN }}@github.com/Blueray-Automation/quantum-notification-auth.git
 
       # - name: Install Dependencies
       #   run: poetry install --no-root
