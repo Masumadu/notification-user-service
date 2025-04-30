@@ -39,7 +39,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-              poetry update --no-cache typing-extensions
+              poetry lock --no-cache --regenerate
               poetry install --no-root
 
 
