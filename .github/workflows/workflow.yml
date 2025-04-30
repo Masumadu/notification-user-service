@@ -1,48 +1,96 @@
-
 name: Build and Push Docker Image
 
 on:
   push:
     branches:
-     - develop
-     - master
-     - release
+      - develop
+      - master
+      - release
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
-
+    services:
+      postgres:
+        image: postgres:latest
+        env:
+          POSTGRES_DB: ${{ vars.POSTGRES_DB || 'testdb' }}
+          POSTGRES_USER: ${{ vars.POSTGRES_USER || 'postgres' }}
+          POSTGRES_PASSWORD: ${{ vars.POSTGRES_PASSWORD || 'postgres' }}
+          POSTGRES_HOST_AUTH_METHOD: ${{ vars.POSTGRES_HOST_AUTH_METHOD || 'trust' }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v2
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v2
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10.13'
 
-    - name: Docker Login to GitHub Container Registry
-      run: |
-        echo "Logging in Github Container Registry..."
-        echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
-        echo "Logging in Private Registry..."
-        echo "${{ secrets.CI_REGISTRY_PASSWORD }}" | docker login privatedr.quantumgroupgh.com -u ${{ secrets.CI_REGISTRY_USER }} --password-stdin
+      - name: Install Poetry
+        run: |
+              pip install poetry
+              poetry --version
+
+      - name: Install dependencies
+        run: poetry install --no-root
 
 
-    - name: Build and Push Docker Image with Buildx
-      run: |
-        export SEMVER_VERSION=$(printf "0.3.%s" ${{ github.run_id }})
-        export BRANCH_NAME=$(echo ${{ github.ref_name }} | tr / -)
-        export COMMIT_HASH=$(echo ${{ github.sha }} | cut -c1-8)
-        export DOCKER_TAG=${BRANCH_NAME}-${COMMIT_HASH}
-        export CI_TAG=${BRANCH_NAME}-${SEMVER_VERSION}
+      - name: Run DB migrations
+        run: |
+          export FASTAPI_CONFIG=${{ vars.FASTAPI_CONFIG || 'testing' }}
+          export TEST_DB_NAME=${{ vars.TEST_DB_NAME || 'testdb' }}
+          export TEST_DB_HOST=${{ vars.TEST_DB_HOST || 'localhost' }}
+          export TEST_DB_PORT=${{ vars.TEST_DB_PORT || '5432' }}
+          export TEST_DB_USER=${{ vars.TEST_DB_USER || 'postgres' }}
+          export TEST_DB_PASSWORD=${{ vars.TEST_DB_PASSWORD || 'postgres' }}
+          poetry run python -m alembic upgrade head
+        env:
+          FASTAPI_CONFIG: ${{ vars.FASTAPI_CONFIG || 'testing' }}
+          TEST_DB_NAME: ${{ vars.TEST_DB_NAME || 'testdb' }}
+          TEST_DB_HOST: ${{ vars.TEST_DB_HOST || 'localhost' }}
+          TEST_DB_PORT: ${{ vars.TEST_DB_PORT || '5432' }}
+          TEST_DB_USER: ${{ vars.TEST_DB_USER || 'postgres' }}
+          TEST_DB_PASSWORD: ${{ vars.TEST_DB_PASSWORD || 'postgres' }}
 
-        docker buildx build \
-          --platform linux/amd64 \
-          --output "type=registry,push=true" \
-          --cache-to=type=registry,ref=ghcr.io/blueray-automation/quantum-notification-user-service:cache,mode=max \
-          --cache-from=type=registry,ref=ghcr.io/blueray-automation/quantum-notification-user-service:cache \
-          --build-arg token=${{ secrets.TOKEN }} \
-          --build-arg repo=${{ secrets.REPO }} \
-          --build-arg branch=$BRANCH_NAME \
-          -t ghcr.io/blueray-automation/quantum-notification-user-service:$CI_TAG \
-          -t privatedr.quantumgroupgh.com/quantum-notification-user-service:$CI_TAG \
-          .
+      - name: Run Tests with Coverage
+        continue-on-error: true
+        run: |
+          export FASTAPI_CONFIG=${{ vars.FASTAPI_CONFIG || 'testing' }}
+          export TEST_DB_NAME=${{ vars.TEST_DB_NAME || 'testdb' }}
+          export TEST_DB_HOST=${{ vars.TEST_DB_HOST || 'localhost' }}
+          export TEST_DB_PORT=${{ vars.TEST_DB_PORT || '5432' }}
+          export TEST_DB_USER=${{ vars.TEST_DB_USER || 'postgres' }}
+          export TEST_DB_PASSWORD=${{ vars.TEST_DB_PASSWORD || 'postgres' }}
+          poetry run coverage run -m pytest -v tests
+          poetry run coverage report
+          poetry run coverage xml
+        env:
+          FASTAPI_CONFIG: ${{ vars.FASTAPI_CONFIG || 'testing' }}
+          TEST_DB_NAME: ${{ vars.TEST_DB_NAME || 'testdb' }}
+          TEST_DB_HOST: ${{ vars.TEST_DB_HOST || 'localhost' }}
+          TEST_DB_PORT: ${{ vars.TEST_DB_PORT || '5432' }}
+          TEST_DB_USER: ${{ vars.TEST_DB_USER || 'postgres' }}
+          TEST_DB_PASSWORD: ${{ vars.TEST_DB_PASSWORD || 'postgres' }}
+
+      - name: Generate Coverage Reports
+        if: always()
+        run: |
+          poetry run coverage xml  # Ensure coverage.xml is generated even if tests fail
+          poetry run coverage report  # Optional: for debugging
+        env:
+          FASTAPI_CONFIG: ${{ vars.FASTAPI_CONFIG || 'testing' }}
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-data
+          path: coverage.xml
