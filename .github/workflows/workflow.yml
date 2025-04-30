@@ -48,7 +48,7 @@ jobs:
 
       - name: Run DB migrations
         run: |
-          export FASTAPI_CONFIG=${{ vars.APP_ENV || 'testing' }}
+          export APP_ENV=${{ vars.APP_ENV || 'testing' }}
           export TEST_DB_NAME=${{ vars.TEST_DB_NAME || 'testdb' }}
           export TEST_DB_HOST=${{ vars.TEST_DB_HOST || 'localhost' }}
           export TEST_DB_PORT=${{ vars.TEST_DB_PORT || '5432' }}
@@ -56,7 +56,7 @@ jobs:
           export TEST_DB_PASSWORD=${{ vars.TEST_DB_PASSWORD || 'postgres' }}
           poetry run python -m alembic upgrade head
         env:
-          FASTAPI_CONFIG: ${{ vars.APP_ENV || 'testing' }}
+          APP_ENV: ${{ vars.APP_ENV || 'testing' }}
           TEST_DB_NAME: ${{ vars.TEST_DB_NAME || 'testdb' }}
           TEST_DB_HOST: ${{ vars.TEST_DB_HOST || 'localhost' }}
           TEST_DB_PORT: ${{ vars.TEST_DB_PORT || '5432' }}
@@ -66,7 +66,7 @@ jobs:
       - name: Run Tests with Coverage
         continue-on-error: true
         run: |
-          export FASTAPI_CONFIG=${{ vars.APP_ENV || 'testing' }}
+          export APP_ENV=${{ vars.APP_ENV || 'testing' }}
           export TEST_DB_NAME=${{ vars.TEST_DB_NAME || 'testdb' }}
           export TEST_DB_HOST=${{ vars.TEST_DB_HOST || 'localhost' }}
           export TEST_DB_PORT=${{ vars.TEST_DB_PORT || '5432' }}
@@ -76,7 +76,7 @@ jobs:
           poetry run coverage report
           poetry run coverage xml
         env:
-          FASTAPI_CONFIG: ${{ vars.APP_ENV || 'testing' }}
+          APP_ENV: ${{ vars.APP_ENV || 'testing' }}
           TEST_DB_NAME: ${{ vars.TEST_DB_NAME || 'testdb' }}
           TEST_DB_HOST: ${{ vars.TEST_DB_HOST || 'localhost' }}
           TEST_DB_PORT: ${{ vars.TEST_DB_PORT || '5432' }}
