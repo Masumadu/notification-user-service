@@ -71,9 +71,9 @@ exclude = '''
 )
 '''
 
-[[tool.poetry.source]]
-name = "masumadu"
-url = "https://test.pypi.org/simple/"
+# [[tool.poetry.source]]
+# name = "masumadu"
+# url = "https://test.pypi.org/simple/"
 
 [build-system]
 requires = ["poetry-core"]
