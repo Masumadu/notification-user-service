@@ -8,6 +8,7 @@ repos:
         entry: poetry export -f requirements.txt -o requirements.txt --without-hashes
         types: [ python ]
         pass_filenames: false
+        always_run: true
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.4.0
@@ -58,13 +59,6 @@ repos:
         name: isort (python)
         args: ["--profile", "black"]
 
-  - repo: https://github.com/Lucas-C/pre-commit-hooks-safety
-    rev: v1.3.1
-    hooks:
-      - id: python-safety-dependencies-check
-        name: package vulnerability check
-        files: pyproject.toml
-
   - repo: local
     hooks:
       - id: alembic check
@@ -73,3 +67,10 @@ repos:
         entry: alembic check
         types: [ python ]
         pass_filenames: false
+
+  - repo: https://github.com/Lucas-C/pre-commit-hooks-safety
+    rev: v1.3.1
+    hooks:
+      - id: python-safety-dependencies-check
+        name: package vulnerability check
+        files: pyproject.toml

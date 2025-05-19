@@ -19,7 +19,7 @@ from quantum_notify_auth.utils import (
     generate_raw_token,
     hash_data,
     remove_none_fields,
-    validate_phone_number,
+    validate_format_phone,
 )
 
 from app.models import UserAccountModel
@@ -93,7 +93,7 @@ class UserManagementController(RoleController):
 
     def verify_user_phone(self, phone: str, otp: str) -> dict:
         user: UserAccountModel = self.user_account_repository.find(
-            filter_param={"phone": validate_phone_number(phone)}
+            filter_param={"phone": validate_format_phone(phone)}
         )
         result = self.confirm_user_otp(user_id=str(user.id), otp_code=otp)
         self._confirm_sec_code(user_id=result.get("id"), sec_code=result.get("sec_code"))

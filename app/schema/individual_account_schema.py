@@ -3,7 +3,7 @@ from typing import Union
 
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
-from quantum_notify_auth.utils import validate_password, validate_phone_number
+from quantum_notify_auth.utils import validate_format_phone, validate_password
 from typing_extensions import Annotated
 
 
@@ -18,7 +18,7 @@ class IndividualSchema(BaseModel):
 
 
 class IndividualRegistrationSchema(BaseModel):
-    phone: Annotated[str, BeforeValidator(validate_phone_number)]
+    phone: Annotated[str, BeforeValidator(validate_format_phone)]
     email: EmailStr
     password: Annotated[str, BeforeValidator(validate_password)]
     first_name: str
@@ -33,9 +33,9 @@ class IndividualProfileUpdateSchema(BaseModel):
 
 
 class IndividualLoginSchema(BaseModel):
-    phone: Annotated[str, BeforeValidator(validate_phone_number)]
+    phone: Annotated[str, BeforeValidator(validate_format_phone)]
     password: Annotated[str, BeforeValidator(validate_password)]
 
 
 class IndividualPasswordResetRequestSchema(BaseModel):
-    phone: Annotated[str, BeforeValidator(validate_phone_number)]
+    phone: Annotated[str, BeforeValidator(validate_format_phone)]

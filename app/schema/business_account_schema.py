@@ -4,7 +4,7 @@ from typing import List, Optional, Union
 
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
-from quantum_notify_auth.utils import validate_password, validate_phone_number
+from quantum_notify_auth.utils import validate_format_phone, validate_password
 from typing_extensions import Annotated
 
 
@@ -12,7 +12,7 @@ class BusinessContactPersonSchema(BaseModel):
     first_name: str
     last_name: str
     email: EmailStr
-    phone: Annotated[str, BeforeValidator(validate_phone_number)]
+    phone: Annotated[str, BeforeValidator(validate_format_phone)]
     title: str
 
 
@@ -22,7 +22,7 @@ class BusinessRegistrationSchema(BaseModel):
     office_address: str
     postal_address: str
     head_office_address: Union[str, None]
-    telephone_numbers: List[Annotated[str, BeforeValidator(validate_phone_number)]]
+    telephone_numbers: List[Annotated[str, BeforeValidator(validate_format_phone)]]
     country_of_head_office: str
     email_addresses: List[EmailStr]
     director_names: List[str]
@@ -59,13 +59,13 @@ class BusinessUserSchema(BaseModel):
 
 class BusinessAdminAccountSchema(BaseModel):
     email: EmailStr
-    phone: Annotated[str, BeforeValidator(validate_phone_number)]
+    phone: Annotated[str, BeforeValidator(validate_format_phone)]
     password: Annotated[str, BeforeValidator(validate_password)]
 
 
 class BusinessUserAccountSchema(BaseModel):
     email: EmailStr
-    phone: Annotated[str, BeforeValidator(validate_phone_number)]
+    phone: Annotated[str, BeforeValidator(validate_format_phone)]
     password: Annotated[str, BeforeValidator(validate_password)]
 
 

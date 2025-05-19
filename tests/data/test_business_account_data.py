@@ -44,7 +44,7 @@ class BusinessAccountTestData:
     def existing_business_user(self):
         return {
             "id": "fbb59276-24e2-4704-86d1-2764d7bce6f0",
-            "phone": "+233245678900",
+            "phone": "233245678900",
             "email": "sampleemail@example.com",
             "password": "P@$$w0rd",
             "type": AccountTypeEnum.business_account_user.value,

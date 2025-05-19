@@ -5,7 +5,7 @@ from typing import Optional, Union
 from pydantic import BaseModel, EmailStr
 from pydantic.functional_validators import BeforeValidator
 from quantum_notify_auth.constants import AccountStatusEnum, AccountTypeEnum
-from quantum_notify_auth.utils import validate_password, validate_phone_number
+from quantum_notify_auth.utils import validate_format_phone, validate_password
 from typing_extensions import Annotated
 
 from .business_account_schema import BusinessSchema
@@ -74,7 +74,7 @@ class UserChangePasswordSchema(BaseModel):
 
 
 class UserSendOtpSchema(BaseModel):
-    phone: Annotated[str, BeforeValidator(validate_phone_number)] = None
+    phone: Annotated[str, BeforeValidator(validate_format_phone)] = None
     email: EmailStr = None
 
 
