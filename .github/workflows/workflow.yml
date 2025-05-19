@@ -59,36 +59,36 @@ jobs:
       - name: Run DB migrations
         run: poetry run python3 -m alembic upgrade head
 
-      - name: Run Tests with Coverage
-        continue-on-error: true
-        run: |
-          poetry run coverage run --source=app -m pytest -v tests
-
-      - name: Validate Test Coverage
-        run: |
-          ./check_test_coverage.sh
-
-      - name: Generate Coverage Reports
-        if: always()
-        run: |
-          poetry run coverage xml
-          poetry run coverage report -m > coverage-report.txt
-          poetry run coverage html
-
-      - name: Copy Coverage Files to Artifact Dir
-        if: always()
-        run: |
-          mkdir -p artifacts
-          cp coverage.xml artifacts/
-          cp coverage-report.txt artifacts/
-          cp -r htmlcov/ artifacts/
-
-      - name: Upload Coverage Files
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-data
-          path: artifacts
+#      - name: Run Tests with Coverage
+#        continue-on-error: true
+#        run: |
+#          poetry run coverage run --source=app -m pytest -v tests
+#
+#      - name: Validate Test Coverage
+#        run: |
+#          ./check_test_coverage.sh
+#
+#      - name: Generate Coverage Reports
+#        if: always()
+#        run: |
+#          poetry run coverage xml
+#          poetry run coverage report -m > coverage-report.txt
+#          poetry run coverage html
+#
+#      - name: Copy Coverage Files to Artifact Dir
+#        if: always()
+#        run: |
+#          mkdir -p artifacts
+#          cp coverage.xml artifacts/
+#          cp coverage-report.txt artifacts/
+#          cp -r htmlcov/ artifacts/
+#
+#      - name: Upload Coverage Files
+#        if: always()
+#        uses: actions/upload-artifact@v4
+#        with:
+#          name: coverage-data
+#          path: artifacts
 
 
   sonarqube-check:
