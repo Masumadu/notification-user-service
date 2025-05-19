@@ -7,7 +7,7 @@ class IndividualAccountTestData:
     def existing_individual(self):
         return {
             "id": "9b0f799e-186e-494d-a2dc-9a67009fd279",
-            "phone": "+233570000000",
+            "phone": "233570000000",
             "email": "individual@example.com",
             "password": "String@123",
             "type": AccountTypeEnum.individual.value,

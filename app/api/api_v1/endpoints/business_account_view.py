@@ -1,4 +1,5 @@
 import uuid
+from typing import Optional
 
 import pinject
 from fastapi import APIRouter, Depends, Request, status
@@ -73,10 +74,10 @@ business_account_controller: BusinessAccountController = obj_graph.provide(
     dependencies=[Depends(JwtAuthentication())],
 )
 def get_business_accounts(
-    business_id: uuid.UUID = "", pagination: Params = Depends()  # noqa
+    business_id: Optional[uuid.UUID] = None, pagination: Params = Depends()  # noqa
 ):
     return business_account_controller.get_accounts(
-        page_params=pagination, business_id=str(business_id)
+        page_params=pagination, business_id=business_id
     )
 
 
@@ -88,11 +89,11 @@ def get_business_accounts(
 )
 def get_business_users_accounts(
     business_id: uuid.UUID,
-    user_id: uuid.UUID = "",
+    user_id: Optional[uuid.UUID] = None,
     pagination: Params = Depends(),  # noqa
 ):
     return business_account_controller.get_users(
-        page_params=pagination, business_id=str(business_id), user_id=str(user_id)
+        page_params=pagination, business_id=business_id, user_id=user_id
     )
 
 

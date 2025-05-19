@@ -7,7 +7,7 @@ class AdminAccountTestData:
         return {
             "username": "super_admin",
             "id": "20a306e2-8357-4bfa-8bbe-c8a264ce8d3d",
-            "phone": "+233249000001",
+            "phone": "233249000001",
             "email": "superadmin@example.com",
             "password": "String@12345",
             "type": AccountTypeEnum.admin.value,
@@ -21,7 +21,7 @@ class AdminAccountTestData:
         return {
             "username": "admin",
             "id": "c60eca6b-4da5-4951-98d0-0efbea8f4395",
-            "phone": "+233249000098",
+            "phone": "233249000098",
             "email": "admins@example.com",
             "password": "String@12345",
             "type": AccountTypeEnum.admin.value,

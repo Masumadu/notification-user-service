@@ -2,8 +2,8 @@ import uuid
 
 from quantum_notify_auth.constants import AccountRoleEnum, AccountTypeEnum
 from quantum_notify_auth.utils import (
+    validate_format_phone,
     validate_password,
-    validate_phone_number,
     validate_required_field,
 )
 
@@ -32,7 +32,7 @@ def super_admin_account(db_session):
         id=id_,
         username=validate_required_field(settings.super_admin_username),
         email=validate_required_field(settings.super_admin_email),
-        phone=validate_phone_number(phone_number=settings.super_admin_phone),
+        phone=validate_format_phone(phone_number=settings.super_admin_phone),
         password=validate_password(settings.super_admin_password),
         temporal_password=True,
         is_default=True,

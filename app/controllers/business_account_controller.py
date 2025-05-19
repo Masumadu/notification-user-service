@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 from typing import Union
 
@@ -43,7 +44,7 @@ class BusinessAccountController(UserManagementController):
             role_repository=self.role_repository,
         )
 
-    def get_accounts(self, page_params: Params, business_id: str) -> paginate:
+    def get_accounts(self, page_params: Params, business_id: uuid.UUID) -> paginate:
         if business_id:
             return self.business_account_repository.find_all(
                 filter_param={"id": business_id},
@@ -54,7 +55,9 @@ class BusinessAccountController(UserManagementController):
             page_params=page_params, paginate_data=True
         )
 
-    def get_users(self, page_params: Params, business_id: str, user_id: str) -> paginate:
+    def get_users(
+        self, page_params: Params, business_id: uuid.UUID, user_id: uuid.UUID
+    ) -> paginate:
         self.business_account_repository.find_by_id(business_id)
         if user_id:
             return self.business_account_user_repository.find_all(
