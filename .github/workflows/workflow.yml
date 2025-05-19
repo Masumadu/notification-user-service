@@ -49,21 +49,24 @@ jobs:
           pip install poetry
           poetry --version
 
-      - name: Add Notification Auth
-        run: |
-          poetry add cryptography@^43.0.3
-          poetry add git+https://${{ secrets.TOKEN }}@github.com/Blueray-Automation/quantum-notification-auth.git
+      - name: Install Dependencies
+        run: poetry install --no-root
 
-      # - name: Install Dependencies
-      #   run: poetry install --no-root
+      - name: Add Notification Local Dependencies
+        run: |
+          poetry add git+https://${{ secrets.TOKEN }}@github.com/Blueray-Automation/quantum-notification-auth.git@${{ github.ref_name }}
 
       - name: Run DB migrations
-        run: poetry run python -m alembic upgrade head
+        run: poetry run python3 -m alembic upgrade head
 
       - name: Run Tests with Coverage
         continue-on-error: true
         run: |
           poetry run coverage run --source=app -m pytest -v tests
+
+      - name: Validate Test Coverage
+        run: |
+          ./check_test_coverage.sh
 
       - name: Generate Coverage Reports
         if: always()
@@ -116,7 +119,7 @@ jobs:
           # pull the projectKey out of sonar-project.properties
           PROJECT_KEY=$(grep '^sonar.projectKey=' sonar-project.properties | cut -d= -f2)
           echo "Using SonarQube project key: $PROJECT_KEY on branch $GITHUB_BRANCH"
-      
+
           curl -u "${SONAR_TOKEN}:" \
             "${SONAR_HOST_URL}/api/issues/search?projectKey=${PROJECT_KEY}&branch=${GITHUB_BRANCH}" \
             -o gl-sast-sonar-report.json
