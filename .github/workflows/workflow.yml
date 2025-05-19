@@ -129,9 +129,10 @@ jobs:
 #        with:
 #          name: sonar-sast-report
 #          path: gl-sast-sonar-report.json
+
   build-push-image:
     runs-on: ubuntu-latest
-    needs: sonarqube-check
+#    needs: sonarqube-check
     steps:
     - name: Checkout code
       uses: actions/checkout@v2
