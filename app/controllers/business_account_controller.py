@@ -165,11 +165,11 @@ class BusinessAccountController(UserManagementController):
         self.business_account_repository.update_by_id(
             obj_id=business_id, obj_in={"user_id": account.id}
         )
-        self.send_user_otp(phone=account.phone)
-        self.send_user_verification_link(
-            user_id=str(account.id),
-            verification_url=verification_url,
-        )
+        # self.send_user_otp(phone=account.phone)
+        # self.send_user_verification_link(
+        #     user_id=str(account.id),
+        #     verification_url=verification_url,
+        # )
         return self.user_account_repository.refresh_cache(obj_id=str(account.id))
 
     def create_user_account(
@@ -204,23 +204,23 @@ class BusinessAccountController(UserManagementController):
         )
         role = self.role_repository.find({"name": AccountRoleEnum.user.value})
         self.assign_role(auth_user=auth_user, role_id=role.id, user_id=account.id)
-        self.send_user_otp(phone=account.phone)
-        self.send_user_verification_link(
-            user_id=str(account.id),
-            verification_url=verification_url,
-        )
-        self._send_email(
-            obj_data={
-                "email": account.email,
-                "template_name": "account_temporal_password.html",
-                "metadata": {
-                    "user_id": str(account.id),
-                    "username": account.email,
-                    "password": obj_data.get("password"),
-                    "subject": "Account Temporal Password",
-                },
-            }
-        )
+        # self.send_user_otp(phone=account.phone)
+        # self.send_user_verification_link(
+        #     user_id=str(account.id),
+        #     verification_url=verification_url,
+        # )
+        # self._send_email(
+        #     obj_data={
+        #         "email": account.email,
+        #         "template_name": "account_temporal_password.html",
+        #         "metadata": {
+        #             "user_id": str(account.id),
+        #             "username": account.email,
+        #             "password": obj_data.get("password"),
+        #             "subject": "Account Temporal Password",
+        #         },
+        #     }
+        # )
         return bus_user
 
     def verify_email(self, token: str, **kwargs) -> str:
