@@ -334,28 +334,8 @@ class KeycloakAuthService(AuthServiceInterface):
             "username": settings.keycloak_realm_admin_username,
             "password": settings.keycloak_realm_admin_password,
         }
-        try:
-            access_token = self.redis_service.get(CLIENT_SECRET)
-            if not access_token:
-                token: dict = self.get_token(admin_credentials)
-            else:
-                if not self._invalid_token(access_token):
-                    return access_token
-                else:
-                    refresh_token = self.redis_service.get(CLIENT_ID)
-                    if refresh_token:
-                        try:
-                            token: dict = self.refresh_token(refresh_token)
-                        except AppException.BadRequestException:
-                            token = self.get_token(admin_credentials)
-                    else:
-                        token: dict = self.get_token(admin_credentials)
-            self.redis_service.set(CLIENT_SECRET, token.get("access_token"))
-            self.redis_service.set(CLIENT_ID, token.get("refresh_token"))
-            return token.get("access_token")
-        except HTTPException:
-            token = self.get_token(admin_credentials)
-            return token.get("access_token")
+        token_data = self.get_token(admin_credentials)
+        return token_data.get("access_token")
 
     # noinspection PyMethodMayBeStatic
     def _invalid_token(self, token) -> bool:
