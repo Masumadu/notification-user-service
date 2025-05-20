@@ -64,12 +64,20 @@ class UserManagementController(RoleController):
 
     def create_user(self, user_data: dict):
         user = self.user_account_repository.create(obj_in=user_data)
-        iam_user: dict = self.keycloak_auth_service.create_user(
-            obj_data={"username": str(user.id), "password": user_data.get("password")}
-        )
-        return self.user_account_repository.update_by_id(
-            obj_id=str(user.id), obj_in={"auth_provider_id": iam_user.get("id")}
-        )
+        try:
+            iam_user: dict = self.keycloak_auth_service.create_user(
+                obj_data={
+                    "username": str(user.id),
+                    "password": user_data.get("password"),
+                }
+            )
+        except AppException.InternalServerException:
+            self.user_account_repository.delete_by_id(user.id)
+            raise
+        else:
+            return self.user_account_repository.update_by_id(
+                obj_id=str(user.id), obj_in={"auth_provider_id": iam_user.get("id")}
+            )
 
     def verify_user_email(self, token: str) -> str:
         try:
