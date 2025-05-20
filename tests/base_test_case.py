@@ -1,4 +1,3 @@
-import fakeredis
 import pytest
 from fastapi.testclient import TestClient
 from quantum_notify_auth import constants
@@ -31,6 +30,7 @@ from app.repositories import (
     SystemAccountRepository,
     UserAccountRepository,
 )
+from app.services import RedisService
 from config import settings
 from tests.data import (
     AccountRoleTestData,
@@ -55,7 +55,7 @@ class BaseTestCase(MockSideEffects):
         test_client = TestClient(app)
         self.setup_test_data()
         self.setup_patches(mocker)
-        self.instantiate_classes(redis_instance=self.redis)
+        self.instantiate_classes()
         yield test_client
         Base.metadata.drop_all(bind=engine)
 
@@ -130,18 +130,19 @@ class BaseTestCase(MockSideEffects):
             db_session.commit()
             db_session.refresh(model)
 
-    def instantiate_classes(self, redis_instance):
+    def instantiate_classes(self):
+        self.redis_service = RedisService()
         self.user_account_repository = UserAccountRepository(
-            redis_service=redis_instance
+            redis_service=self.redis_service
         )
         self.admin_account_repository = AdminAccountRepository()
         self.account_role_repository = AccountRoleRepository()
         self.role_repository = RoleRepository()
         self.individual_account_repository = IndividualAccountRepository()
         self.business_account_repository = BusinessAccountRepository()
-        self.mock_keycloak_auth = MockKeycloakAuthService(redis_instance)
-        self.business_user_repository = BusinessAccountUserRepository(redis_instance)
-        self.system_account_repository = SystemAccountRepository(redis_instance)
+        self.mock_keycloak_auth = MockKeycloakAuthService(self.redis_service)
+        self.business_user_repository = BusinessAccountUserRepository(self.redis_service)
+        self.system_account_repository = SystemAccountRepository(self.redis_service)
         self.individual_account_controller = IndividualAccountController(
             user_account_repository=self.user_account_repository,
             individual_account_repository=self.individual_account_repository,
@@ -186,10 +187,10 @@ class BaseTestCase(MockSideEffects):
         )
 
     def setup_patches(self, mocker, **kwargs):
-        self.redis = mocker.patch(
-            "app.services.redis_service.RedisService",
-            fakeredis.FakeStrictRedis(decode_responses=True),
-        )
+        # self.redis = mocker.patch(
+        #     "app.services.redis_service.RedisService",
+        #     fakeredis.FakeStrictRedis(decode_responses=True),
+        # )
         mocker.patch(
             "app.notifications.email_notification_handler.http_request_with_exc_handler"
         )
