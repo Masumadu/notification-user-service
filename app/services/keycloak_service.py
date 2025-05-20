@@ -6,7 +6,7 @@ import requests
 from fastapi import HTTPException
 from quantum_notify_auth.exceptions import AppException
 from quantum_notify_auth.log import get_error_context, get_full_class_name
-from quantum_notify_auth.utils import decode_raw_token
+from quantum_notify_auth.utils import decode_keycloak_token
 from requests import Response, exceptions
 
 from app.core.service_interfaces import AuthServiceInterface
@@ -360,7 +360,7 @@ class KeycloakAuthService(AuthServiceInterface):
     # noinspection PyMethodMayBeStatic
     def _invalid_token(self, token) -> bool:
         try:
-            decode_raw_token(token, settings)
+            decode_keycloak_token(token, settings)
             return False
         except HTTPException:
             return True
