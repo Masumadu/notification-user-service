@@ -166,7 +166,7 @@ class TestBusinessAccountController(BaseTestCase):
             auth_user=self.mock_decode_token(str(self.business_admin_account_model.id)),
         )
         assert result
-        assert isinstance(result, UserAccountModel)
+        assert isinstance(result, BusinessAccountUserModel)
 
     @pytest.mark.controller
     def test_create_user_account_notfound_exc(self, test_app):

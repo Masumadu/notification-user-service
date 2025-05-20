@@ -194,7 +194,7 @@ def create_admin_account(
 
 @business_account_router.post(
     "/{business_id}/user",
-    response_model=UserAccountSchema,
+    response_model=BusinessUserSchema,
     status_code=status.HTTP_201_CREATED,
     responses=query_responses,
     dependencies=[Depends(JwtAuthentication())],

@@ -42,9 +42,18 @@ class BusinessUpdateSchema(BaseModel):
     contact_person: BusinessContactPersonSchema = None
 
 
+class BusinessUserDataSchema(BaseModel):
+    id: uuid.UUID
+    email: EmailStr
+    phone: str
+
+    class Config:
+        from_attributes = True
+
+
 class BusinessUserSchema(BaseModel):
     id: uuid.UUID
-    user_id: uuid.UUID
+    data: BusinessUserDataSchema
     business_id: uuid.UUID
     created_at: datetime
     updated_by: Optional[uuid.UUID]

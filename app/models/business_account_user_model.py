@@ -5,9 +5,8 @@ from passlib.context import CryptContext
 
 from app.core.database import Base, get_db_session
 
-from .account_role_model import AccountRoleModel
 from .base_model import BaseModel
-from .role_model import RoleModel
+from .user_account_model import UserAccountModel
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -33,12 +32,11 @@ class BusinessAccountUserModel(Base, BaseModel):
             return db_session.query(cls).filter(cls.id == account_id).first()
 
     @property
-    def role(self):
+    def data(self):
         with get_db_session() as db_session:
             result = (
-                db_session.query(RoleModel)
-                .join(AccountRoleModel, AccountRoleModel.role_id == RoleModel.id)
-                .filter(AccountRoleModel.business_user_id == self.id)
+                db_session.query(UserAccountModel)
+                .filter(BusinessAccountUserModel.user_id == UserAccountModel.id)
                 .first()
             )
         return result

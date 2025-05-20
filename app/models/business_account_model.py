@@ -3,10 +3,9 @@ import uuid
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
-from app.core.database import Base, get_db_session
+from app.core.database import Base
 
 from .base_model import BaseModel
-from .business_account_user_model import BusinessAccountUserModel
 
 
 class BusinessAccountModel(Base, BaseModel):
@@ -36,13 +35,3 @@ class BusinessAccountModel(Base, BaseModel):
     rejected = sa.Column(sa.Boolean, nullable=False, default=False)
     rejected_by = sa.Column(sa.String, nullable=True)
     rejected_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
-
-    @property
-    def users(self):
-        with get_db_session() as db_session:
-            result = (
-                db_session.query(BusinessAccountUserModel)
-                .filter(BusinessAccountUserModel.business_id == self.id)
-                .all()
-            )
-        return result

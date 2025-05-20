@@ -61,7 +61,7 @@ class BusinessAccountController(UserManagementController):
         self.business_account_repository.find_by_id(business_id)
         if user_id:
             return self.business_account_user_repository.find_all(
-                filter_param={"id": user_id},
+                filter_param={"user_id": user_id, "business_id": business_id},
                 paginate_data=True,
                 page_params=page_params,
             )
@@ -194,7 +194,7 @@ class BusinessAccountController(UserManagementController):
                 "updated_by": auth_user.get("id"),
             },
         )
-        self.business_account_user_repository.create(
+        bus_user = self.business_account_user_repository.create(
             obj_in={
                 "user_id": account.id,
                 "business_id": business_id,
@@ -221,7 +221,7 @@ class BusinessAccountController(UserManagementController):
                 },
             }
         )
-        return account
+        return bus_user
 
     def verify_email(self, token: str, **kwargs) -> str:
         return self.verify_user_email(token=token)
