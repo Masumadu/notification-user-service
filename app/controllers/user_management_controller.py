@@ -1,6 +1,7 @@
 import mimetypes
 import os
 import secrets
+import uuid
 from datetime import datetime, timedelta
 from random import choices
 from string import digits
@@ -63,21 +64,17 @@ class UserManagementController(RoleController):
         )
 
     def create_user(self, user_data: dict):
-        user = self.user_account_repository.create(obj_in=user_data)
-        try:
-            iam_user: dict = self.keycloak_auth_service.create_user(
-                obj_data={
-                    "username": str(user.id),
-                    "password": user_data.get("password"),
-                }
-            )
-        except AppException.InternalServerException:
-            self.user_account_repository.delete_by_id(user.id)
-            raise
-        else:
-            return self.user_account_repository.update_by_id(
-                obj_id=str(user.id), obj_in={"auth_provider_id": iam_user.get("id")}
-            )
+        user_id = str(uuid.uuid4())
+        iam_user: dict = self.keycloak_auth_service.create_user(
+            obj_data={
+                "username": user_id,
+                "password": user_data.get("password"),
+            }
+        )
+        self.user_account_repository.create(obj_in={"id": user_id, **user_data})
+        return self.user_account_repository.update_by_id(
+            obj_id=user_id, obj_in={"auth_provider_id": iam_user.get("id")}
+        )
 
     def verify_user_email(self, token: str) -> str:
         try:
@@ -249,12 +246,12 @@ class UserManagementController(RoleController):
             )
         if not user.verify_password(temp_password):
             raise AppException.BadRequestException(error_message="invalid credential")
+        self.keycloak_auth_service.change_password(
+            data={"username": str(user.id), "new_password": new_password}
+        )
         self.user_account_repository.update_by_id(
             obj_id=str(user.id),
             obj_in={"password": new_password, "temporal_password": False},
-        )
-        self.keycloak_auth_service.change_password(
-            data={"username": str(user.id), "new_password": new_password}
         )
         return {"id": user.id}
 
@@ -267,11 +264,11 @@ class UserManagementController(RoleController):
     ) -> dict:
         user = self.user_account_repository.find_by_id(user_id)
         self._confirm_sec_code(user_id=user_id, sec_code=sec_code)
-        self.user_account_repository.update_by_id(
-            obj_id=str(user.id), obj_in={"password": new_password}
-        )
         self.keycloak_auth_service.change_password(
             data={"username": str(user.id), "new_password": new_password}
+        )
+        self.user_account_repository.update_by_id(
+            obj_id=str(user.id), obj_in={"password": new_password}
         )
         if alert:
             self._send_email(
@@ -304,11 +301,11 @@ class UserManagementController(RoleController):
         if not user.verify_password(old_password):
             raise AppException.BadRequestException(error_message="invalid credentials")
         self._confirm_sec_code(user_id=user.id, sec_code=sec_code)
-        self.user_account_repository.update_by_id(
-            obj_id=str(user.id), obj_in={"password": new_password}
-        )
         self.keycloak_auth_service.change_password(
             data={"username": str(user.id), "new_password": new_password}
+        )
+        self.user_account_repository.update_by_id(
+            obj_id=str(user.id), obj_in={"password": new_password}
         )
         if alert:
             self._send_email(
