@@ -137,6 +137,9 @@ class AdminAccountController(UserManagementController):
                     obj_data={"username": str(user_account.id), "password": new_password}
                 )
                 user_account.auth_provider_id = auth_user.get("id")
+            self.keycloak_auth_service.change_password(
+                data={"username": str(user_account.id), "new_password": new_password}
+            )
             self.user_account_repository.update_by_id(
                 obj_id=str(user_account.id),
                 obj_in={
@@ -145,14 +148,9 @@ class AdminAccountController(UserManagementController):
                     "auth_provider_id": user_account.auth_provider_id,
                 },
             )
-            self.keycloak_auth_service.change_password(
-                data={"username": str(user_account.id), "new_password": new_password}
-            )
             return {"id": user_account.id}
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message='constants.EXC_NOT_FOUND.format("user account")'
-            )
+            raise AppException.NotFoundException(error_message="user account not found")
 
     def change_account_password(self, auth_user: dict, obj_data: dict) -> dict:
         user_id: str = auth_user.get("preferred_username")
@@ -164,19 +162,17 @@ class AdminAccountController(UserManagementController):
             )
             if not user_account.verify_password(old_password):
                 raise AppException.BadRequestException(
-                    error_message='constants.EXC_INVALID_INPUT.format("credentials")'
+                    error_message="invalid credentials"
                 )
-            self.user_account_repository.update_by_id(
-                obj_id=str(user_account.id), obj_in={"password": new_password}
-            )
             self.keycloak_auth_service.change_password(
                 data={"username": str(user_account.id), "new_password": new_password}
             )
+            self.user_account_repository.update_by_id(
+                obj_id=str(user_account.id), obj_in={"password": new_password}
+            )
             return {"id": user_account.id}
         except AppException.NotFoundException:
-            raise AppException.NotFoundException(
-                error_message='constants.EXC_NOT_FOUND.format("user account")'
-            )
+            raise AppException.NotFoundException(error_message="user account not found")
 
     def update_account(self, obj_data: dict, auth_user: dict) -> UserAccountModel:
         user_id: str = auth_user.get("preferred_username")
