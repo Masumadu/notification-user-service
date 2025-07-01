@@ -46,6 +46,11 @@ class TestUserAccountModels(BaseTestCase):
     @pytest.mark.model
     def test_get_account(self, test_app):
         account = UserAccountModel.get_account(self.individual_account_model.id)
+        assert account is not None
+        assert isinstance(account, UserAccountModel)
 
+    @pytest.mark.model
+    def test_get_super_admin_account(self, test_app):
+        account = UserAccountModel.get_default_super_admin_account()
         assert account is not None
         assert isinstance(account, UserAccountModel)

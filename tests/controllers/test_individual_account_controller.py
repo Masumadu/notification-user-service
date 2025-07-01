@@ -153,7 +153,7 @@ class TestIndividualAccountController(BaseTestCase):
         with pytest.raises(AppException.BadRequestException) as exception:
             self.user_account_repository.update_by_id(
                 obj_id=str(self.individual_account_model.id),
-                obj_in={"status": AccountStatusEnum.disabled},
+                obj_in={"status": AccountStatusEnum.disabled.value},
             )
             self.individual_account_controller.login(
                 obj_data=self.individual_account_test_data.account_login

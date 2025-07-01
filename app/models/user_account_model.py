@@ -40,9 +40,6 @@ class UserAccountModel(Base, BaseModel):
         nullable=False,
     )
 
-    def __repr__(self):
-        return f"UserAccount({self.email})"
-
     @property
     def password(self):
         return self._password
@@ -75,7 +72,7 @@ class UserAccountModel(Base, BaseModel):
         with get_db_session() as db_session:
             result = (
                 db_session.query(cls)
-                .join(AccountRoleModel, cls.id == AccountRoleModel.user_account_id)
+                .join(AccountRoleModel, cls.id == AccountRoleModel.user_id)
                 .join(RoleModel, AccountRoleModel.role_id == RoleModel.id)
                 .filter(RoleModel.name == AccountRoleEnum.super_admin.value)
                 .all()

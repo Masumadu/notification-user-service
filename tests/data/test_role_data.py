@@ -46,3 +46,7 @@ class RoleTestData:
             "deleted_by": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
             "deleted_at": "2023-07-19T13:42:55.550Z",
         }
+
+    @property
+    def add_role(self):
+        return {"name": "new role", "description": "string"}

@@ -22,6 +22,17 @@ class TestBusinessAccountController(BaseTestCase):
         assert all([isinstance(obj, BusinessAccountModel) for obj in result.items])
 
     @pytest.mark.controller
+    def test_get_business_account(self, test_app):
+        result = self.business_account_controller.get_accounts(
+            page_params=Params(), business_id=self.business_account_model.id
+        )
+
+        assert result
+        assert isinstance(result, Page)
+        assert isinstance(result.items, list)
+        assert all([isinstance(obj, BusinessAccountModel) for obj in result.items])
+
+    @pytest.mark.controller
     def test_get_users(self, test_app):
         self.business_account_repository.update_by_id(
             obj_id=self.business_account_model.id,
@@ -36,6 +47,45 @@ class TestBusinessAccountController(BaseTestCase):
         assert isinstance(result, Page)
         assert isinstance(result.items, list)
         assert all([isinstance(obj, BusinessAccountUserModel) for obj in result.items])
+
+    @pytest.mark.controller
+    def test_get_business_users(self, test_app):
+        self.business_account_repository.update_by_id(
+            obj_id=self.business_account_model.id,
+            obj_in={"user_id": self.business_admin_account_model.id},
+        )
+        result = self.business_account_controller.get_users(
+            business_id=self.business_account_model.id,
+            page_params=Params(),
+            user_id=self.business_account_model.id,
+        )
+        assert result
+        assert isinstance(result, Page)
+        assert isinstance(result.items, list)
+        assert all([isinstance(obj, BusinessAccountUserModel) for obj in result.items])
+
+    @pytest.mark.controller
+    def test_get_business_admin(self, test_app):
+        self.business_account_repository.update_by_id(
+            obj_id=self.business_account_model.id,
+            obj_in={"user_id": self.business_admin_account_model.id},
+        )
+        result = self.business_account_controller.get_admin(
+            self.business_account_model.id
+        )
+
+        assert result
+        assert isinstance(result, UserAccountModel)
+
+    @pytest.mark.controller
+    def test_get_business_admin_not_found(self, test_app):
+        with pytest.raises(AppException.NotFoundException) as not_found:
+            business = self.business_account_controller.register(
+                obj_data=self.business_account_test_data.register_business,
+                auth_user=self.mock_decode_token(str(self.super_admin_account_model.id)),
+            )
+            self.business_account_controller.get_admin(business.id)
+        assert not_found.value.status_code == 404
 
     @pytest.mark.controller
     def test_register(self, test_app):
@@ -160,13 +210,40 @@ class TestBusinessAccountController(BaseTestCase):
             obj_in={"user_id": self.business_admin_account_model.id},
         )
         result = self.business_account_controller.create_user_account(
-            obj_data=self.business_account_test_data.register_user_account,
+            obj_data=self.business_account_test_data.register_user_account(),
             verification_url="http",
             business_id=self.business_account_model.id,
             auth_user=self.mock_decode_token(str(self.business_admin_account_model.id)),
         )
         assert result
         assert isinstance(result, BusinessAccountUserModel)
+
+    @pytest.mark.controller
+    def test_create_user_account_limit_exception(self, test_app):
+        with pytest.raises(AppException.BadRequestException) as bad_request:
+            self.business_account_repository.update_by_id(
+                obj_id=self.business_account_model.id,
+                obj_in={"user_id": self.business_admin_account_model.id},
+            )
+            self.business_account_controller.create_user_account(
+                obj_data=self.business_account_test_data.register_user_account(),
+                verification_url="http",
+                business_id=self.business_account_model.id,
+                auth_user=self.mock_decode_token(
+                    str(self.business_admin_account_model.id)
+                ),
+            )
+            self.business_account_controller.create_user_account(
+                obj_data=self.business_account_test_data.register_user_account(
+                    email="test@test.com", phone="233247899990"
+                ),
+                verification_url="http",
+                business_id=self.business_account_model.id,
+                auth_user=self.mock_decode_token(
+                    str(self.business_admin_account_model.id)
+                ),
+            )
+        assert bad_request.value.status_code == 400
 
     @pytest.mark.controller
     def test_create_user_account_notfound_exc(self, test_app):
@@ -270,7 +347,7 @@ class TestBusinessAccountController(BaseTestCase):
         with pytest.raises(AppException.BadRequestException) as exception:
             self.user_account_repository.update_by_id(
                 obj_id=str(self.business_admin_account_model.id),
-                obj_in={"status": AccountStatusEnum.disabled},
+                obj_in={"status": AccountStatusEnum.disabled.value},
             )
             self.business_account_controller.login(
                 obj_data=self.business_account_test_data.account_login
@@ -611,6 +688,10 @@ class TestBusinessAccountController(BaseTestCase):
 
     @pytest.mark.controller
     def test_deactivate_admin_account(self, test_app):
+        self.business_account_repository.update_by_id(
+            obj_id=self.business_account_model.id,
+            obj_in={"user_id": self.business_admin_account_model.id},
+        )
         result = self.business_account_controller.deactivate_admin_account(
             auth_user=self.mock_decode_token(str(self.business_admin_account_model.id)),
             account_id=str(self.business_admin_account_model.id),
