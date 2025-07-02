@@ -51,14 +51,14 @@ class BaseTestCase(MockSideEffects):
         self.refresh_token = self.access_token
         self.headers = {"Authorization": f"Bearer {self.access_token}"}
         Base.metadata.drop_all(bind=engine)
-        redis_instance.redis.get_client().flushdb()
+        redis_instance.get_client().flushdb()
         test_client = TestClient(app)
         self.setup_test_data()
         self.setup_patches(mocker)
         self.instantiate_classes(redis_instance)
         yield test_client
         Base.metadata.drop_all(bind=engine)
-        redis_instance.redis.get_client().flushdb()
+        redis_instance.get_client().flushdb()
 
     def setup_test_data(self):
         Base.metadata.create_all(bind=engine)
