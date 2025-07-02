@@ -155,7 +155,7 @@ class TestBusinessView(BaseTestCase):
             )
             response = test_client.post(
                 f"{business_account_base_url}/{self.business_account_model.id}/user",
-                json=self.business_account_test_data.register_user_account,
+                json=self.business_account_test_data.register_user_account(),
                 headers=self.headers,
             )
             response_data = response.json()
@@ -433,6 +433,10 @@ class TestBusinessView(BaseTestCase):
     @pytest.mark.view
     def test_deactivate_admin_account(self, test_app):
         with test_app as test_client:
+            self.business_account_repository.update_by_id(
+                obj_id=self.business_account_model.id,
+                obj_in={"user_id": self.business_admin_account_model.id},
+            )
             response = test_client.delete(
                 f"{business_account_base_url}/account/admin/{self.business_admin_account_model.id}",
                 headers=self.headers,

@@ -305,11 +305,14 @@ class BusinessAccountController(UserManagementController):
         return None
 
     def deactivate_admin_account(self, auth_user: dict, account_id: str) -> None:
-        business_account = self.deactivate_user(user_id=account_id)
+        user_account = self.deactivate_user(user_id=account_id)
+        business = self.business_account_repository.find(
+            filter_param={"user_id": user_account.id}
+        )
         business_users: [
             BusinessAccountUserModel
         ] = self.business_account_user_repository.find_all(
-            filter_param={"business_id": business_account.id}
+            filter_param={"business_id": business.id}
         )
         for user in business_users:
             self.deactivate_user(user_id=user.id)

@@ -30,7 +30,6 @@ from app.repositories import (
     SystemAccountRepository,
     UserAccountRepository,
 )
-from app.services import RedisService
 from config import settings
 from tests.data import (
     AccountRoleTestData,
@@ -46,18 +45,20 @@ from tests.utils import MockKeycloakAuthService, MockSideEffects
 @pytest.mark.usefixtures("app")
 class BaseTestCase(MockSideEffects):
     @pytest.fixture
-    def test_app(self, app, mocker):
+    def test_app(self, app, redis_instance, mocker):
         assert settings.app_env == constants.TESTING_ENVIRONMENT, "set APP_ENV=testing"
         self.access_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"  # noqa: E501
         self.refresh_token = self.access_token
         self.headers = {"Authorization": f"Bearer {self.access_token}"}
         Base.metadata.drop_all(bind=engine)
+        redis_instance.redis.get_client().flushdb()
         test_client = TestClient(app)
         self.setup_test_data()
         self.setup_patches(mocker)
-        self.instantiate_classes()
+        self.instantiate_classes(redis_instance)
         yield test_client
         Base.metadata.drop_all(bind=engine)
+        redis_instance.redis.get_client().flushdb()
 
     def setup_test_data(self):
         Base.metadata.create_all(bind=engine)
@@ -130,19 +131,18 @@ class BaseTestCase(MockSideEffects):
             db_session.commit()
             db_session.refresh(model)
 
-    def instantiate_classes(self):
-        self.redis_service = RedisService()
+    def instantiate_classes(self, redis_instance):
         self.user_account_repository = UserAccountRepository(
-            redis_service=self.redis_service
+            redis_service=redis_instance
         )
         self.admin_account_repository = AdminAccountRepository()
         self.account_role_repository = AccountRoleRepository()
         self.role_repository = RoleRepository()
         self.individual_account_repository = IndividualAccountRepository()
         self.business_account_repository = BusinessAccountRepository()
-        self.mock_keycloak_auth = MockKeycloakAuthService(self.redis_service)
-        self.business_user_repository = BusinessAccountUserRepository(self.redis_service)
-        self.system_account_repository = SystemAccountRepository(self.redis_service)
+        self.mock_keycloak_auth = MockKeycloakAuthService(redis_instance)
+        self.business_user_repository = BusinessAccountUserRepository(redis_instance)
+        self.system_account_repository = SystemAccountRepository(redis_instance)
         self.individual_account_controller = IndividualAccountController(
             user_account_repository=self.user_account_repository,
             individual_account_repository=self.individual_account_repository,
@@ -187,19 +187,15 @@ class BaseTestCase(MockSideEffects):
         )
 
     def setup_patches(self, mocker, **kwargs):
-        # self.redis = mocker.patch(
-        #     "app.services.redis_service.RedisService",
-        #     fakeredis.FakeStrictRedis(decode_responses=True),
-        # )
+        self.jwt_decode = mocker.patch(
+            "quantum_notify_auth.utils.util.jwt.decode",
+            return_value=self.mock_decode_token(str(self.super_admin_account_model.id)),
+        )
         mocker.patch(
             "app.notifications.email_notification_handler.http_request_with_exc_handler"
         )
         mocker.patch(
             "app.notifications.sms_notification_handler.http_request_with_exc_handler"
-        )
-        self.jwt_decode = mocker.patch(
-            "quantum_notify_auth.utils.util.jwt.decode",
-            return_value=self.mock_decode_token(str(self.super_admin_account_model.id)),
         )
         mocker.patch(
             "app.controllers.user_management_controller.choices", self.random_choices

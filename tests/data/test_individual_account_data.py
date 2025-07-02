@@ -1,4 +1,3 @@
-from fastapi import UploadFile
 from quantum_notify_auth.constants import AccountTypeEnum
 
 
@@ -45,10 +44,3 @@ class IndividualAccountTestData:
     @property
     def update_profile(self):
         return {"first_name": "string", "last_name": "string"}
-
-    def avatar(self, file, filename):
-        return UploadFile(
-            file=file,
-            filename=filename,
-            headers={"content-type": "image/jpg"},
-        )

@@ -30,18 +30,16 @@ class RoleController(Notifier):
 
     def update_user_role(self, auth_user: dict, obj_data: dict):
         user_id: str = obj_data.get("user_id")
+        auth_user_id: str = auth_user.get("id")
         role = self.get_role(obj_data.get("role_id"))
         self.account_role_repository.update(
             filter_params={"user_id": user_id},
-            obj_in={
-                "role_id": obj_data.get("role_id"),
-                "updated_by": auth_user.get("id"),
-            },
+            obj_in={"role_id": obj_data.get("role_id"), "updated_by": auth_user_id},
         )
         self.user_account_repository.redis_service.delete(user_id)
         assignee = self.user_account_repository.get_by_id(user_id)
-        assigner = self.user_account_repository.find_by_id(user_id)
-        if role.name in [AccountRoleEnum.super_admin, AccountRoleEnum.admin]:
+        assigner = self.user_account_repository.find_by_id(auth_user_id)
+        if role.name in [AccountRoleEnum.super_admin.value, AccountRoleEnum.admin.value]:
             self._alert_super_admins(assignee=assignee, assigner=assigner)
         return role
 

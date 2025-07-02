@@ -1,4 +1,3 @@
-from fastapi import UploadFile
 from quantum_notify_auth.constants import AccountTypeEnum
 
 
@@ -94,21 +93,13 @@ class BusinessAccountTestData:
             "password": "P@$$w0rd",
         }
 
-    @property
-    def register_user_account(self):
+    def register_user_account(self, email="user@example.com", phone="0546578900"):
         return {
             "business_id": self.existing_business.get("id"),
-            "email": "user@example.com",
-            "phone": "0546578900",
+            "email": email,
+            "phone": phone,
             "password": "P@$$w0rd",
         }
-
-    def avatar(self, file, filename):
-        return UploadFile(
-            file=file,
-            filename=filename,
-            headers={"content-type": "image/jpg"},
-        )
 
     @property
     def account_login(self):

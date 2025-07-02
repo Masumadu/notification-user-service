@@ -22,9 +22,6 @@ class BusinessAccountUserModel(Base, BaseModel):
     )
     business_id = sa.Column(sa.UUID, sa.ForeignKey("business_accounts.id"), index=True)
 
-    def __repr__(self):
-        return f"BusinessAccountUser({self.business_id})"
-
     # noinspection PyMethodMayBeStatic
     @classmethod
     def get_account(cls, account_id: str):
