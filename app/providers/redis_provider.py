@@ -69,7 +69,7 @@ class RedisSentinelProvider(CacheServiceInterface):
         master.delete(name)
 
     def get_client(self):
-        self.redis_conn.master_for(
+        return self.redis_conn.master_for(
             self.master_name,
             password=self.password,
             socket_timeout=self.timeout,
