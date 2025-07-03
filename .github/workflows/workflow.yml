@@ -18,10 +18,13 @@ jobs:
       TEST_DB_PORT: 5432
       TEST_DB_USER: postgres
       TEST_DB_PASSWORD: postgres
-      REDIS_SENTINEL: localhost:26379
-      REDIS_SENTINEL_MASTER: mymaster
-      REDIS_SENTINEL_TIMEOUT: 5
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
       REDIS_PASSWORD: redispassword
+      # REDIS_SENTINEL: localhost:26379
+      # REDIS_SENTINEL_MASTER: mymaster
+      # REDIS_SENTINEL_TIMEOUT: 5
+      # REDIS_PASSWORD: redispassword
 
     services:
       postgres:
@@ -52,21 +55,21 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-      redis-sentinel:
-        image: bitnami/redis-sentinel:latest
-        env:
-          REDIS_SENTINEL_QUORUM: 1
-          REDIS_MASTER_HOST: redis
-          REDIS_MASTER_PORT_NUMBER: 6379
-          REDIS_PASSWORD: ${{ env.REDIS_PASSWORD }}
-          REDIS_SENTINEL_PASSWORD: ${{ env.REDIS_PASSWORD }}
-        ports:
-          - 26379:26379
-        options: >-
-          --health-cmd "redis-cli -p 26379 -a $REDIS_PASSWORD sentinel masters | grep mymaster"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+      # redis-sentinel:
+      #   image: bitnami/redis-sentinel:latest
+      #   env:
+      #     REDIS_SENTINEL_QUORUM: 1
+      #     REDIS_MASTER_HOST: redis
+      #     REDIS_MASTER_PORT_NUMBER: 6379
+      #     REDIS_PASSWORD: ${{ env.REDIS_PASSWORD }}
+      #     REDIS_SENTINEL_PASSWORD: ${{ env.REDIS_PASSWORD }}
+      #   ports:
+      #     - 26379:26379
+      #   options: >-
+      #     --health-cmd "redis-cli -p 26379 -a $REDIS_PASSWORD sentinel masters | grep mymaster"
+      #     --health-interval 10s
+      #     --health-timeout 5s
+      #     --health-retries 5
 
     steps:
       - name: Checkout code
