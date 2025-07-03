@@ -18,7 +18,7 @@ jobs:
       TEST_DB_PORT: 5432
       TEST_DB_USER: postgres
       TEST_DB_PASSWORD: postgres
-      REDIS_SERVER: redis
+      REDIS_SERVER: localhost
       REDIS_PORT: 6379
       REDIS_PASSWORD: redispassword
       # REDIS_SENTINEL: localhost:26379
@@ -48,7 +48,7 @@ jobs:
           REDIS_PASSWORD: ${{ env.REDIS_PASSWORD }}
           ALLOW_EMPTY_PASSWORD: "no"
         ports:
-          - 6379
+          - 6379:6379
         options: >-
           --health-cmd "redis-cli -a $REDIS_PASSWORD ping | grep PONG"
           --health-interval 10s
